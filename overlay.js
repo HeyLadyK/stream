@@ -503,6 +503,21 @@ function doodleAdd(user, text, bitsN) {
 function doodleDone(i, who) { const d = doodles.splice(i, 1)[0]; if (!d) return; saveDoodles(); renderDoodles(); ticker(); addLine("", i === 0 ? `Doodle for ${d.user} is done!` : `${who} marked ${d.user}'s doodle done`, null, null, true); }
 function doodleRemove(i, who) { const d = doodles.splice(i, 1)[0]; if (!d) return; saveDoodles(); renderDoodles(); ticker(); addLine("", `${who} removed ${d.user}'s doodle request`, null, null, true); }
 
+/* ---------- looping clips on rotation (hydrateClips, crewClips) ---------- */
+// Every clip in the list plays once before any repeats, and the place in the order survives a refresh.
+function nextClip(key, clips) {
+  if (!clips || !clips.length) return null;
+  let r = load(key, null);
+  if (!r || !Array.isArray(r.order) || r.order.length !== clips.length || r.i >= clips.length) {
+    const last = r && r.order ? r.order[r.order.length - 1] : -1, order = clips.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = rand(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+    if (order.length > 1 && order[0] === last) [order[0], order[1]] = [order[1], order[0]];
+    r = { order, i: 0 };
+  }
+  const v = el("video", "hydclip"); v.src = asset(clips[r.order[r.i]]); v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.play().catch(() => {});
+  store(key, { order: r.order, i: r.i + 1 }); return v;
+}
+
 /* ---------- the effects (commands, redeems, alerts) ---------- */
 const NOTES = [];
 const FX = {
@@ -558,19 +573,8 @@ const FX = {
     cv.remove(); card.remove();
   },
   crew(user) { addCrew(user, "joined"); popup({ title: "CREW.LOG", w: 460, y: 180, html: withPic("crew", [line("h3", "Welcome aboard"), line("div", `${user} joined the crew`, "big")]) }); },
-  hydrate(user) {   // one of the hydrateClips on rotation: every clip plays once before any repeats, and the order survives a refresh
-    const clips = C.hydrateClips || []; let media = null;
-    if (clips.length) {
-      let r = load("hlk-hydrate", null);
-      if (!r || !Array.isArray(r.order) || r.order.length !== clips.length || r.i >= clips.length) {
-        const last = r && r.order ? r.order[r.order.length - 1] : -1, order = clips.map((_, i) => i);
-        for (let i = order.length - 1; i > 0; i--) { const j = rand(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
-        if (order.length > 1 && order[0] === last) [order[0], order[1]] = [order[1], order[0]];
-        r = { order, i: 0 };
-      }
-      const v = el("video", "hydclip"); v.src = asset(clips[r.order[r.i]]); v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.play().catch(() => {});
-      media = v; store("hlk-hydrate", { order: r.order, i: r.i + 1 });
-    }
+  hydrate(user) {   // one of the hydrateClips on rotation
+    const media = nextClip("hlk-hydrate", C.hydrateClips);
     popup({ title: "REMINDER.TXT", w: media ? 476 : 420, y: 120, x: P.x + P.w - (media ? 516 : 460), html: (media ? [media] : withPic("hydrate", [])).concat([line("h3", "Drink some water, Lady K!"), line("div", `asks ${user}`)]) });
   },
   doitlady(user) {
@@ -633,9 +637,9 @@ const FX = {
     popup({ title: "INCOMING FLEET", w: 560, y: 160, html: withPic("raid", [line("h3", `${user} is landing`), line("div", `with ${n} passengers. Welcome, travellers!`, "big")]), ms: 10000 });
     FX.fly("ship", user, "lr", 240);
   },
-  sub(user, what) {
-    addCrew(user, what);
-    popup({ title: "NEW CREW MEMBER", w: 500, y: 160, html: withPic("sub", [line("h3", user), line("div", what, "big")]), ms: 9000 });
+  sub(user, what, gifted) {   // subs and resubs get one of the crewClips; a gifted sub keeps the Santa picture
+    addCrew(user, what); const v = gifted ? null : nextClip("hlk-crew", C.crewClips);
+    popup({ title: "NEW CREW MEMBER", w: 500, y: 160, html: v ? [v, line("h3", user), line("div", what, "big")] : withPic(gifted ? "gift" : "sub", [line("h3", user), line("div", what, "big")]), ms: 9000 });
   },
   fart(user) {
     // a shocked face from a 1952 cover, a halftone green cloud, and a comic burst. Lady K's own sound plays from Streamer.bot.
@@ -827,7 +831,7 @@ function onIrc(msg) {
   if (msg.cmd === "USERNOTICE") {
     const id = t["msg-id"], login = t["msg-param-login"] || "";
     if (id === "sub" || id === "resub") FX.sub(user, id === "resub" ? `${t["msg-param-cumulative-months"] || ""} months aboard` : "just subscribed");
-    else if (id === "subgift") FX.sub(t["msg-param-recipient-display-name"] || "someone", `gift from ${user}`);
+    else if (id === "subgift") FX.sub(t["msg-param-recipient-display-name"] || "someone", `gift from ${user}`, true);
     else if (id === "submysterygift") gift(user, t["msg-param-mass-gift-count"]);
     else if (id === "raid") FX.raid(t["msg-param-displayName"] || login || user, +t["msg-param-viewerCount"] || 0);
     if (msg.text) addLine(user, msg.text, t.color, t.emotes);
@@ -908,7 +912,8 @@ function sbConnect() {
   go();
 }
 function gift(user, count) { jobs.push(() => { sfx("gift"); popup({ title: "GIFT DROP", w: 480, y: 160, ms: 8000, html: withPic("gift", [line("h3", `${user} is gifting`), line("div", `${count} subs to the crew`, "big")]) }); }); pump(); }
-function followed(user) { jobs.push(() => sfx("follow") || popup({ title: "NEW SIGNAL", w: 440, y: 160, ms: 7000, html: withPic("follow", [line("h3", "New follower"), line("div", `${user} tuned in. Thank you!`, "big")]) })); pump(); }
+function followed(user) { jobs.push(() => { sfx("follow"); const v = nextClip("hlk-crew", C.crewClips), t = [line("h3", "New follower"), line("div", `${user} tuned in. Thank you!`, "big")];
+  return popup({ title: "NEW SIGNAL", w: v ? 480 : 440, y: 160, ms: 7000, html: v ? [v, ...t] : withPic("follow", t) }); }); pump(); }
 if (SB.on && !PREVIEW && !DEMO) sbConnect();
 
 /* ---------- start ---------- */
@@ -952,7 +957,7 @@ function demo() {
     "Computing": () => FX.channel(pick(people), "computing"), "!stations": () => showStations(), "Swap the game": () => swapGame(pick(people), ""),
     "Viewer types !ufo": () => { addLine("vhs_val", "!ufo"); handle({ user: "vhs_val", text: "!ufo", boss: false }); },
     "Mod types !ufo": () => { addLine("mod_mel", "!ufo"); handle({ user: "mod_mel", text: "!ufo", boss: true }); },
-    "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"),
+    "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"), "Follow": () => followed(pick(people)), "Gifted sub": () => FX.sub(pick(people), "gift from SpaceAgeSally", true),
     "Raid": () => FX.raid("SpaceAgeSally", 23), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => ladySays("thanks for the raid!! this ghost is getting a hat"), "!commands": () => showHelp()
   };
   for (const [label, fn] of Object.entries(btns)) { const b = el("button", "", label); b.type = "button"; b.onclick = fn; panel.appendChild(b); }

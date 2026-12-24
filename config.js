@@ -49,6 +49,10 @@ window.HLK = {
   // They're GIFs from old films and TV that Lady K picked; their sources and rights aren't confirmed.
   hydrateClips: ["art/hydrate/hydrate-1.mp4", "art/hydrate/hydrate-2.mp4", "art/hydrate/hydrate-3.mp4", "art/hydrate/hydrate-4.mp4", "art/hydrate/hydrate-5.mp4"],
 
+  // New subs, resubs and new followers share these looping clips, on rotation the same way. A gifted sub keeps
+  // the Santa picture. They're GIFs from old films and TV that Lady K picked; their sources and rights aren't confirmed.
+  crewClips: ["art/crew/crew-1.mp4", "art/crew/crew-2.mp4", "art/crew/crew-3.mp4", "art/crew/crew-4.mp4"],
+
   redeemTitles: {
     "Vote on the Next Tape": "vote", "Incoming Transmission": "transmission", "Change the Channel": "channel",
     "Launch a Rocket": "rocket", "Join the Crew": "crew", "Hydrate Lady K": "hydrate", "Please Stand By": "static",

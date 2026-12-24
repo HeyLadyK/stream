@@ -65,7 +65,7 @@ Also for you and your mods: `!vol tv 80`, `!vol radio 60`, `!vol alerts 40` (nud
 - **Your typing shows on screen:** anything you type in chat that isn't a command pops up in LADYK.TXT by the drawing.
 - **Welcome back:** returning chatters get a greeting with their visit count.
 - **Reactor:** every chat message fills the Atomic Chat Reactor; when it's full, the fleet launches.
-- **Alerts:** subs, resubs and gifts join the crew. Raids send one ship across with the raider's name. Follows (through Streamer.bot) and bits get a thank-you window. Only the UFO, rocket and raid fly across the screen.
+- **Alerts:** subs, resubs and gifts join the crew. New subs, resubs and follows show one of four dancing clips, taking turns (add more under `crewClips` in config.js); gifted subs show the Santa picture. Raids send one ship across with the raider's name. Follows (through Streamer.bot) and bits get a thank-you window. Only the UFO, rocket and raid fly across the screen.
 - **One at a time:** alerts and redeems wait their turn, so they never pile up. How long they stay and how fast things move are under `speed` in `config.js` (bigger numbers are slower).
 - **Nothing changes the station by itself:** only a redeem, a vote or a command from you or a mod flips the TV. Each station plays its shows one after another, all day.
 
@@ -136,6 +136,7 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
   - crew: Boy Scouts marching with flag, drum and fife (Boys' Life, February 1928)
   - fart: A painted face with puffed-out cheeks (ad for the 2000 AD and Judge Dredd Yearbooks, 1993; probably still under copyright)
   - horoscope: Wheel of the zodiac signs (Collier's, January 1 1910)
+- **Sub and follower clips:** four short GIFs from old films and TV that Lady K picked, turned into small looping videos (one keeps a small site watermark); their sources and rights aren't confirmed.
 - **Hydrate clips:** five short GIFs from old films and TV that Lady K picked, turned into small looping videos; their sources and rights aren't confirmed.
 - **The flying saucer:** a cut-out of an old photo of a family in a bubble-top saucer car, from a picture Lady K supplied; its original source and rights aren't known.
 - **Magazine covers (round the edges, and in the rocket, raid and hydrate effects):** whole Galaxy Science Fiction covers, 1951 to 1952. The publisher didn't renew the copyrights, and Wikimedia Commons lists the covers as public domain.
