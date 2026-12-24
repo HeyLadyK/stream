@@ -102,3 +102,10 @@ body { font: 26px/1.3 "Special Elite", Georgia, serif; color: var(--ink); }
 body.look-dark .wall, body.look-dark .wall.mint { background: url("art/afterdark/wall.png") 0 0 / 640px repeat, #1d2226; }
 body.look-dark.credits #stage { background: radial-gradient(ellipse at 60% 45%, #2b3236, #15191c 70%); }
 body.look-dark.credits .grain { background: url("art/afterdark/wall.png") 0 0 / 640px; opacity: .16; mix-blend-mode: normal; }
+/* the BRB caption stays on one line, a long ad title is cut with an ellipsis */
+#break .cap { padding: 0 22px; gap: 14px; }
+#break .cap > * { white-space: nowrap; }
+#break .cap b { font-size: 26px; flex: none; }
+#break .cap span { font-size: 26px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#break .cap i { font-size: 19px; letter-spacing: .1em; margin-left: 4px; flex: none; }
+body.look-dark #tv header { background: linear-gradient(90deg, #1d2226, #bf749a); }
