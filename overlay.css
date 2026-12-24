@@ -220,9 +220,7 @@ html.desk, html.desk body { background: transparent !important; }
 
 /* the overlay's own page uses the desk layout: the Etch A Sketch frames the iPad, no chrome frame */
 #bezel, .lay #collage, .lay #crew, .lay #teletype { display: none !important; }
-#etch { position: absolute; z-index: 2; pointer-events: none; filter: drop-shadow(8px 10px 0 rgba(0,0,0,.4)); }
-#holeNote { position: absolute; z-index: 1; display: grid; place-items: center; text-align: center; white-space: pre-line;
+#etch { position: absolute; pointer-events: none; filter: drop-shadow(8px 10px 0 rgba(0,0,0,.4)); }
+#holeNote { position: absolute; display: grid; place-items: center; text-align: center; white-space: pre-line;
   background: #2a2622; color: #cfc6b3; font: 28px/1.4 "Special Elite", monospace; border-radius: 30px; }
-html:not(.desk) .lay #vcr { left: 1290px; top: 60px; width: 600px; z-index: 3; }
-html:not(.desk) #computer { z-index: 3; }
-html:not(.desk) #chat, html:not(.desk) #board { z-index: 3; }
+html:not(.desk) .lay #vcr { left: 1290px; top: 60px; width: 600px; }

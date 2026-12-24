@@ -50,8 +50,8 @@ document.documentElement.classList.add("lay");   // the desk layout: chat strips
 if (!DESK) {   // on its own page, the overlay brings its own Etch A Sketch (photo by Etcha, CC BY-SA 3.0); the desk page has its own
   const EW = 1180, ES = EW / 969, ex = P.x - Math.round(136 * ES), ey = P.y - Math.round(142 * ES);
   const etch = el("img"); etch.id = "etch"; etch.alt = ""; etch.src = asset("art/etch.webp");
-  Object.assign(etch.style, { left: ex + "px", top: ey + "px", width: EW + "px" }); stage.appendChild(etch);
-  if (DEMO) { const h = el("div", "", `Your iPad mirroring shows here\nOBS: x ${P.x}, y ${P.y}, ${P.w} × ${P.h}`); h.id = "holeNote"; Object.assign(h.style, { left: P.x + "px", top: P.y + "px", width: P.w + "px", height: P.h + "px" }); stage.appendChild(h); }
+  Object.assign(etch.style, { left: ex + "px", top: ey + "px", width: EW + "px" }); stage.insertBefore(etch, $("collage"));   // under every window and pop-up
+  if (DEMO) { const h = el("div", "", `Your iPad mirroring shows here\nOBS: x ${P.x}, y ${P.y}, ${P.w} × ${P.h}`); h.id = "holeNote"; Object.assign(h.style, { left: P.x + "px", top: P.y + "px", width: P.w + "px", height: P.h + "px" }); stage.insertBefore(h, etch); }
 }
 const wall = $("wall");
 // three wall choices; pick one in config.js (background: "pasteup", "fancyfree" or "stars")
