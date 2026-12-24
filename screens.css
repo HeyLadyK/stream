@@ -29,7 +29,7 @@ body { font: 26px/1.3 "Special Elite", Georgia, serif; color: var(--ink); }
 .hint { margin-top: 26px; font-size: 27px; line-height: 1.35; }
 #artA { left: 120px; top: 660px; width: 300px; height: 375px; transform: rotate(-4deg); }
 #artB { left: 480px; top: 680px; width: 300px; height: 375px; transform: rotate(3deg); }
-#listings { left: 960px; top: 50px; width: 880px; height: 870px; padding: 0; transform: rotate(.6deg); background: #f8f1df; }
+#listings { left: 960px; top: 40px; width: 880px; height: 820px; padding: 0; transform: rotate(.6deg); background: #f8f1df; }
 #listings::before { content: ""; position: absolute; inset: 0; background: url("art/wall/newsprint.jpg") 0 0 / 700px auto; opacity: .18; pointer-events: none; }
 .mast { position: relative; background: var(--ink); color: var(--cream); padding: 16px 30px 12px; display: flex; justify-content: space-between; align-items: baseline; }
 .mast b { font: 46px/1 "Atomic Age", sans-serif; letter-spacing: .05em; color: var(--peach); font-weight: 400; }
@@ -40,7 +40,7 @@ body { font: 26px/1.3 "Special Elite", Georgia, serif; color: var(--ink); }
 .row { display: grid; grid-template-columns: 170px 1fr; gap: 18px; padding: 16px 0 14px; border-bottom: 2px dotted rgba(33,28,24,.35); }
 .row .t { font: 30px/1.15 "Atomic Age", sans-serif; color: var(--red); }
 .row .t.all { font-size: 22px; line-height: 1.3; color: #6b5a4c; letter-spacing: .06em; }
-.row h4 { margin: 0 0 4px; font: 400 32px/1.15 "Atomic Age", sans-serif; letter-spacing: .02em; }
+.row h4 { margin: 0 0 4px; font: 400 31px/1.2 "Special Elite", Georgia, serif; letter-spacing: .01em; text-shadow: .5px 0 0 currentColor; }
 .row p { margin: 0; font-size: 25px; line-height: 1.3; }
 
 /* chat strip (Starting Soon and BRB): the mic is off, so chat shows here */
@@ -51,7 +51,7 @@ body { font: 26px/1.3 "Special Elite", Georgia, serif; color: var(--ink); }
 #chatStrip .say b { color: var(--red); }
 #chatStrip .tip { align-self: flex-start; background: var(--ink); color: var(--cream); padding: 6px 16px; border-radius: 6px; font: 22px/1.2 VT323, monospace; letter-spacing: .12em; }
 @keyframes sayIn { from { transform: translateY(20px); opacity: 0; } }
-.starting #chatStrip { left: 966px; top: 936px; width: 870px; height: 130px; }
+.starting #chatStrip { left: 966px; top: 884px; width: 870px; height: 186px; }
 
 /* ---------- BRB: a test card that cuts to old ads and Lady K's art now and then ---------- */
 #card { left: 400px; top: 46px; width: 1120px; height: 820px; padding: 0; background: #f9f3e3; transform: rotate(-.6deg); }
@@ -86,7 +86,7 @@ body { font: 26px/1.3 "Special Elite", Georgia, serif; color: var(--ink); }
   -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
 #reel { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
 .cr-title { font: 34px/1.2 "Atomic Age", sans-serif; color: var(--peach); letter-spacing: .3em; }
-.cr-big { font: 92px/1.05 "Atomic Age", sans-serif; margin: 14px 0 8px; }
+.cr-big { font: 84px/1.05 "Atomic Age", sans-serif; margin: 14px 0 8px; text-transform: uppercase; }
 .cr-date { font-size: 30px; letter-spacing: .2em; opacity: .85; }
 .cr-sec { margin-top: 110px; }
 .cr-sec h3 { margin: 0 0 26px; font: 400 40px/1.1 "Atomic Age", sans-serif; color: var(--peach); letter-spacing: .2em; }
@@ -96,9 +96,9 @@ body { font: 26px/1.3 "Special Elite", Georgia, serif; color: var(--ink); }
 .cr-pair span:first-child { text-align: right; opacity: .75; }
 .cr-small { font-size: 28px; opacity: .8; margin-top: 10px; }
 .cr-end { padding: 140px 0 0; }
-.cr-end .thanks { font: 84px/1.05 "Atomic Age", sans-serif; }
+.cr-end .thanks { font: 76px/1.05 "Atomic Age", sans-serif; text-transform: uppercase; }
 .cr-end .shop { margin-top: 36px; font-size: 34px; }
-.cr-end .shop b { display: block; margin-top: 8px; font: 400 50px/1.1 "Atomic Age", sans-serif; color: var(--mint); letter-spacing: .02em; }
+.cr-end .shop b { display: block; margin-top: 8px; font: 400 48px/1.15 "Special Elite", Georgia, serif; color: var(--mint); text-shadow: .5px 0 0 currentColor; }
 .cr-end .next { margin-top: 34px; font-size: 32px; color: var(--peach); }
 .cr-end .off { margin-top: 44px; font-size: 26px; letter-spacing: .2em; opacity: .7; }
 
