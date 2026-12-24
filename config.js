@@ -55,7 +55,7 @@ window.HLK = {
 
   redeemTitles: {
     "Vote on the Next Tape": "vote", "Incoming Transmission": "transmission", "Change the Channel": "channel",
-    "Launch a Rocket": "rocket", "Join the Crew": "crew", "Hydrate Lady K": "hydrate", "Please Stand By": "static",
+    "Launch a Rocket": "rocket", "Hydrate Lady K": "hydrate", "Please Stand By": "static",
     "Do It, Lady!": "doitlady", "Funny Old Ad": "ad", "Commercial Break": "commercial", "Flying Saucer": "ufo",
     "Random Magazine Page": "magazine", "Vintage Classified": "classified", "Vintage Recipe": "recipe",
     "Vintage Horoscope": "horoscope", "Meme Machine": "meme", "TV or Radio": "sound", "TV or Radio Sound": "sound",
@@ -80,7 +80,6 @@ window.HLK = {
     "rocket": "sounds/rocket.mp3",
     "ufo": "sounds/ufo.mp3",
     "static": "sounds/static.mp3",
-    "crew": "sounds/crew.mp3",
     "page": "sounds/page.mp3",
     "classified": "sounds/classified.mp3",
     "recipe": "sounds/recipe.mp3",
@@ -113,7 +112,6 @@ window.HLK = {
     "channel": { file: "art/alerts/channel.jpg", source: "Radio News, June 1923", what: "A smiling woman in headphones turning a radio dial" },
     "standby": { file: "art/alerts/standby.jpg", source: "Radio News, December 1923", what: "'Local Interference': a radio fan's listening ruined by a parrot, a child and a phone call" },
     "reactor": { file: "art/alerts/reactor.jpg", source: "Ladies' Home Journal, July 1930", what: "Evening-dressed partygoers watching fireworks" },
-    "crew": { file: "art/alerts/crew.jpg", source: "Boys' Life, February 1928", what: "Boy Scouts marching with flag, drum and fife" },
     "fart": { file: "art/alerts/fart-face.jpg", source: "2000 AD Yearbooks ad, 1993", what: "A painted face with puffed-out cheeks" },   // probably still under copyright (Lady K's pick)
     "horoscope": { file: "art/alerts/horoscope.jpg", source: "Collier's, January 1 1910", what: "Wheel of the zodiac signs" }
   },

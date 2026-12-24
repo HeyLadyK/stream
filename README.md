@@ -30,7 +30,6 @@ Channel points run the show: viewers use these rewards, and chat commands are a 
 | Change the Channel | the TV flips to the next station; they can type a station or a group (spooky, cozy) |
 | Launch a Rocket | a Galaxy cover with a rocket on it launches with their name |
 | Flying Saucer | a family flying saucer swoops in large, then bobs gently away into the distance until it's gone, with a theremin that fades as it goes |
-| Join the Crew | they get a badge in CREW.LOG |
 | Hydrate Lady K | a water reminder pops up with one of five drinking clips from old films and TV, taking turns (every clip once before any repeats); add more under `hydrateClips` in config.js |
 | Please Stand By | TV static and a stand-by card |
 | Do It, Lady! | everything fades out, the clip plays over the drawing (`clips/do-it-lady.mp4`, from 0:20 to the end), then everything comes back |
@@ -65,7 +64,7 @@ Also for you and your mods: `!vol tv 80`, `!vol radio 60`, `!vol alerts 40` (nud
 - **Your typing shows on screen:** anything you type in chat that isn't a command pops up in LADYK.TXT by the drawing.
 - **Welcome back:** returning chatters get a greeting with their visit count.
 - **Reactor:** every chat message fills the Atomic Chat Reactor; when it's full, the fleet launches.
-- **Alerts:** subs, resubs and gifts join the crew. New subs, resubs and follows show one of four dancing clips, taking turns (add more under `crewClips` in config.js); gifted subs show the Santa picture. Raids send one ship across with the raider's name. Follows (through Streamer.bot) and bits get a thank-you window. Only the UFO, rocket and raid fly across the screen.
+- **Alerts:** New subs, resubs and follows show one of four dancing clips, taking turns (add more under `crewClips` in config.js); gifted subs show the Santa picture. Raids send one ship across with the raider's name. Follows (through Streamer.bot) and bits get a thank-you window. Only the UFO, rocket and raid fly across the screen.
 - **One at a time:** alerts and redeems wait their turn, so they never pile up. How long they stay and how fast things move are under `speed` in `config.js` (bigger numbers are slower).
 - **Nothing changes the station by itself:** only a redeem, a vote or a command from you or a mod flips the TV. Each station plays its shows one after another, all day.
 
@@ -101,7 +100,6 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
   - rocket: slow low whoosh (Slow, Low Whoosh, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
   - ufo: retro 1950s theremin warble (Ethereal Space Sounds, Retro 50's Theremin, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
   - static: burst of static then a 1 kHz test tone (White Noise + 1khz Tone, TV Sign Off, Heart Monitor Failure, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
-  - crew: ship's bell ring (Ship, Ringing, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
   - page: magazine page flip (Magazine, Page Flip, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
   - classified: typewriter typing then a bell ding (Typewriter + Ding, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
   - recipe: kitchen timer ding (Timer Ding, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
@@ -133,7 +131,6 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
   - standby: 'Local Interference': a radio fan's listening ruined by a parrot, a child and a phone call (Radio News, December 1923)
   - reactor: Evening-dressed partygoers watching fireworks (Ladies' Home Journal, July 1930)
   - sticky: A woman seated on a bench writing in a book (Holland's Magazine, September 1908)
-  - crew: Boy Scouts marching with flag, drum and fife (Boys' Life, February 1928)
   - fart: A painted face with puffed-out cheeks (ad for the 2000 AD and Judge Dredd Yearbooks, 1993; probably still under copyright)
   - horoscope: Wheel of the zodiac signs (Collier's, January 1 1910)
 - **Sub and follower clips:** four short GIFs from old films and TV that Lady K picked, turned into small looping videos (one keeps a small site watermark); their sources and rights aren't confirmed.

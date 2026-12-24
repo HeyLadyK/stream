@@ -112,17 +112,6 @@ const collage = $("collage");
 (C.decorations || [["robot", 1786, 14, 120, 6], ["ship", 1790, 218, 114, -5]]).forEach(([n, x, y, w, r]) => {
   const c = cutout(n, w); c.style.cssText += `;left:${x}px;top:${y}px;transform:rotate(${r}deg);--r2:${-r / 2}deg`; collage.appendChild(c);
 });
-const FACES = [ // portraits for crew badges: x0, y0, size (fractions of cover width)
-  ["art/covers/galaxy-1952-08.jpg", .08, .45, .36], ["art/covers/galaxy-1952-07.jpg", .5, .3, .3], ["art/covers/galaxy-1951-07.jpg", .6, .63, .17],
-  ["art/covers/galaxy-1951-07.jpg", .74, .63, .17], ["art/covers/galaxy-1952-06.jpg", .3, .5, .14], ["art/covers/galaxy-1952-06.jpg", .37, .5, .14],
-  ["art/covers/galaxy-1952-01.jpg", .2, .48, .3], ["art/covers/galaxy-1951-04.jpg", .14, .44, .3], ["art/covers/galaxy-1952-05.jpg", .1, .58, .25]
-];
-function face(i) {
-  const [file, x0, y0, s] = FACES[i % FACES.length]; const d = el("div", "face"), img = el("img");
-  img.onload = () => { const iw = (DESK ? 62 : 44) / s, ih = iw * img.naturalHeight / img.naturalWidth; Object.assign(img.style, { width: iw + "px", height: ih + "px", left: -x0 * iw + "px", top: -y0 * ih + "px" }); };
-  img.src = asset(file); d.appendChild(img); return d;
-}
-
 /* ---------- popups ---------- */
 function popup({ title = "MESSAGE.TXT", x, y, w = 520, html, node, ms = 9000, cls = "" }) {
   const p = el("section", "win pop " + cls); p.style.cssText = `left:${x ?? P.x + P.w / 2 - w / 2}px;top:${y ?? 200}px;width:${w}px;z-index:5`;
@@ -466,14 +455,6 @@ function charge(n) {
   if (reactor >= goal) { reactor = 0; setTimeout(() => $("reactorFill").style.width = "0%", 4000); FX.meltdown(); }
 }
 
-/* ---------- crew ---------- */
-const crew = [];
-function addCrew(name, note) {
-  if (crew.includes(name)) return; crew.push(name);
-  const b = el("div", "badge"); b.append(face(crew.length - 1), el("span", "", name)); b.title = note || "";
-  const box = $("badges"); box.appendChild(b); while (box.children.length > (DESK ? 8 : 10)) box.firstChild.remove();
-}
-
 /* ---------- doodle requests: a cheer of doodleBits or more whose message says "doodle" ---------- */
 // Requests wait in line as sticky notes on the Etch A Sketch's bottom edge, oldest first, and survive a refresh
 // (they're kept in this browser). Lady K or a mod: !done when the first one is drawn, !skip sends it to the back,
@@ -573,7 +554,6 @@ const FX = {
     const end = Date.now() + hold(3500); while (Date.now() < end) { const d = im.data; for (let i = 0; i < d.length; i += 4) { const v = rand(255); d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 235; } g.putImageData(im, 0, 0); await wait(60); }
     cv.remove(); card.remove();
   },
-  crew(user) { addCrew(user, "joined"); popup({ title: "CREW.LOG", w: 460, y: 180, html: withPic("crew", [line("h3", "Welcome aboard"), line("div", `${user} joined the crew`, "big")]) }); },
   hydrate(user) {   // one of the hydrateClips on rotation
     const media = nextClip("hlk-hydrate", C.hydrateClips);
     popup({ title: "REMINDER.TXT", w: media ? 476 : 420, y: 120, x: P.x + P.w - (media ? 516 : 460), html: (media ? [media] : withPic("hydrate", [])).concat([line("h3", "Drink some water, Lady K!"), line("div", `asks ${user}`)]) });
@@ -639,7 +619,7 @@ const FX = {
     FX.fly("ship", user, "lr", 240);
   },
   sub(user, what, gifted) {   // subs and resubs get one of the crewClips; a gifted sub keeps the Santa picture
-    addCrew(user, what); const v = gifted ? null : nextClip("hlk-crew", C.crewClips);
+    const v = gifted ? null : nextClip("hlk-crew", C.crewClips);
     popup({ title: "NEW CREW MEMBER", w: 500, y: 160, html: v ? [v, line("h3", user), line("div", what, "big")] : withPic(gifted ? "gift" : "sub", [line("h3", user), line("div", what, "big")]), ms: 9000 });
   },
   fart(user) {
@@ -679,9 +659,9 @@ const FX = {
 };
 // alerts and redeems wait their turn: each one starts after the one before has finished, plus a short gap
 // each one's sound starts with its picture (config.js alertSounds); the fart, memes, commercials and Do It, Lady! bring their own
-const SFX = { transmission: "transmission", channel: "channel", rocket: "rocket", static: "static", crew: "crew", hydrate: "hydrate",
+const SFX = { transmission: "transmission", channel: "channel", rocket: "rocket", static: "static", hydrate: "hydrate",
   printad: "ad", page: a => a[2] === "recipe" ? "recipe" : "page", classified: "classified", horoscope: "horoscope", meltdown: "reactor", raid: "raid", sub: "sub", bits: "bits", doodle: "sticky" };
-["transmission", "channel", "rocket", "ufo", "static", "crew", "hydrate", "doitlady", "meme", "printad", "page", "classified", "horoscope", "commercial",
+["transmission", "channel", "rocket", "ufo", "static", "hydrate", "doitlady", "meme", "printad", "page", "classified", "horoscope", "commercial",
  "meltdown", "raid", "sub", "fart", "bits", "doodle"].forEach(k => { const f = FX[k]; if (f) FX[k] = (...a) => { jobs.push(() => { const sk = typeof SFX[k] === "function" ? SFX[k](a) : SFX[k]; if (sk) sfx(sk); return f(...a); }); pump(); }; });
 function showPage(url, caption, ms, crop) {
   if (!url) return; const fig = el("figure", "adcard pop"); fig.style.margin = 0;
@@ -693,7 +673,7 @@ function showPage(url, caption, ms, crop) {
 }
 // the redeems a reward can be bound to, and what each one is called in chat
 const REDEEMS = {
-  sticky: FX.sticky, transmission: FX.transmission, channel: FX.channel, rocket: FX.rocket, crew: FX.crew, hydrate: FX.hydrate,
+  sticky: FX.sticky, transmission: FX.transmission, channel: FX.channel, rocket: FX.rocket, hydrate: FX.hydrate,
   static: FX.static, doitlady: FX.doitlady, meme: FX.meme, ad: FX.printad, commercial: FX.commercial, magazine: (u, t) => FX.page(u, t, "magazine"),
   classified: FX.classified, recipe: (u, t) => FX.page(u, t, "recipe"), horoscope: FX.horoscope,
   surf: FX.channel, ufo: FX.ufo, fart: FX.fart, vote: () => { if (!DESK) startPoll(); },
@@ -951,7 +931,7 @@ function demo() {
     "Mod types !done": () => { addLine("mod_mel", "!done"); handle({ user: "mod_mel", text: "!done", boss: true }); },
     "Transmission": () => FX.transmission(pick(people), "greetings from the moon base, keep drawing"),
     "Change channel": () => FX.channel(pick(people), ""), "Rewind": () => FX.rewind(), "Launch rocket": () => FX.rocket(pick(people), ""), "UFO": () => FX.ufo(pick(people)),
-    "Static": () => FX.static(pick(people)), "Join the crew": () => FX.crew(pick(people)), "Hydrate": () => FX.hydrate(pick(people)), "Do it lady": () => FX.doitlady(pick(people)),
+    "Static": () => FX.static(pick(people)), "Hydrate": () => FX.hydrate(pick(people)), "Do it lady": () => FX.doitlady(pick(people)),
     "Funny old ad": () => FX.printad(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
     "Recipe": () => FX.page(pick(people), "", "recipe"), "Horoscope": () => FX.horoscope(pick(people), pick(["", "", "I'm a Leo", "gemini", "born in march"])),
     "Space": () => FX.channel(pick(people), "space"), "Spooky": () => FX.channel(pick(people), "spooky"), "Cozy": () => FX.channel(pick(people), "cozy"),
