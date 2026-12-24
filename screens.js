@@ -274,7 +274,7 @@
   if (MODE !== "credits") T.listen(onChat); else T.listen(null);
   if (DEMO) {
     const n = el("div"); n.id = "demoNote"; n.textContent = MODE === "credits" ? "Demo: made-up names, rolling 3 times faster than on stream." : MODE === "brb" ? "Demo: click once for sound. The commercials start sooner than on stream." : GAME ? "Demo: made-up game name. Click once for the TV's sound." : "Demo: click once for the TV's sound."; document.body.appendChild(n);
-    if (MODE !== "credits") { const people = ["moonbeam_mo", "TapeHead88", "vhs_val", "GlitterGhoul", "dawn_patrol"], lines = ["good morning!!", "coffee in hand ☕", "what are we drawing today?", "the listings are so cute", "hi from Ohio", "lurking with tea"];
+    if (MODE !== "credits") { const people = ["moonbeam_mo", "TapeHead88", "vhs_val", "GlitterGhoul", "dawn_patrol"], lines = ["good morning!!", "coffee in hand ☕", "what are we drawing today?", "love these old ads", "hi from Ohio", "lurking with tea"];
       const go = () => chatLine(pick(people), pick(lines)); go(); setInterval(go, 6000); }
   }
 })();
