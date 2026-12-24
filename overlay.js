@@ -104,7 +104,7 @@ function cutout(name, w) {   // a whole cover, taped, w pixels wide
 }
 // covers taped round the edges, out of the way of the windows: [cover, x, y, width, tilt]
 const collage = $("collage");
-(C.decorations || [["robot", 1772, 14, 128, 6], ["ship", 1776, 226, 122, -5]]).forEach(([n, x, y, w, r]) => {
+(C.decorations || [["robot", 1786, 14, 120, 6], ["ship", 1790, 218, 114, -5]]).forEach(([n, x, y, w, r]) => {
   const c = cutout(n, w); c.style.cssText += `;left:${x}px;top:${y}px;transform:rotate(${r}deg);--r2:${-r / 2}deg`; collage.appendChild(c);
 });
 const FACES = [ // portraits for crew badges: x0, y0, size (fractions of cover width)

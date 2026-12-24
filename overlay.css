@@ -221,7 +221,7 @@ html.desk, html.desk body { background: transparent !important; }
 /* the overlay's own page uses the desk layout: the Etch A Sketch frames the iPad, no chrome frame */
 #bezel, .lay #collage, .lay #crew, .lay #teletype { display: none !important; }
 /* the overlay's own page: the Etch A Sketch on the left (it ends near x 1214), everything else in a column from x 1240 to 1900 */
-html:not(.desk) #vcr { left: 1240px; top: 20px; width: 512px; }
+html:not(.desk) #vcr { left: 1240px; top: 20px; width: 500px; }
 html:not(.desk) #computer { left: 1240px; top: 498px; width: 318px; }
 html:not(.desk) #chat { left: 1572px; top: 494px; width: 328px; height: 404px; }
 html:not(.desk) #crew { left: 1240px; top: 806px; width: 318px; height: 92px; overflow: hidden; }

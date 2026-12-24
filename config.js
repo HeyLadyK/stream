@@ -250,5 +250,5 @@ window.HLK = {
   trayText: "MIC OFF \u00b7 TYPE IN CHAT",
   // Whole Galaxy covers (1951 to 1952, public domain) taped round the edges: [cover, x, y, width, tilt].
   // Covers: ship, rocketship, robot, shocked, kids, zeppelin, taxi, city, camera.
-  decorations: [["robot", 1772, 14, 128, 6], ["ship", 1776, 226, 122, -5]]
+  decorations: [["robot", 1786, 14, 120, 6], ["ship", 1790, 218, 114, -5]]
 };
