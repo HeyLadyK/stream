@@ -503,9 +503,21 @@ const FX = {
   doitlady(user) {
     if (DESK) { toDesk(user, "!doitlady"); busy(4000); return; }   // the desk page plays the clip from Lady K's PC and hushes everything
     hush(true);   // everything fades out over about half a second; alerts wait until it's over
-    const card = () => { const p = popup({ title: "DO-IT-LADY.EXE", w: 560, y: 160, ms: 0, html: [line("div", "DO IT, LADY!", "big")] }); setTimeout(() => { close(p); hush(false); }, 4500); };
-    if (WRAP) { clipWait = { card, t: setTimeout(() => { const w = clipWait; clipWait = null; if (w) card(); }, 4000) }; toDesk(user, "!doitlady"); return; }
-    card();   // the demo and a plain browser source show the lettering card: the clip itself lives on Lady K's PC, never online
+    let p = null, over = false;
+    const done = () => { if (over) return; over = true; if (p) close(p); hush(false); };
+    const card = () => { p = popup({ title: "DO-IT-LADY.EXE", w: 560, y: 160, ms: 0, html: [line("div", "DO IT, LADY!", "big")] }); setTimeout(done, 4500); };
+    const play = () => {   // the clip itself, from clips/ on this site (0:20 to the end, levelled like everything else)
+      const v = el("video"); v.src = asset(C.doItLadyClip || "clips/do-it-lady.mp4"); v.playsInline = true; v.volume = 1;
+      setTimeout(() => {
+        p = popup({ title: "DO-IT-LADY.MP4", w: 660, x: P.x + P.w / 2 - 330, y: P.y + 60, node: v, ms: 0 });
+        v.onended = done; v.onerror = () => { if (!over) { close(p); p = null; card(); } };
+        v.play().catch(() => { if (!over) { close(p); p = null; card(); } });
+      }, 550);
+      setTimeout(done, 120000);
+    };
+    // inside Lady K's stream file, that file plays its own copy; if it can't, this page plays the one online
+    if (WRAP) { clipWait = { card: play, t: setTimeout(() => { const w = clipWait; clipWait = null; if (w) play(); }, 4000) }; toDesk(user, "!doitlady"); return; }
+    play();
   },
   meme(user, text) {
     const list = C.memes || []; if (!list.length) return FX.doitlady(user);

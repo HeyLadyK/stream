@@ -2,12 +2,12 @@
 
 **Online:** the overlay is at https://heyladyk.github.io/stream/ (paste that into an OBS Browser source, 1920 × 1080) and the demo with every button is at https://heyladyk.github.io/stream/#demo. Updates go live a minute or two after they reach this repo; refresh the source in OBS to see them.
 
-## 1. Your stream file
-OBS uses one small file on your PC, `heyladyk-stream.html`, with a `clips` folder beside it (it comes as a zip, and it isn't in this repo). It shows this online overlay full screen and plays the Do It, Lady! clip from the `clips` folder, since that clip never goes online. Unzip it somewhere it won't move, like `Documents\HeyLadyK stream`, and keep the file and the folder together.
+## 1. What OBS points at
+The simplest is the web link, https://heyladyk.github.io/stream/ (everything, the Do It, Lady! clip included, now lives online). The small stream file from the zip, `heyladyk-stream.html`, still works too if you've already set it up: it shows the same overlay.
 
 ## 2. Add it to OBS
 1. In your drawing scene, add a **Browser** source and name it "HeyLadyK overlay".
-2. Tick **Local file** and pick `heyladyk-stream.html`.
+2. In **URL** paste https://heyladyk.github.io/stream/ (or tick **Local file** and pick `heyladyk-stream.html` if you use the stream file).
 3. Width **1920**, height **1080**. Tick **Control audio via OBS**.
 4. Drag it **above** your iPad mirror source in the Sources list.
 5. Put the iPad capture under it at x 200, y 223, size 844 × 594, so it shows through the Etch A Sketch's screen. The numbers are in `config.js` under `deskHole`.
@@ -34,7 +34,7 @@ Make these in Twitch (Creator Dashboard > Viewer Rewards > Channel Points). With
 | Join the Crew | they get a badge in CREW.LOG |
 | Hydrate Lady K | a water reminder pops up |
 | Please Stand By | TV static and a stand-by card |
-| Do It, Lady! | everything fades out, the clip plays from the `clips` folder beside your stream file, then everything comes back (the demo shows a lettering card instead) |
+| Do It, Lady! | everything fades out, the clip plays over the drawing (`clips/do-it-lady.mp4`, from 0:20 to the end), then everything comes back |
 | Meme Machine | plays one of your clips listed under `memes` |
 | Funny Old Ad | a 1920s print ad pops up |
 | Commercial Break | a 1950s TV commercial plays in a window (muted) |
@@ -81,7 +81,7 @@ The radio is on when the overlay starts, on **Lofi Girl** (provided by Lofi Girl
 - **My Music:** your own files. Make a `music` folder next to `overlay.html`, put tracks in it and list them in `config.js` under the My Music station.
 
 ## 10. Try it without going live
-Open https://heyladyk.github.io/stream/#demo in Chrome, or your stream file with `#demo` on the end of its address to try the real clip. The TV and the little computer play the real archive.org videos there, fake chat runs, and a button row fires every effect. The fake chat is only chatter, so nothing changes unless you press a button. Click once anywhere for sound: the demo then plays the Lofi station. The claude.ai preview can't play outside video, so it shows stills.
+Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button plays the real clip. The TV and the little computer play the real archive.org videos there, fake chat runs, and a button row fires every effect. The fake chat is only chatter, so nothing changes unless you press a button. Click once anywhere for sound: the demo then plays the Lofi station. The claude.ai preview can't play outside video, so it shows stills.
 
 ## Where everything comes from
 - **Alert sounds** (`sounds`, chosen under `alertSounds` in `config.js`), from archive.org:
@@ -137,4 +137,4 @@ Open https://heyladyk.github.io/stream/#demo in Chrome, or your stream file with
 - **Vintage Classified:** nine single ads cut from Popular Mechanics, December 1928 (US public domain).
 - **Recipe and magazine pages:** public-domain scans on archive.org: A Jell-O Year (1924), Family Fare (US Dept. of Agriculture, 1950), Popular Mechanics (December 1928), Galaxy (1951, 1952).
 - **Games on the little computer:** 24 longplays by MontyMole on archive.org (C64 and NES), licensed CC BY-NC-ND. The games themselves still belong to their publishers. Set `games: []` in `config.js` to switch it off.
-- **Do It, Lady!:** a clip kept on your PC, never online. The original is Jay Renshaw's web series *Chit*, episode 11, "Do It Lady!" (June 18, 2025).
+- **Do It, Lady!:** a short clip in `clips/`, not public domain. The original is Jay Renshaw's web series *Chit*, episode 11, "Do It Lady!" (June 18, 2025).
