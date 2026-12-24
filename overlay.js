@@ -708,25 +708,13 @@ const FX = {
     popup({ title: "NEW CREW MEMBER", w: 500, y: 160, html: v ? [v, line("h3", user), line("div", what, "big")] : withPic(gifted ? "gift" : "sub", [line("h3", user), line("div", what, "big")]), ms: 9000 });
   },
   fart(user) {
-    // a shocked face from a 1952 cover, a halftone green cloud, and a comic burst. Lady K's own sound plays from Streamer.bot.
+    // the face picture and who did it. Lady K's own sound plays from Streamer.bot.
     const c = pic("fart") || cutout("shocked", 230); c.classList.add("fartpic");
     const x = P.x + 80 + rand(P.w - 420), y = P.y + 120 + rand(P.h - 420);
     c.style.cssText += `;position:absolute;left:${x}px;top:${y}px;transform:rotate(${rand(14) - 7}deg)`; fx.appendChild(c);
     c.animate([{ transform: "scale(.2) rotate(-20deg)" }, { transform: "scale(1.08) rotate(4deg)" }, { transform: "scale(1) rotate(-3deg)" }], { duration: INOUT, easing: "ease-out" });
-    const puffs = [];
-    for (let i = 0; i < 9; i++) {
-      const p = el("div"); const s = 90 + rand(130);
-      p.style.cssText = `position:absolute;left:${x + 60 + rand(240)}px;top:${y + 140 + rand(160)}px;width:${s}px;height:${s * .8}px;border-radius:50%;` +
-        `background:radial-gradient(circle,#8fb84a 0 30%,transparent 31%) 0 0/9px 9px,radial-gradient(ellipse,#b9d86a,#7ea43c 70%,transparent 72%);opacity:.92;mix-blend-mode:multiply`;
-      fx.appendChild(p); puffs.push(p);
-      p.animate([{ transform: "scale(.1)", opacity: 0 }, { transform: "scale(1)", opacity: .92, offset: .2 }, { transform: `translate(${rand(200) - 100}px,-${120 + rand(160)}px) scale(1.6)`, opacity: 0 }], { duration: (3800 + rand(1200)) * ALERT, delay: i * 180, easing: "ease-out", fill: "forwards" });
-    }
-    const burst = el("div", "", pick(["PHEW!", "P.U.!", "PFFT!", "OH NO!"]));
-    burst.style.cssText = `position:absolute;left:${x + 170}px;top:${y - 40}px;padding:24px 30px;font:64px/1 "Atomic Age",sans-serif;color:#e2382c;background:#ffe14d;` +
-      `clip-path:polygon(50% 0,61% 22%,85% 6%,78% 32%,100% 38%,80% 54%,96% 76%,70% 70%,62% 100%,48% 76%,30% 96%,28% 70%,0 78%,18% 54%,2% 32%,26% 30%,18% 4%,40% 22%);text-shadow:3px 3px 0 #fff`;
-    fx.appendChild(burst); burst.animate([{ transform: "scale(0) rotate(-30deg)" }, { transform: "scale(1.2) rotate(6deg)" }, { transform: "scale(1) rotate(-4deg)" }], { duration: INOUT, delay: 300, fill: "both" });
     const tag = el("div", "tag", `${user} did it`); tag.style.cssText = `position:absolute;left:${x}px;top:${y + 300}px;background:#111;color:#fff;font:28px/1 VT323,monospace;padding:4px 10px`; fx.appendChild(tag);
-    busy(hold(5200)); setTimeout(() => [c, burst, tag, ...puffs].forEach(n => n.remove()), hold(5200));
+    busy(hold(5200)); setTimeout(() => [c, tag].forEach(n => n.remove()), hold(5200));
   },
   doodle(user, text, n) {   // the painting whale (doodleClip in config.js), looping
     charge(Math.ceil((n || DOODLE_BITS) / 10));

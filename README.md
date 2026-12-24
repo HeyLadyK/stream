@@ -78,7 +78,7 @@ Channel points run the show: viewers use these rewards, and chat commands are a 
 | TV or Radio | one press swaps between the TV sound and the radio; they can type tv, radio or a radio station's name (the old title "TV or Radio Sound" works too) |
 | Rewind the Tape | the TV replays the last 20 seconds |
 | Vote on the Next Station | chat votes 1, 2 or 3 on the next TV station (the old title "Vote on the Next Tape" works too) |
-| Fart | your Streamer.bot sound plays as now; the overlay adds a shocked face, a green cloud and a PHEW! (rename "Fart" in `config.js` to your reward's exact title) |
+| Fart | your Streamer.bot sound plays as now; the overlay adds the face picture and "name did it" (rename "Fart" in `config.js` to your reward's exact title) |
 
 ## 4b. Doodle requests (bits)
 Doodles have one price: a viewer cheers **300 bits** with the word "doodle" and their idea, like `Cheer300 doodle a cat in a spacesuit`, and gets a quick sketch of **10 minutes at most** (viewers see that in the ticker, `!commands` and the alert). The alert shows the painting whale clip (`doodleClip` in config.js). The idea goes in line as a sticky note on the bottom of the Etch A Sketch with their name: the first note says NOW DRAWING, the next three say UP NEXT, and the line survives a refresh. A cheer under 300 that says "doodle" gets the usual bits thank-you and a line in chat with the price. Change the price with `doodleBits` and the time with `doodleMinutes` in config.js.
