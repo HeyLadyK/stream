@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HeyLadyK overlay</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!--
+  HEYLADYK OVERLAY. Add this file to OBS as a Browser Source: tick "Local file", pick this
+  overlay.html, set width 1920 and height 1080, tick "Control audio via OBS". Put your iPad capture
+  UNDER it. Settings are in config.js. Open it in Chrome with #demo on the end to try every effect.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atomic+Age&family=VT323&family=Reenie+Beanie&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="overlay.css?v=3">
+</head>
+<body>
+<div id="stage">
+  <!-- the wall, with a hole cut where the iPad shows through -->
+  <div id="wall"></div>
+  <div id="collage"></div>
+
+  <!-- the iPad's chrome console bezel -->
+  <div id="bezel">
+    <div class="plate"><span id="labelText">HeyLadyK</span><i id="labelSub"></i></div>
+    <div class="bulb" title="on air"></div>
+    <div id="banner"></div>
+  </div>
+
+  <!-- VCR window -->
+  <section class="win" id="vcr">
+    <header><b>VCR.EXE</b><span class="ctl"><i>_</i><i>□</i><i>×</i></span></header>
+    <div class="screen">
+      <video id="tape" muted playsinline></video>
+      <img id="tapeStill" alt="">
+      <canvas id="snow" width="160" height="120"></canvas>
+      <div class="scan"></div>
+      <div class="track"></div>
+      <div class="osd tl" id="osdMode">PLAY ▶</div>
+      <div class="osd tr" id="osdCount">SP 0:00:00</div>
+      <div class="osd bl" id="osdDate"></div>
+    </div>
+    <footer id="tapeInfo">Loading tape…</footer>
+  </section>
+
+  <!-- the little computer -->
+  <!-- the little computer -->
+  <section id="computer">
+    <div class="crt"><div class="glass">
+      <video id="game" muted playsinline></video>
+      <img id="gameStill" alt="">
+      <div class="scan"></div>
+    </div></div>
+    <div class="chin"><span id="gameName">LONGPLAY</span><i class="led"></i></div>
+    <div class="base"><span id="gameCredit"></span></div>
+  </section>
+
+  <!-- chat, since the mic is off -->
+  <section class="win" id="chat">
+    <header><b>CHAT.TXT</b><span class="ctl"><i>_</i><i>□</i><i>×</i></span></header>
+    <ol id="lines"></ol>
+    <div id="reactor"><b>ATOMIC CHAT REACTOR</b><div class="bar"><i id="reactorFill"></i></div></div>
+  </section>
+
+  <!-- crew roster: subs, gifts and the Join the Crew redeem -->
+  <section class="win" id="crew">
+    <header><b>CREW.LOG</b><span class="ctl"><i>_</i><i>□</i><i>×</i></span></header>
+    <div id="badges"></div>
+  </section>
+
+  <!-- teletype ticker and the sticky-note board under the iPad -->
+  <div id="board">
+    <div id="teletype"><span id="tickerText"></span></div>
+    <div id="notes"></div>
+  </div>
+
+  <!-- 90s taskbar -->
+  <nav id="taskbar">
+    <b class="start">▚ HeyLadyK</b>
+    <span class="task" id="taskRadio">📻 Radio: Off</span>
+    <span class="task">VCR.EXE</span><span class="task">CHAT.TXT</span>
+    <span class="tray"><span class="mic" id="trayText"></span><span id="clock"></span></span>
+  </nav>
+
+  <div id="fx"></div>
+  <div id="popups"></div>
+  <iframe id="radioFrame" title="radio" allow="autoplay"></iframe>
+</div>
+
+<div id="demoPanel" hidden></div>
+
+<script src="config.js?v=3"></script>
+<script src="overlay.js?v=3"></script>
+</body>
+</html>

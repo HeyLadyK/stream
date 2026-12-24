@@ -1,0 +1,91 @@
+# HeyLadyK overlay: setup
+
+**Online:** the overlay is at https://heyladyk.github.io/stream/ (paste that into an OBS Browser source, 1920 × 1080) and the demo with every button is at https://heyladyk.github.io/stream/#demo. Updates go live a minute or two after they reach this repo; refresh the source in OBS to see them.
+
+## 1. Put the folder on your PC
+Download the `heyladyk-overlay` folder (or the zip) and keep it somewhere it won't move, like `Documents\HeyLadyK overlay`.
+
+## 2. Add it to OBS
+1. In your drawing scene, add a **Browser** source and name it "HeyLadyK overlay".
+2. Tick **Local file** and pick `overlay.html` from the folder.
+3. Width **1920**, height **1080**. Tick **Control audio via OBS**.
+4. Drag it **above** your iPad mirror source in the Sources list.
+5. Line the iPad capture up with the hole in the chrome frame. The hole is set in `config.js` under `ipad` (x 48, y 44, 1104 × 828); change those numbers if you'd rather move the hole than the iPad.
+6. Pick a wall in `config.js` under `background`: `"pasteup"` (old newsprint, the default), `"fancyfree"` (dark 1956 laminate) or `"stars"` (1941 catalog stars). The preview has buttons for all three.
+
+After any change to `config.js`, right-click the source and choose **Refresh**.
+
+## 3. Streamer.bot (you already have it)
+1. In Streamer.bot: **Servers/Clients > WebSocket Server**, tick **Auto Start**, press **Start**. The address should be 127.0.0.1, port 8080. If you set a password, copy it into `config.js` under `streamerbot.password`.
+2. Optional, so the overlay can talk in chat: make an action called **HLK Say** with one sub-action, **Twitch > Chat > Send Message to Channel**, message `%message%`. Then put `sayAction: "HLK Say"` in `config.js`.
+
+Without Streamer.bot, chat commands, votes and games still work. Rewards then need **Require viewer to enter text** ticked.
+
+## 4. Channel point rewards
+Make these in Twitch (Creator Dashboard > Viewer Rewards > Channel Points). With Streamer.bot running, the overlay matches each one by its exact title:
+
+| Reward title | What happens |
+|---|---|
+| Sticky Note | their note sticks under the drawing for 10 minutes (needs text) |
+| Incoming Transmission | their message types out across the top of the drawing (needs text) |
+| Change the Channel | the VCR flips to another tape; they can type 50s, 80s or 90s |
+| Launch a Rocket | a Galaxy cover with a rocket on it launches with their name |
+| Flying Saucer | a ship cut from a Galaxy cover flies across |
+| Join the Crew | they get a badge in CREW.LOG |
+| Hydrate Lady K | a water reminder pops up |
+| Please Stand By | TV static and a stand-by card |
+| Do It, Lady! | plays `clips/do-it-lady.mp4` |
+| Meme Machine | plays one of your clips listed under `memes` |
+| Funny Old Ad | a 1920s print ad pops up |
+| Commercial Break | a 1950s TV commercial plays in a window (muted) |
+| Random Magazine Page | a page from Galaxy (1951 to 1952) or Popular Mechanics (1928) |
+| Vintage Classified | one small ad cut out of Popular Mechanics, December 1928 (nine so far) |
+| Vintage Recipe | a page from A Jell-O Year (1924) or the USDA's Family Fare (1950) |
+| Vintage Horoscope | a real reading from an 1892 fortune book, as a newspaper clipping. Tick "Require viewer to enter text" so they can type their sign or birth month |
+| TV or Radio Sound | flips the sound between the VCR and the radio; they can type tv or radio |
+| Fart | your Streamer.bot sound plays as now; the overlay adds a shocked face, a green cloud and a PHEW! (rename "Fart" in `config.js` to your reward's exact title) |
+
+## Desk Plus: the overlay on your Etch A Sketch desk
+`heyladyk-desk-plus.html` is a copy of your `heyladyk-desk.html` with this overlay laid on top. It lives on your PC beside the original (which isn't changed) and isn't in this repo, because it holds your own art. It loads the overlay from https://heyladyk.github.io/stream/?desk=1, so updates here reach it with a refresh in OBS.
+- Chat shows as label-maker strips along the bottom of the Etch A Sketch, and the newest sticky note sits beside them.
+- The little game computer sits in the gap between the Etch A Sketch and the TV.
+- Every redeem and alert pops up over the drawing as usual.
+- The desk page's own TV and radio stay in charge of the sound. Chat types `!tv`, `!radio` or `!sound tv` / `!sound radio` (same vote and wait as `!tune`). The "TV or Radio Sound" and "Change the Channel" rewards switch it straight away.
+In OBS, use it like your current desk source: Browser source, Local file, 1920 × 1080, Control audio via OBS, iPad capture underneath.
+
+## 5. Chat commands (anyone)
+`!commands` · `!sound tv` / `!sound radio` (only one plays at a time) · `!tape` / `!tape 50s` / `!tape 80s` / `!tape 90s` · `!rewind` · `!game` · `!radio list` / `!radio chills` · `!whatson` · `!ufo` · `!rocket` · `!static` · `!lurk` · `!score` · `!top`
+
+Every 15 minutes a vote picks the next tape (chat types 1, 2 or 3). Every 20 minutes Guess the Year runs (`!year 1987`); points add up on a leaderboard that resets each season.
+
+You and your mods only: `!poll`, `!guess`, `!fx sticky hello` (fires any effect), `!bind sticky` then redeem a reward (links a reward that doesn't match a title), `!unbind`.
+
+## 6. Things that happen by themselves
+- **Your typing shows on screen:** anything you type in chat that isn't a command pops up in LADYK.TXT by the drawing.
+- **Welcome back:** returning chatters get a greeting with their visit count.
+- **Reactor:** every chat message fills the Atomic Chat Reactor; when it's full, the fleet launches.
+- **Alerts:** subs, resubs and gifts join the crew. Raids send one ship across with the raider's name. Follows (through Streamer.bot) and bits get a thank-you window. Only the UFO, rocket and raid fly across the screen.
+
+## 7. The radio
+`!radio list` shows the dial. Everything on it is cleared to play on stream:
+- **Lofi:** *Lofi Ambient Songs* by Loyalty Freak Music, released as CC0 (public domain).
+- **Podcast Beats:** *Music for Podcasts 4* by Lee Rosevere, CC BY 3.0 (the credit shows when you hover the radio in the taskbar).
+- **My Music:** your own files. Make a `music` folder next to `overlay.html`, put tracks in it and list them in `config.js` under the My Music station, like `"music/rainy-window.mp3"`. StreamBeats by Harris Heller is free lofi made for streams: download the albums from its Bandcamp for $0, and check streambeats.com/licensing first.
+
+Internet radio stations like SomaFM or Nightride FM aren't licensed for Twitch, so they aren't on the dial. Real vaporwave is almost all built from copyrighted samples, so there's no safe station for it yet.
+
+## 8. Try it without going live
+Open `overlay.html` in Chrome on your PC with `#demo` on the end of the address (for example `file:///C:/Users/you/Documents/HeyLadyK%20overlay/overlay.html#demo`). The VCR and the little computer play the real archive.org videos there, fake chat runs, and a button row fires every effect. The claude.ai preview can't play outside video, so it shows stills.
+
+## Where everything comes from
+- **Magazine covers (round the edges, and in the UFO, rocket, raid, hydrate and fart effects):** whole Galaxy Science Fiction covers, 1951 to 1952. The publisher didn't renew the copyrights, and Wikimedia Commons lists the covers as public domain.
+- **Walls:** newsprint; Westinghouse Micarta "Fancy-Free" laminate, 1956; Garrison-Wagner Christmas catalog stars, 1941. Vintage laminate and catalog scans.
+- **Vintage Horoscope:** *Heavenly Planets and the Future Revealed*, translated by George S. Wolf, Cleveland, 1892 (public domain). The book skips Aries, so that card uses its March paragraph.
+- **VCR, 80s and 90s:** NASA films on archive.org (US government work, public domain).
+- **VCR, 50s:** Space Patrol, Tom Corbett, Flash Gordon (1954), Rocky Jones, Science Fiction Theatre, Tales of Tomorrow and a Burns and Allen space episode (copyright not renewed).
+- **Funny Old Ad:** US print ads from 1920 to 1930 (public domain in the US).
+- **Commercial Break:** 1950s and 1960s TV commercials.
+- **Vintage Classified:** nine single ads cut from Popular Mechanics, December 1928 (US public domain).
+- **Recipe and magazine pages:** public-domain scans on archive.org: A Jell-O Year (1924), Family Fare (US Dept. of Agriculture, 1950), Popular Mechanics (December 1928), Galaxy (1951, 1952).
+- **Games on the little computer:** 24 longplays by MontyMole on archive.org (C64 and NES), licensed CC BY-NC-ND. The games themselves still belong to their publishers. Set `games: []` in `config.js` to switch it off.
+- **Do It, Lady!:** your own clip. The original is Jay Renshaw's web series *Chit*, episode 11, "Do It Lady!" (June 18, 2025).
