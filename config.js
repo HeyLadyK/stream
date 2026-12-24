@@ -45,8 +45,8 @@ window.HLK = {
   // ---------- SOUND ----------
   // TV on or Radio on: !tv turns the TV sound on and the radio off, !radio the other way round.
   // The "TV or Radio" reward swaps between them. Volumes go from 0 to 1.
-  volumes: { tv: 1, radio: 1, alerts: 0.6 },
-  tvVolume: 0.8,
+  volumes: { tv: 1, radio: 1, alerts: 1 },   // 0 to 1. You or a mod can nudge these from chat: !vol tv 80, !vol radio 60, !vol alerts 40
+  lofiGirlVolume: 95,           // Lofi Girl's player volume (0 to 100) that matches the other sound
   tvPictureWhenRadio: "play",   // "play": the TV picture keeps going with no sound while the radio is on; "dark": the screen goes dark
 
   // One short sound per alert, a little under the music. Swap a file, or put "" to silence one.
@@ -115,37 +115,8 @@ window.HLK = {
     // { name: "do it lady", file: "clips/do-it-lady.mp4" },
   ],
 
-  // ---------- THE VCR (archive.org) ----------
-  // id = the archive.org identifier (the part after /details/). The overlay looks up the video file
-  // itself. src = a direct file link instead. Played muted, with the VHS look on top.
-  tapes: [
-    { cat: "90s", id: "voyager_grand_tour", title: "Voyager: Grand Tour", year: 1990, rights: "pd", source: "NASA with Martin Marietta (made for NASA)" },
-    { cat: "90s", id: "physics_of_toys_in_space", title: "Physics of Toys in Space", year: 1993, rights: "pd", source: "NASA" },
-    { cat: "90s", id: "images_of_earth_and_space", title: "Images of Earth and Space", year: 1996, rights: "pd", source: "NASA Goddard" },
-    { cat: "90s", id: "go_for_assembly", title: "Go For Assembly", year: 1997, rights: "pd", source: "NASA" },
-    { cat: "90s", id: "mars_the_movie", title: "Mars, The Movie", year: 1998, rights: "pd", source: "NASA / JPL" },
-    { cat: "80s", id: "voyager_2_encounter_with_neptune", title: "Voyager 2: Neptune Encounter", year: 1989, rights: "pd", source: "NASA" },
-    { cat: "80s", id: "return_to_space", title: "Return to Space: STS-26", year: 1988, rights: "pd", source: "NASA" },
-    { cat: "80s", id: "comet_halley_returns", title: "Comet Halley Returns", year: 1986, rights: "pd", source: "NASA" },
-    { cat: "80s", id: "our_star_the_sun", title: "Journey Through the Solar System: Our Star the Sun", year: 1982, rights: "pd", source: "NASA" },
-    { cat: "80s", id: "skylab_zero-g", title: "Skylab: Zero G", year: 1980, rights: "pd", source: "NASA" },
-    // 1950s space-age TV (copyright not renewed)
-    { cat: "50s", src: "https://archive.org/download/SpacePatrol-InterplanetarySmugglers1952/Space_patrol_Smugglers_06_28_1952.ia.mp4", item: "SpacePatrol-InterplanetarySmugglers1952", title: "Space Patrol: Interplanetary Smugglers", year: 1952, rights: "pd", source: "Space Patrol (ABC)" },
-    { cat: "50s", src: "https://archive.org/download/tomCorbettSpaceCadet-RunawayRocket1954/Tom_Corbett_Runaway_Rocket_05_22_54_512kb.mp4", item: "tomCorbettSpaceCadet-RunawayRocket1954", title: "Tom Corbett, Space Cadet: Runaway Rocket", year: 1954, rights: "pd", source: "Tom Corbett, Space Cadet" },
-    { cat: "50s", src: "https://archive.org/download/FlashGordon-ThePlanetOfDeath-1954/FlashGordon101-ThePlanetOfDeath_512kb.mp4", item: "FlashGordon-ThePlanetOfDeath-1954", title: "Flash Gordon: The Planet of Death", year: 1954, rights: "pd", source: "Flash Gordon (1954 TV)" },
-    { cat: "50s", src: "https://archive.org/download/rockyJonesSpaceRangerBeyondTheCurtainOfSpace1954/Beyond_the_curtain_of_space_II_4-17-54.ia.mp4", item: "rockyJonesSpaceRangerBeyondTheCurtainOfSpace1954", title: "Rocky Jones: Beyond the Curtain of Space", year: 1954, rights: "pd", source: "Rocky Jones, Space Ranger" },
-    { cat: "50s", src: "https://archive.org/download/sf-theatre-s-01-e-16-stones-began-to-move/SF-Theatre-S01E01-Beyond.mp4", title: "Science Fiction Theatre: Beyond", year: 1955, rights: "pd", source: "Science Fiction Theatre" },
-    { cat: "50s", src: "https://archive.org/download/sf-theatre-s-01-e-16-stones-began-to-move/SF-Theatre-S01E04-Y-O-R-D.mp4", title: "Science Fiction Theatre: Y.O.R.D.", year: 1955, rights: "pd", source: "Science Fiction Theatre" },
-    { cat: "50s", src: "https://archive.org/download/sf-theatre-s-01-e-16-stones-began-to-move/SF-Theatre-S01E05-Stranger-in-the-Desert.mp4", title: "Science Fiction Theatre: Stranger in the Desert", year: 1955, rights: "pd", source: "Science Fiction Theatre" },
-    { cat: "50s", src: "https://archive.org/download/sf-theatre-s-01-e-16-stones-began-to-move/SF-Theatre-S01E20-Negative-Man.mp4", title: "Science Fiction Theatre: The Negative Man", year: 1955, rights: "pd", source: "Science Fiction Theatre" },
-    { cat: "50s", src: "https://archive.org/download/tales.of.tomorrow.s02/tales.of.tomorrow.s01e43.ice.from.space.dvdrip.xvid-sprinter.mp4", title: "Tales of Tomorrow: Ice from Space", year: 1952, rights: "pd", source: "Tales of Tomorrow" },
-    { cat: "50s", src: "https://archive.org/download/tales-of-tomorrow/Tales%20of%20Tomorrow%20S01%20E39%20Appointment%20On%20Mars.ia.mp4", title: "Tales of Tomorrow: Appointment on Mars", year: 1952, rights: "pd", source: "Tales of Tomorrow" },
-    { cat: "50s", src: "https://archive.org/download/tales-of-tomorrow/Tales%20of%20tomorrow%20S01%20E10%20Test%20Flight.ia.mp4", title: "Tales of Tomorrow: Test Flight", year: 1951, rights: "pd", source: "Tales of Tomorrow" },
-    { cat: "50s", src: "https://archive.org/download/talesOfTomorrow-Blunder1951/ToT_Blunder_08_10_1951.ia.mp4", title: "Tales of Tomorrow: Blunder", year: 1951, rights: "pd", source: "Tales of Tomorrow" },
-    { cat: "50s", src: "https://archive.org/download/GracieAllenSpaceGirls/GracieRocketGirls.ia.mp4", title: "Burns and Allen: the Space Patrol kids visit", year: 1951, rights: "pd", source: "The George Burns and Gracie Allen Show" }
-    // Add your own 80s/90s finds like this. Most home-taped TV on archive.org isn't licensed, so mark it "unclear":
-    // { cat: "80s", id: "some-archive-identifier", title: "What it is", year: 1987, rights: "unclear", source: "who made it" },
-  ],
+  // The TV plays the Lady K TV stations in tv/stations.js (names, groups and shows are all in that file).
+  tvStart: "Rocket Club",       // the station the TV opens on (never Dial-Up Dreams)
 
   // Commercial Break redeem: screened vintage TV ads (played muted)
   ads: [
@@ -266,8 +237,8 @@ window.HLK = {
     { name: "Lofi Girl", type: "youtube", station: "lofigirl", fallback: "Lofi Album", credit: "Provided by Lofi Girl (youtube.com/@LofiGirl)" },
     { name: "Lofi Girl Rainy", type: "youtube", station: "rainy", fallback: "Lofi Album", credit: "Provided by Lofi Girl" },
     { name: "Lofi Girl Synth", type: "youtube", station: "synth", fallback: "Lofi Album", credit: "Provided by Lofi Girl" },
-    { name: "Lofi Album", type: "archive", id: "loyalty-freak-music-lofi-ambient-songs", credit: "Lofi Ambient Songs by Loyalty Freak Music (CC0, public domain)" },
-    { name: "Podcast Beats", type: "archive", id: "MusicForPodcasts04", credit: "Music for Podcasts 4 by Lee Rosevere (CC BY 3.0)" },
+    { name: "Lofi Album", type: "archive", id: "loyalty-freak-music-lofi-ambient-songs", lufs: -13.4, credit: "Lofi Ambient Songs by Loyalty Freak Music (CC0, public domain)" },
+    { name: "Podcast Beats", type: "archive", id: "MusicForPodcasts04", lufs: -15.2, credit: "Music for Podcasts 4 by Lee Rosevere (CC BY 3.0)" },
     { name: "My Music", type: "files", files: [ /* "music/your-track.mp3", */ ], credit: "Your own music folder" }
   ],
   radioStart: "Lofi Girl",       // the radio is on when the overlay starts

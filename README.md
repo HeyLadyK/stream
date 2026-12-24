@@ -2,18 +2,18 @@
 
 **Online:** the overlay is at https://heyladyk.github.io/stream/ (paste that into an OBS Browser source, 1920 × 1080) and the demo with every button is at https://heyladyk.github.io/stream/#demo. Updates go live a minute or two after they reach this repo; refresh the source in OBS to see them.
 
-## 1. Put the folder on your PC
-Download the `heyladyk-overlay` folder (or the zip) and keep it somewhere it won't move, like `Documents\HeyLadyK overlay`.
+## 1. Your stream file
+OBS uses one small file on your PC, `heyladyk-stream.html`, with a `clips` folder beside it (it comes as a zip, and it isn't in this repo). It shows this online overlay full screen and plays the Do It, Lady! clip from the `clips` folder, since that clip never goes online. Unzip it somewhere it won't move, like `Documents\HeyLadyK stream`, and keep the file and the folder together.
 
 ## 2. Add it to OBS
 1. In your drawing scene, add a **Browser** source and name it "HeyLadyK overlay".
-2. Tick **Local file** and pick `overlay.html` from the folder.
+2. Tick **Local file** and pick `heyladyk-stream.html`.
 3. Width **1920**, height **1080**. Tick **Control audio via OBS**.
 4. Drag it **above** your iPad mirror source in the Sources list.
-5. Line the iPad capture up with the Etch A Sketch's screen: in OBS put it at x 200, y 223, size 844 × 594, under this browser source. The numbers are in `config.js` under `deskHole`.
-6. Pick a wall in `config.js` under `background`: `"pasteup"` (old newsprint, the default), `"fancyfree"` (dark 1956 laminate) or `"stars"` (1941 catalog stars). The preview has buttons for all three.
+5. Put the iPad capture under it at x 200, y 223, size 844 × 594, so it shows through the Etch A Sketch's screen. The numbers are in `config.js` under `deskHole`.
+6. Pick a wall in `config.js` under `background`: `"pasteup"` (old newsprint, the default), `"fancyfree"` (dark 1956 laminate) or `"stars"` (1941 catalog stars). The demo has buttons for all three.
 
-After any change to `config.js`, right-click the source and choose **Refresh**.
+Overlay updates reach OBS with a refresh: right-click the source and choose **Refresh**.
 
 ## 3. Streamer.bot (you already have it)
 1. In Streamer.bot: **Servers/Clients > WebSocket Server**, tick **Auto Start**, press **Start**. The address should be 127.0.0.1, port 8080. If you set a password, copy it into `config.js` under `streamerbot.password`.
@@ -28,13 +28,13 @@ Make these in Twitch (Creator Dashboard > Viewer Rewards > Channel Points). With
 |---|---|
 | Sticky Note | their note sticks under the drawing for 10 minutes (needs text) |
 | Incoming Transmission | their message types out across the top of the drawing (needs text) |
-| Change the Channel | the VCR flips to another tape; they can type 50s, 80s or 90s |
+| Change the Channel | the TV flips to the next station; they can type a station or a group (spooky, cozy) |
 | Launch a Rocket | a Galaxy cover with a rocket on it launches with their name |
 | Flying Saucer | a ship cut from a Galaxy cover flies across |
 | Join the Crew | they get a badge in CREW.LOG |
 | Hydrate Lady K | a water reminder pops up |
 | Please Stand By | TV static and a stand-by card |
-| Do It, Lady! | plays `clips/do-it-lady.mp4` |
+| Do It, Lady! | everything fades out, the clip plays from the `clips` folder beside your stream file, then everything comes back (the demo shows a lettering card instead) |
 | Meme Machine | plays one of your clips listed under `memes` |
 | Funny Old Ad | a 1920s print ad pops up |
 | Commercial Break | a 1950s TV commercial plays in a window (muted) |
@@ -43,22 +43,15 @@ Make these in Twitch (Creator Dashboard > Viewer Rewards > Channel Points). With
 | Vintage Recipe | a page from A Jell-O Year (1924) or the USDA's Family Fare (1950) |
 | Vintage Horoscope | a real reading from an 1892 fortune book, as a newspaper clipping. Tick "Require viewer to enter text" so they can type their sign or birth month |
 | TV or Radio | one press swaps between the TV sound and the radio (the old title "TV or Radio Sound" works too) |
+| Vote on the Next Tape | chat votes 1, 2 or 3 on the next TV station |
 | Fart | your Streamer.bot sound plays as now; the overlay adds a shocked face, a green cloud and a PHEW! (rename "Fart" in `config.js` to your reward's exact title) |
 
-## Desk Plus: the overlay on your Etch A Sketch desk
-`heyladyk-desk-plus.html` is a copy of your `heyladyk-desk.html` with this overlay laid on top. It lives on your PC beside the original (which isn't changed) and isn't in this repo, because it holds your own art. It loads the overlay from https://heyladyk.github.io/stream/?desk=1, so updates here reach it with a refresh in OBS.
-- Chat shows as label-maker strips along the bottom of the Etch A Sketch, and the newest sticky note sits beside them.
-- The little game computer sits in the gap between the Etch A Sketch and the TV.
-- Every redeem and alert pops up over the drawing as usual.
-- The desk page's own TV and radio stay in charge of the sound. Chat types `!tv` or `!radio` (same vote and wait as `!tune`). The "TV or Radio" and "Change the Channel" rewards switch it straight away.
-In OBS, use it like your current desk source: Browser source, Local file, 1920 × 1080, Control audio via OBS, iPad capture underneath.
-
 ## 5. Chat commands (anyone)
-`!commands` · `!tv` turns the TV on, `!radio` turns the radio on (one turns the other off) · `!tape` / `!tape 50s` / `!tape 80s` / `!tape 90s` · `!rewind` · `!game` · `!radio list` / `!radio rainy` · `!whatson` · `!ufo` · `!rocket` · `!static` · `!lurk`
+`!commands` · `!tv` turns the TV sound on, `!radio` turns the radio on (one turns the other off) · `!tv spooky` or `!tv rocket club` flips the TV to a group or a station · `!channel` (or `!tape`) flips to the next station without changing the sound · `!stations` · `!rewind` replays the last 20 seconds · `!game` · `!radio list` / `!radio rainy` · `!whatson` · `!ufo` · `!rocket` · `!static` · `!lurk`
 
-A vote for the next tape starts only when someone asks: anyone can type `!vote` (it has a cooldown), or redeem **Vote on the Next Tape**. Chat then types 1, 2 or 3. If nobody votes, the tape keeps playing. To have votes start on a timer instead, set `pollEveryMinutes` in config.js.
+A vote for the next TV station starts only when someone asks: anyone can type `!vote` (it has a cooldown), or redeem **Vote on the Next Tape**. Chat then types 1, 2 or 3. If nobody votes, the TV stays put. To have votes start on a timer instead, set `pollEveryMinutes` in config.js.
 
-You and your mods only: `!poll` (a vote with no cooldown), `!fx sticky hello` (fires any effect), `!bind sticky` then redeem a reward (links a reward that doesn't match a title), `!unbind`.
+You and your mods only: `!vol tv 80`, `!vol radio 60`, `!vol alerts 40` (nudges a level, remembered on that PC; `!vol` alone shows them), `!poll` (a vote with no cooldown), `!fx sticky hello` (fires any effect), `!bind sticky` then redeem a reward (links a reward that doesn't match a title), `!unbind`.
 
 ## 6. Things that happen by themselves
 - **Your typing shows on screen:** anything you type in chat that isn't a command pops up in LADYK.TXT by the drawing.
@@ -66,19 +59,29 @@ You and your mods only: `!poll` (a vote with no cooldown), `!fx sticky hello` (f
 - **Reactor:** every chat message fills the Atomic Chat Reactor; when it's full, the fleet launches.
 - **Alerts:** subs, resubs and gifts join the crew. Raids send one ship across with the raider's name. Follows (through Streamer.bot) and bits get a thank-you window. Only the UFO, rocket and raid fly across the screen.
 - **One at a time:** alerts and redeems wait their turn, so they never pile up. How long they stay and how fast things move are under `speed` in `config.js` (bigger numbers are slower).
-- **Nothing changes the tape by itself:** a vote with no votes leaves the tape playing. A tape that ends moves on to the next one.
+- **Nothing changes the station by itself:** only chat, a redeem or a vote flips the TV. Each station plays its shows one after another, all day.
 
-## 7. The radio
+## 7. The TV: Lady K TV
+The TV window plays nine stations in four groups, all from the Internet Archive. They run on one shared clock, so flipping away and back lands partway through a show, like real TV. The station's name and group show over the picture whenever it changes. The list, with every show, is in `tv/stations.js`: rename a station or move it to another group there.
+- **Space:** Rocket Club (1950s space shows), Mission Control (NASA films)
+- **Spooky:** Midnight Matinee (old horror films), Strange Tales (One Step Beyond, Tales of Tomorrow)
+- **Cozy:** Saturday Cartoons (1922 to 1959), Commercial Break (1950s and 60s TV ads)
+- **Computing:** Thinking Machines, Tomorrow's Gadgets, Dial-Up Dreams (80s and 90s computer ads and demos)
+
+The TV opens on Rocket Club (`tvStart` in `config.js`) and never on Dial-Up Dreams. Every station is public domain except **Dial-Up Dreams**: those are company videos still under copyright, aired at your choice, so a rights holder could object (on Twitch that can mean a muted past broadcast or a claim). To take it off the air, delete its one entry at the end of `tv/stations.js`.
+
+## 8. Even sound
+The TV and the radio albums go through the same leveller, so a quiet 1951 kinescope and a loud cartoon come out near the same level as Lofi Girl and the Do It, Lady! clip (about -14.5 LUFS). Each show's measured loudness is in `tv/stations.js`, and each album's is its `lufs` in `config.js`. Alert sounds sit a little under the music, and the music dips for them. Volumes are under `volumes` in `config.js`, or `!vol` from you or a mod.
+
+## 9. The radio
 The radio is on when the overlay starts, on **Lofi Girl** (provided by Lofi Girl, youtube.com/@LofiGirl). `!tv` turns the TV sound on and the radio off; `!radio` turns the radio back on, and `!radio rainy` picks a station. `!radio list` shows the dial:
 - **Lofi Girl**, **Lofi Girl Rainy**, **Lofi Girl Synth:** Lofi Girl's 24/7 live radios on YouTube, played by `radio.html`. If YouTube won't play one, the radio switches to Lofi Album.
 - **Lofi Album:** *Lofi Ambient Songs* by Loyalty Freak Music, released as CC0 (public domain).
 - **Podcast Beats:** *Music for Podcasts 4* by Lee Rosevere, CC BY 3.0.
 - **My Music:** your own files. Make a `music` folder next to `overlay.html`, put tracks in it and list them in `config.js` under the My Music station.
 
-Volumes for the TV, the radio and the alert sounds are under `volumes` in `config.js`.
-
-## 8. Try it without going live
-Open `overlay.html` in Chrome on your PC with `#demo` on the end of the address (for example `file:///C:/Users/you/Documents/HeyLadyK%20overlay/overlay.html#demo`). The VCR and the little computer play the real archive.org videos there, fake chat runs, and a button row fires every effect. The fake chat is only chatter, so nothing changes unless you press a button. Click once anywhere for sound: the demo then plays the Lofi station. The claude.ai preview can't play outside video, so it shows stills.
+## 10. Try it without going live
+Open https://heyladyk.github.io/stream/#demo in Chrome, or your stream file with `#demo` on the end of its address to try the real clip. The TV and the little computer play the real archive.org videos there, fake chat runs, and a button row fires every effect. The fake chat is only chatter, so nothing changes unless you press a button. Click once anywhere for sound: the demo then plays the Lofi station. The claude.ai preview can't play outside video, so it shows stills.
 
 ## Where everything comes from
 - **Alert sounds** (`sounds`, chosen under `alertSounds` in `config.js`), from archive.org:
@@ -128,11 +131,10 @@ Open `overlay.html` in Chrome on your PC with `#demo` on the end of the address 
 - **Magazine covers (round the edges, and in the UFO, rocket, raid, hydrate and fart effects):** whole Galaxy Science Fiction covers, 1951 to 1952. The publisher didn't renew the copyrights, and Wikimedia Commons lists the covers as public domain.
 - **Walls:** newsprint; Westinghouse Micarta "Fancy-Free" laminate, 1956; Garrison-Wagner Christmas catalog stars, 1941. Vintage laminate and catalog scans.
 - **Vintage Horoscope:** *Heavenly Planets and the Future Revealed*, translated by George S. Wolf, Cleveland, 1892 (public domain). The book skips Aries, so that card uses its March paragraph.
-- **VCR, 80s and 90s:** NASA films on archive.org (US government work, public domain).
-- **VCR, 50s:** Space Patrol, Tom Corbett, Flash Gordon (1954), Rocky Jones, Science Fiction Theatre, Tales of Tomorrow and a Burns and Allen space episode (copyright not renewed).
+- **TV stations:** every station's rights note is in `tv/stations.js` beside it. In short: 1950s TV whose copyrights weren't renewed, NASA and other US government films, Prelinger Archives films marked public domain, cartoons and features published before 1930 or never renewed, and Dial-Up Dreams (not public domain; see section 7).
 - **Funny Old Ad:** US print ads from 1920 to 1930 (public domain in the US).
 - **Commercial Break:** 1950s and 1960s TV commercials.
 - **Vintage Classified:** nine single ads cut from Popular Mechanics, December 1928 (US public domain).
 - **Recipe and magazine pages:** public-domain scans on archive.org: A Jell-O Year (1924), Family Fare (US Dept. of Agriculture, 1950), Popular Mechanics (December 1928), Galaxy (1951, 1952).
 - **Games on the little computer:** 24 longplays by MontyMole on archive.org (C64 and NES), licensed CC BY-NC-ND. The games themselves still belong to their publishers. Set `games: []` in `config.js` to switch it off.
-- **Do It, Lady!:** your own clip. The original is Jay Renshaw's web series *Chit*, episode 11, "Do It Lady!" (June 18, 2025).
+- **Do It, Lady!:** a clip kept on your PC, never online. The original is Jay Renshaw's web series *Chit*, episode 11, "Do It Lady!" (June 18, 2025).

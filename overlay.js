@@ -9,6 +9,9 @@ const DEMO = location.hash.includes("demo") || window.HLK_DEMO === true;
 const DESK = /[?&]desk=1\b/.test(location.search) || window.HLK_DESK === true;
 if (DESK) document.documentElement.classList.add("desk");
 function toDesk(user, text) { try { parent.postMessage({ hlk: "command", user: String(user || "chat"), text: String(text || "") }, "*"); } catch (e) {} }
+// wrap mode (?wrap=1): shown inside Lady K's small stream file on her PC, which plays the Do It, Lady! clip
+// and can carry the Streamer.bot connection if the browser won't let this page reach it directly
+const WRAP = /[?&]wrap=1\b/.test(location.search);
 const PREVIEW = window.HLK_PREVIEW === true;           // the claude.ai preview: no network, stills instead of video
 const rand = n => Math.floor(Math.random() * n);
 const pick = a => a[rand(a.length)];
@@ -150,37 +153,85 @@ async function fileFor(item, kind = "video") {
   throw new Error("no playable file in " + item.id);
 }
 
-/* ---------- the VCR ---------- */
-const tapes = (C.tapes || []).filter(ok);
+/* ---------- the TV: the Lady K TV stations (tv/stations.js) on one shared clock ---------- */
+// Every station runs on the same clock, so flipping away and back lands partway through a show, like real TV.
+// Nothing changes station by itself: only chat, a redeem or a vote does.
+const TVD = window.LADYK_TV || { stations: [] };
+const EPOCH = Date.parse(TVD.epoch || "2026-12-24T00:00:00Z"), LEVEL = TVD.level || -21.3;
+const stations = (TVD.stations || []).filter(st => st.episodes && st.episodes.length);
+stations.forEach(st => { let t = 0; st._cum = st.episodes.map(e => { const a = t; t += +e.length || 0; return a; }); st._total = t || 1; });
 const tape = $("tape"), tapeStill = $("tapeStill"), scr = document.querySelector("#vcr .screen");
-let nowTape = null, recent = [];
+tape.crossOrigin = "anonymous";   // the Archive allows this, and it lets the TV's sound be levelled
+let nowSt = stations.find(st => st.name === C.tvStart || st.id === C.tvStart) || stations[0] || null;
+if (nowSt && nowSt.risky) nowSt = stations.find(st => !st.risky) || nowSt;   // the TV never opens on Dial-Up Dreams
+let nowEp = null, replayUntil = 0;
+const broken = new Set();
 const osdDate = $("osdDate"), osdMode = $("osdMode"), osdCount = $("osdCount");
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-function camDate(t) { const d = new Date(); return `${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2, " ")} ${t && t.year ? t.year : 1989}`; }
-async function playTape(t, how = "surf") {
-  if (!t) return;
-  nowTape = t; recent = [t, ...recent.filter(x => x !== t)].slice(0, 4);
-  scr.classList.add(how === "rew" ? "rew" : "surf"); osdMode.textContent = how === "rew" ? "◀◀ REW" : "CH ▲";
-  await wait(1100);
-  $("tapeInfo").textContent = `${t.title} · ${t.year} · ${t.source || "archive.org"}${t.rights === "pd" ? " · public domain" : ""}`;
-  osdDate.textContent = camDate(t);
-  try {
-    if (PREVIEW) throw new Error("preview");
-    const f = await fileFor(t);
-    tape.src = f.url; tapeStill.src = "";
-    tape.onloadedmetadata = () => { const L = tape.duration || f.length || 0; if (L > 240) tape.currentTime = L * (.05 + Math.random() * .7); tape.play().catch(() => {}); };
-    tape.onended = () => nextTape();
-    tape.onerror = () => { setTimeout(nextTape, 1500); };
-  } catch (e) { tape.removeAttribute("src"); tapeStill.src = t.still || (window.HLK_STILLS || {}).vhs || ""; }
+const yearOf = e => (String(e && e.date || "").match(/\d{4}/) || [""])[0];
+const epName = e => e ? [e.series, e.title].filter(Boolean).join(": ") : "";
+function camDate(e) { const d = new Date(); return `${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2, " ")} ${yearOf(e) || 1989}`; }
+function onAir(st, ms = Date.now()) {
+  let pos = ((ms - EPOCH) / 1000) % st._total; if (pos < 0) pos += st._total;
+  let lo = 0, hi = st.episodes.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (st._cum[mid] <= pos) lo = mid; else hi = mid - 1; }
+  return { i: lo, ep: st.episodes[lo], offset: pos - st._cum[lo] };
+}
+function playable(st) {   // the show that's on now, or the next one that loads if it has gone from the Archive
+  const now = onAir(st); if (!broken.has(now.ep.src)) return now;
+  for (let k = 1; k < st.episodes.length; k++) { const j = (now.i + k) % st.episodes.length, e = st.episodes[j]; if (!broken.has(e.src)) return { i: j, ep: e, offset: now.offset % Math.max(1, e.length) }; }
+  return now;
+}
+function stationCard(st, e) {   // the station's name and group over the picture for a few seconds when it changes
+  const c = $("stationCard"); if (!c || !st) return;
+  c.replaceChildren(el("b", "", st.name), el("span", "", st.group), el("i", "", [epName(e), yearOf(e)].filter(Boolean).join(" · ")));
+  c.classList.add("on"); clearTimeout(c._t); c._t = setTimeout(() => c.classList.remove("on"), 7000);
+}
+function showOn(now) {   // put a show on the screen, at the right second
+  nowEp = now.ep; levelTV(now.ep);
+  $("tapeInfo").textContent = `${nowSt.name} · ${epName(now.ep)}${yearOf(now.ep) ? " · " + yearOf(now.ep) : ""}`;
+  osdDate.textContent = camDate(now.ep);
+  if (PREVIEW) { tape.removeAttribute("src"); tapeStill.src = (window.HLK_STILLS || {}).vhs || ""; return; }
+  tapeStill.src = "";
+  const seek = () => { try { tape.currentTime = Math.max(0, now.offset); } catch (e) {} tape.play().catch(() => { tape.muted = true; tape.play().catch(() => {}); }); };
+  if (tape.dataset.src === now.ep.src && tape.readyState >= 1) return seek();
+  tape.dataset.src = now.ep.src; tape.onloadedmetadata = seek; tape.src = now.ep.src;
+}
+async function tuneTV(st, how = "surf") {
+  if (!st) return; nowSt = st;
+  scr.classList.add("surf"); osdMode.textContent = "CH ▲";
+  await wait(900);
+  const now = playable(st); showOn(now); stationCard(st, now.ep);
   await wait(500); scr.classList.remove("rew", "surf"); osdMode.textContent = "PLAY ▶";
   ticker();
 }
-function nextTape(cat) {
-  let pool = tapes.filter(t => !recent.includes(t));
-  if (cat) { const c = pool.filter(t => t.cat === cat || String(t.year).startsWith(cat.replace(/s$/, "").slice(0, 3))); if (c.length) pool = c; }
-  return playTape(pick(pool.length ? pool : tapes), "surf");
+tape.onended = () => { if (nowSt) showOn(playable(nowSt)); };
+tape.onerror = () => { const bad = tape.dataset.src; if (!bad || !tape.getAttribute("src")) return; broken.add(bad); tape.dataset.src = ""; setTimeout(() => nowSt && showOn(playable(nowSt)), 1200); };
+// stay on the shared clock (after a rewind it replays a little, then catches back up)
+setInterval(() => {
+  if (!nowSt || PREVIEW || DESK || Date.now() < replayUntil) return;
+  const now = playable(nowSt);
+  if (now.ep.src !== tape.dataset.src) return showOn(now);
+  if (!tape.paused && tape.readyState >= 1 && Math.abs(tape.currentTime - now.offset) > 8) { try { tape.currentTime = now.offset; } catch (e) {} }
+}, 5000);
+const squash = x => String(x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+function nextStation(d = 1) { const i = stations.indexOf(nowSt); return stations[(i + d + stations.length) % stations.length]; }
+function findStation(q) {   // a station by name, number or id; a group name gives the next station in that group
+  q = squash(q); if (!q) return null;
+  if (q === "next" || q === "up") return nextStation(1);
+  if (q === "back" || q === "down" || q === "previous") return nextStation(-1);
+  const g = stations.filter(st => squash(st.group) === q || (q.length >= 3 && squash(st.group).startsWith(q)));
+  if (g.length && !stations.some(st => squash(st.name) === q || st.id === q)) { const i = g.indexOf(nowSt); return g[(i + 1) % g.length]; }
+  return stations.find(st => st.id === q || squash(st.name) === q) || stations.find(st => st.id.startsWith(q) || squash(st.name).startsWith(q))
+    || (/^\d+$/.test(q) ? stations[+q - 1] : null) || null;
 }
-setInterval(() => { const s = Math.floor(tape.currentTime || (Date.now() / 1000) % 3600); osdCount.textContent = `SP ${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }, 1000);
+function changeStation(user, q) {   // chat or a redeem flips the TV
+  const st = q ? findStation(q) : nextStation(1);
+  if (!st) { addLine("", `No station called "${clean(q).slice(0, 24)}". Type !stations for the list`, null, null, true); return false; }
+  if (st !== nowSt) { tuneTV(st); if (user) addLine("", `${user} turned the TV to ${st.name} (${st.group})`, null, null, true); }
+  return true;
+}
+setInterval(() => { const s = Math.floor(tape.currentTime || 0); osdCount.textContent = `SP ${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }, 1000);
 // snow
 const snow = $("snow"), sx = snow.getContext("2d"), simg = sx.createImageData(160, 120);
 (function noise() { const d = simg.data; for (let i = 0; i < d.length; i += 4) { const v = rand(255); d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } sx.putImageData(simg, 0, 0); setTimeout(() => requestAnimationFrame(noise), 70); })();
@@ -220,18 +271,55 @@ async function playGame(g) {
 /* ---------- sound: TV on or Radio on, one turns the other off ---------- */
 // Volumes (config.js "volumes"), the radio stations and Lofi Girl. On the desk page this overlay stays silent apart from
 // its alert sounds: the desk plays the TV and the radio itself.
-const VOL = Object.assign({ tv: 1, radio: 1, alerts: 0.6 }, C.volumes || {});
+const VOL = Object.assign({ tv: 1, radio: 1, alerts: 1 }, C.volumes || {});
+try { Object.assign(VOL, JSON.parse(localStorage.getItem("hlk-volumes") || "{}")); } catch (e) {}   // !vol from you or a mod
 const radios = (C.radio || []).filter(ok).filter(r => r.type !== "off");
 let nowRadio = radios.find(r => r.name === C.radioStart) || radios[0];
 let soundMode = "radio", hushed = false, ducked = 0, duckTimer = null;
-const radioAudio = new Audio(); radioAudio.loop = true;
+const radioAudio = new Audio(); radioAudio.loop = true; radioAudio.crossOrigin = "anonymous";
 const clamp01 = v => Math.max(0, Math.min(1, v));
+// Even loudness: the TV and the radio albums go through the same leveller, so every show and song comes out near the
+// same level (about -14.5 LUFS, the same as Lofi Girl and the Do It, Lady! clip). Each show's measured loudness is in
+// tv/stations.js; each album's is its "lufs" in config.js. Alert sounds sit a little under.
+let actx = null, mix = null, legTV = null, legRadio = null;
+function audioChain() {
+  if (actx || DESK || PREVIEW) return;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    mix = actx.createGain(); const lim = actx.createDynamicsCompressor();
+    lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1;
+    mix.connect(lim); lim.connect(actx.destination);
+    const leg = media => {
+      const src = actx.createMediaElementSource(media), hp = actx.createBiquadFilter(), pre = actx.createGain(), shelf = actx.createBiquadFilter(), comp = actx.createDynamicsCompressor();
+      hp.type = "highpass"; hp.frequency.value = 60; shelf.type = "highshelf"; shelf.frequency.value = 6000; shelf.gain.value = 0;
+      comp.threshold.value = -30; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.01; comp.release.value = 0.4;
+      src.connect(hp); hp.connect(pre); pre.connect(shelf); shelf.connect(comp); comp.connect(mix); return { pre, shelf };
+    };
+    legTV = leg(tape); legRadio = leg(radioAudio);
+    if (nowEp) levelTV(nowEp); levelRadio(nowRadio);
+  } catch (e) { actx = null; }
+}
+const preGain = lufs => lufs == null ? 1 : Math.max(0.2, Math.min(4, Math.pow(10, (LEVEL - lufs) / 20)));
+function setPre(leg, lufs) {
+  if (!leg) return; const g = preGain(lufs), t = actx.currentTime;
+  leg.pre.gain.setTargetAtTime(g, t, 0.05);
+  leg.shelf.gain.setTargetAtTime(g > 1.5 ? -Math.min(6, 10 * Math.log10(g)) : 0, t, 0.05);   // a quiet old print gets boosted, so take the edge off its hiss
+}
+function levelTV(e) { if (actx) setPre(legTV, e && e.lufs); }
+function levelRadio(r) { if (actx) setPre(legRadio, r && r.lufs != null ? r.lufs : -14); }
+let ytNow = null, ytFade = null;
+function ytVolume(v) {   // Lofi Girl's player only takes a volume, so fades are done in small steps
+  const fr = $("radioFrame"), from = ytNow == null ? v : ytNow; clearInterval(ytFade); let k = 0;
+  ytFade = setInterval(() => { k++; ytNow = Math.round(from + (v - from) * k / 5); try { fr.contentWindow.postMessage({ hlk: "radio", cmd: "volume", v: ytNow }, "*"); } catch (e) {} if (k >= 5) clearInterval(ytFade); }, 100);
+}
 function radioLevel() { return hushed || soundMode !== "radio" ? 0 : VOL.radio * (ducked ? 0.55 : 1); }
 function applyLevels() {
-  radioAudio.volume = clamp01(radioLevel() * 0.8);
-  const fr = $("radioFrame"); try { fr.contentWindow.postMessage({ hlk: "radio", cmd: "volume", v: Math.round(radioLevel() * 55) }, "*"); } catch (e) {}
-  const tvOn = !DESK && !hushed && soundMode === "tv";
-  tape.muted = !tvOn; tape.volume = clamp01(VOL.tv * (C.tvVolume == null ? 0.8 : C.tvVolume) * (ducked ? 0.55 : 1));
+  const k = hushed ? 0 : ducked ? 0.55 : 1;   // the Do It, Lady! clip fades everything out; an alert sound dips it a little
+  if (actx) { mix.gain.setTargetAtTime(k, actx.currentTime, 0.12); radioAudio.volume = clamp01(VOL.radio); tape.volume = clamp01(VOL.tv); }
+  else { radioAudio.volume = clamp01(radioLevel() * 0.8); tape.volume = clamp01(VOL.tv * 0.8 * k); }
+  ytVolume(soundMode === "radio" ? Math.round(Math.min(100, (C.lofiGirlVolume || 95) * VOL.radio * k)) : 0);   // YouTube plays near -14 LUFS at full volume
+  const tvOn = !DESK && soundMode === "tv";
+  tape.muted = !tvOn;
   if (tvOn) tape.play().catch(() => { tape.muted = true; tape.play().catch(() => {}); });
   document.documentElement.classList.toggle("tvdark", soundMode === "radio" && C.tvPictureWhenRadio === "dark");
 }
@@ -245,11 +333,11 @@ function label() {
   t.title = soundMode === "radio" && nowRadio ? nowRadio.credit || "" : "";
 }
 async function tuneRadio(r) {
-  if (!r || DESK) return; nowRadio = r; label(); const fr = $("radioFrame");
+  if (!r || DESK) return; nowRadio = r; label(); levelRadio(r); const fr = $("radioFrame");
   if (soundMode !== "radio") return;   // remembered for when the radio comes back on
   if (PREVIEW) return;
   radioAudio.pause(); radioAudio.onended = radioAudio.onerror = null;
-  if (r.type === "youtube") { radioAudio.removeAttribute("src"); fr.src = "radio.html#" + (r.station || "lofigirl"); fr.onload = () => applyLevels(); return; }
+  if (r.type === "youtube") { radioAudio.removeAttribute("src"); ytNow = null; fr.src = "radio.html#" + (r.station || "lofigirl"); fr.onload = () => applyLevels(); return; }
   fr.removeAttribute("src");
   if (r.type === "page" && r.url) { fr.src = r.url; return; }
   let list = [];
@@ -269,7 +357,15 @@ addEventListener("message", e => {
   const d = e.data || {};
   if (d.hlk === "radio-status") { if (d.state === "playing") applyLevels(); if (d.state === "error" && nowRadio && nowRadio.type === "youtube") { const fb = radios.find(r => r.name === nowRadio.fallback) || radios.find(r => r.type !== "youtube"); if (fb) { addLine("", `${nowRadio.name} isn't playing, so the radio switched to ${fb.name}`, null, null, true); tuneRadio(fb); } } }
   if (d.hlk === "hush" && e.source === parent) hush(!!d.on);
+  if (d.hlk === "clip" && e.source === parent && clipWait) {   // Lady K's stream file reports on the Do It, Lady! clip
+    clearTimeout(clipWait.t);
+    if (d.state === "playing") clipWait.t = setTimeout(() => { const w = clipWait; clipWait = null; if (w) hush(false); }, 130000);
+    if (d.state === "ended") { clipWait = null; hush(false); }
+    if (d.state === "failed") { const w = clipWait; clipWait = null; w.card(); }
+  }
+  if (d.hlk === "sb" && e.source === parent && Bridge.cur) Bridge.cur.got(d);
 });
+let clipWait = null;
 function setSound(mode, user) {
   if (mode !== "tv" && mode !== "radio") mode = soundMode === "tv" ? "radio" : "tv";
   if (DESK) return toDesk(user || "chat", mode === "tv" ? "!tv" : "!radio");
@@ -279,24 +375,29 @@ function setSound(mode, user) {
   label(); applyLevels(); ticker();
 }
 // everything goes quiet (the Do It, Lady! clip), and alerts wait their turn until it's over
+const sounds = new Set();
+function fadeEl(m, to) { const from = m.volume; let k = 0; const t = setInterval(() => { k++; try { m.volume = clamp01(from + (to - from) * k / 5); } catch (e) {} if (k >= 5) clearInterval(t); }, 100); }
 function hush(on) {
-  hushed = on; applyLevels();
+  if (hushed === on) return; hushed = on; applyLevels();
+  document.querySelectorAll(".pop video, .pop audio").forEach(m => { if (on) { m._vol = m.volume; fadeEl(m, 0); } else if (m._vol != null) fadeEl(m, m._vol); });
+  if (on) sounds.forEach(a => fadeEl(a, 0));
   if (on) busyUntil = Infinity; else { busyUntil = Date.now() + GAP; pump(); }
 }
 // one short sound per alert (config.js alertSounds), a little under the music, never over the clip
 function sfx(key) {
   const f = (C.alertSounds || {})[key]; if (!f || hushed || PREVIEW) return;
-  const a = new Audio(asset(f)); a.volume = clamp01(VOL.alerts); a.play().then(() => duck(Math.max(1500, (a.duration || 2) * 1000 + 300))).catch(() => {});
+  const a = new Audio(asset(f)); a.volume = clamp01(VOL.alerts); sounds.add(a); a.onended = () => sounds.delete(a);
+  a.play().then(() => duck(Math.max(1500, (a.duration || 2) * 1000 + 300))).catch(() => sounds.delete(a));
 }
 
 /* ---------- ticker ---------- */
 function ticker() {
   const bits = [
-    "MIC OFF · SAY HI IN CHAT", "!tape changes the VCR", "!tape 50s  !tape 80s  !tape 90s",
+    "MIC OFF · SAY HI IN CHAT", "!tv space  !tv spooky  !tv cozy  !tv computing", "!stations lists the TV stations",
     games.length ? "!game swaps the cartridge" : "", radios.length > 1 ? "!radio list for the stations" : "",
     soundMode === "tv" ? "!radio turns the music back on" : "!tv turns the TV sound on",
     "!ufo  !rocket  !static", "!commands for the whole list",
-    nowTape ? `NOW ON THE VCR: ${nowTape.title} (${nowTape.year})` : "",
+    nowSt ? `NOW ON TV: ${nowSt.name}${nowEp ? ", " + epName(nowEp) : ""}` : "",
     nowGame ? `ON THE COMPUTER: ${nowGame.title} (${nowGame.sys}, ${nowGame.year})` : ""
   ].filter(Boolean);
   $("tickerText").textContent = bits.join("   ✦   ");
@@ -354,8 +455,13 @@ const FX = {
     await wait(hold(9000)); banner.classList.remove("on");
   },
   channel(user, text) { popup({ title: "CHANNEL.EXE", w: 420, y: 160, ms: 6000, html: withPic("channel", [line("h3", "Click!"), line("div", `${user} changed the channel`, "big")]) });
-    if (DESK) { toDesk(user, clean(text) ? "!tv " + clean(text) : "!nextchannel"); return addLine("", `${user} changed the channel`, null, null, true); } const t = clean(text).toLowerCase(); const cat = (t.match(/50s|80s|90s|nasa|space/) || [])[0]; nextTape(cat === "nasa" || cat === "space" ? "90s" : cat); addLine("", `${user} changed the channel`, null, null, true); },
-  rewind(user) { sfx("rewind"); const t = pick(tapes.filter(x => x !== nowTape)); playTape(t, "rew"); },
+    if (DESK) { toDesk(user, clean(text) ? "!tv " + clean(text) : "!nextchannel"); return addLine("", `${user} changed the channel`, null, null, true); }
+    const want = clean(text) && findStation(text) ? text : ""; changeStation(user, want); },
+  rewind(user) {   // replays the last 20 seconds of the show, then catches back up with the station
+    sfx("rewind"); scr.classList.add("rew"); osdMode.textContent = "◀◀ REW"; replayUntil = Date.now() + 26000;
+    setTimeout(() => { try { tape.currentTime = Math.max(0, tape.currentTime - 20); } catch (e) {} scr.classList.remove("rew"); osdMode.textContent = "PLAY ▶"; }, 1800);
+    if (user) addLine("", `${user} rewound the tape`, null, null, true);
+  },
   async fly(name, user, dir = "lr", w = 300) {
     const f = el("div", "flyer"); const c = cutout(name, w); f.appendChild(c); if (user) f.appendChild(el("div", "tag", user)); fx.appendChild(f);
     const y = 120 + rand(600), up = dir === "up";
@@ -376,10 +482,10 @@ const FX = {
   hydrate(user) { popup({ title: "REMINDER.TXT", w: 420, y: 120, x: P.x + P.w - 460, html: withPic("hydrate", [line("h3", "Drink some water, Lady K!"), line("div", `asks ${user}`)]) }); },
   doitlady(user) {
     if (DESK) { toDesk(user, "!doitlady"); busy(4000); return; }   // the desk page plays the clip from Lady K's PC and hushes everything
-    hush(true); busyUntil = 0; busy(25000);
-    const v = el("video"); v.src = C.doItLadyClip || "clips/do-it-lady.mp4"; v.autoplay = true; v.playsInline = true;
-    const p = popup({ title: "DO-IT-LADY.EXE", w: 560, y: 160, node: v, ms: 0 });
-    let over = false; const done = () => { if (over) return; over = true; close(p); hush(false); }; v.onended = done; v.onerror = () => { v.replaceWith(line("div", "DO IT, LADY!", "big")); setTimeout(done, 4000); }; setTimeout(done, 120000);
+    hush(true);   // everything fades out over about half a second; alerts wait until it's over
+    const card = () => { const p = popup({ title: "DO-IT-LADY.EXE", w: 560, y: 160, ms: 0, html: [line("div", "DO IT, LADY!", "big")] }); setTimeout(() => { close(p); hush(false); }, 4500); };
+    if (WRAP) { clipWait = { card, t: setTimeout(() => { const w = clipWait; clipWait = null; if (w) card(); }, 4000) }; toDesk(user, "!doitlady"); return; }
+    card();   // the demo and a plain browser source show the lettering card: the clip itself lives on Lady K's PC, never online
   },
   meme(user, text) {
     const list = C.memes || []; if (!list.length) return FX.doitlady(user);
@@ -488,16 +594,16 @@ let poll = null;
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 function startPoll() {
-  if (poll || tapes.length < 2) return; sfx("poll");
-  const opts = []; while (opts.length < Math.min(3, tapes.length)) { const t = pick(tapes); if (!opts.includes(t) && t !== nowTape) opts.push(t); }
-  const votes = new Map(); const list = el("ol"); opts.forEach(t => list.appendChild(el("li", "", `${t.title} (${t.year})`)));
+  if (poll || stations.length < 2) return; sfx("poll");
+  const pool = stations.filter(st => st !== nowSt), opts = []; while (opts.length < Math.min(3, pool.length)) { const t = pick(pool); if (!opts.includes(t)) opts.push(t); }
+  const votes = new Map(); const list = el("ol"); opts.forEach(t => list.appendChild(el("li", "", `${t.name} (${t.group})`)));
   const tally = el("div", "big", "Type 1, 2 or 3 in chat");
-  const p = popup({ title: "VOTE.EXE", w: 560, x: 1200, y: 40, html: [line("h3", "What's next on the VCR?"), list, tally], ms: 0 });
+  const p = popup({ title: "VOTE.EXE", w: 560, x: 1200, y: 40, html: [line("h3", "Which station next?"), list, tally], ms: 0 });
   poll = { opts, votes, tally };
   setTimeout(() => {
     const counts = opts.map((_, i) => [...votes.values()].filter(v => v === i).length);
-    const win = counts.indexOf(Math.max(...counts)); tally.textContent = counts.some(Boolean) ? `Winner: ${opts[win].title}` : "No votes, so this tape keeps playing";
-    if (counts.some(Boolean)) playTape(opts[win], "surf");   // nobody voted: nothing changes by itself
+    const win = counts.indexOf(Math.max(...counts)); tally.textContent = counts.some(Boolean) ? `Winner: ${opts[win].name}` : "No votes, so the TV stays put";
+    if (counts.some(Boolean)) tuneTV(opts[win]);   // nobody voted: nothing changes by itself
     poll = null; setTimeout(() => close(p), 4000);
   }, (C.pollSeconds || 60) * 1000);
 }
@@ -524,12 +630,14 @@ function handle(m) {
   if (DESK && /^(sound|tv|vcr|tape|rewind|radio|whatson|nowplaying)$/.test(c)) return;
   // !tv turns the TV on (and the radio off); !radio turns the radio on (and the TV off). !sound still works, quietly.
   if (c === "sound") { if (!cool("sound", user, boss)) return; const a = arg.toLowerCase(); return setSound(/radio|music|off/.test(a) ? "radio" : /tv|vcr|on/.test(a) ? "tv" : "", user); }
-  if (c === "tv" || c === "vcr") { if (!cool("sound", user, boss)) return; const cat = (arg.toLowerCase().match(/50s|80s|90s/) || [])[0]; if (cat && cool("tape", user, boss)) nextTape(cat); return setSound("tv", user); }
-  if (c === "tape" && cool("tape", user, boss)) { const a = arg.toLowerCase(); if (a === "list") return showTapes(); return nextTape((a.match(/50s|80s|90s/) || [])[0]); }
+  // !tv turns the TV sound on; !tv spooky (a group) or !tv rocket club (a station) also flips to it
+  if (c === "tv" || c === "vcr") { if (arg && /^list$/i.test(arg.trim())) return showStations(); if (arg && cool("tape", user, boss) && !changeStation(user, arg)) return; if (!cool("sound", user, boss)) return; return setSound("tv", user); }
+  if (c === "stations" || c === "channels") return showStations();
+  if ((c === "channel" || c === "tape") && cool("tape", user, boss)) { if (/^list$/i.test(arg.trim())) return showStations(); return changeStation(user, arg); }
   if (c === "rewind" && cool("tape", user, boss)) return FX.rewind(user);
   if (c === "game" && games.length && cool("game", user, boss)) return playGame(pick(games.filter(g => g !== nowGame)));
   if (c === "radio") { if (arg === "list") return showRadio(); if (!cool("radio", user, boss)) return; const q = arg.toLowerCase().replace(/^lofi girl\s*/, ""); const r = arg ? radios.find(r => r.name.toLowerCase().startsWith(arg.toLowerCase())) || radios.find(r => r.name.toLowerCase().includes(q)) : null; if (r) nowRadio = r; setSound("radio", user); if (r) addLine("", `${user} tuned the radio to ${r.name}`, null, null, true); return; }
-  if (c === "whatson" || c === "nowplaying") return popup({ title: "WHATSON.TXT", w: 560, x: 1200, y: 40, ms: 9000, html: [line("div", `VCR: ${nowTape ? nowTape.title + " (" + nowTape.year + ")" : "-"}`, "big"), line("div", `Computer: ${nowGame ? nowGame.title : "-"}`, "big"), line("div", soundMode === "tv" ? "Sound: the TV" : `Radio: ${nowRadio ? nowRadio.name : ""}`, "big")] });
+  if (c === "whatson" || c === "nowplaying") return popup({ title: "WHATSON.TXT", w: 560, x: 1200, y: 40, ms: 9000, html: [line("div", `TV: ${nowSt ? nowSt.name + (nowEp ? ", " + epName(nowEp) : "") : "-"}`, "big"), line("div", `Computer: ${nowGame ? nowGame.title : "-"}`, "big"), line("div", soundMode === "tv" ? "Sound: the TV" : `Radio: ${nowRadio ? nowRadio.name : ""}`, "big")] });
   if (c === "ufo" && cool("ufo", user, boss)) return FX.ufo(user);
   if (c === "rocket" && cool("rocket", user, boss)) return FX.rocket(user, "");
   if (c === "static" && cool("static", user, boss)) return FX.static(user);
@@ -538,13 +646,20 @@ function handle(m) {
   if (boss && c === "bind") { const name = arg.toLowerCase().trim(); if (REDEEMS[name]) { pendingBind = name; addLine("", `Redeem any text reward now to link it to "${name}"`, null, null, true); } else addLine("", `Effects: ${Object.keys(REDEEMS).join(", ")}`, null, null, true); return; }
   if (boss && c === "unbind") { for (const k in binds) delete binds[k]; try { localStorage.setItem("hlk-binds", "{}"); } catch (e) {} return addLine("", "All redeem links cleared", null, null, true); }
   if ((c === "poll" || c === "vote") && !DESK && (boss || cool("vote", user, boss))) return startPoll();
+  // !vol tv 80 · !vol radio 60 · !vol alerts 40 (you and your mods): nudges a level and remembers it
+  if (boss && (c === "vol" || c === "volume")) { const v = arg.toLowerCase().match(/^(tv|radio|alerts?)\s+(\d{1,3})$/); if (v) { VOL[v[1].startsWith("alert") ? "alerts" : v[1]] = Math.min(100, +v[2]) / 100; try { localStorage.setItem("hlk-volumes", JSON.stringify({ tv: VOL.tv, radio: VOL.radio, alerts: VOL.alerts })); } catch (e) {} applyLevels(); } return addLine("", `Volumes: TV ${Math.round(VOL.tv * 100)} · radio ${Math.round(VOL.radio * 100)} · alerts ${Math.round(VOL.alerts * 100)}`, null, null, true); }
   if (boss && c === "fx" && REDEEMS[arg.split(" ")[0]]) return REDEEMS[arg.split(" ")[0]](user, arg.split(" ").slice(1).join(" "));
 }
 function showHelp() {
-  const ol = el("ol"); (DESK ? ["!tv turns the TV on · !radio turns the radio on", "!tv space · !tv spooky · !stations", "!game"] : ["!tv turns the TV on · !radio turns the radio on", "!radio list · !tape 50s / 80s / 90s · !rewind", "!game"]).concat([ "!ufo · !rocket · !static", (DESK ? "!lurk" : "!whatson · !lurk"), "Channel points do even more"]).forEach(s => ol.appendChild(el("li", "", s)));
+  const ol = el("ol"); (DESK ? ["!tv turns the TV on · !radio turns the radio on", "!tv space · !tv spooky · !stations", "!game"] : ["!tv turns the TV on · !radio turns the radio on", "!tv space · !tv spooky · !tv cozy · !tv computing", "!stations · !radio list · !rewind", "!game"]).concat([ "!ufo · !rocket · !static", (DESK ? "!lurk" : "!whatson · !lurk"), "Channel points do even more"]).forEach(s => ol.appendChild(el("li", "", s)));
   popup({ title: "COMMANDS.TXT", w: 560, x: 1200, y: 40, ms: 12000, html: [line("h3", "Things you can do"), ol] });
 }
-function showTapes() { const ol = el("ol"); ["50s", "80s", "90s"].forEach(k => ol.appendChild(el("li", "", `!tape ${k} · ${tapes.filter(t => t.cat === k).length} tapes`))); popup({ title: "TAPES.TXT", w: 480, x: 1200, y: 40, ms: 9000, html: [line("h3", "The tape shelf"), ol] }); }
+function showStations() {   // the stations, by group
+  const box = el("div", "stations"); [...new Set(stations.map(st => st.group))].forEach(g => {
+    box.appendChild(el("h4", "", g)); stations.filter(st => st.group === g).forEach(st => box.appendChild(el("div", st === nowSt ? "on" : "", `!tv ${st.name.toLowerCase()}`)));
+  });
+  popup({ title: "STATIONS.TXT", w: 520, x: 1200, y: 40, ms: 14000, html: [line("h3", "Lady K TV"), box] });
+}
 function showRadio() { const ol = el("ol"); radios.forEach(r => ol.appendChild(el("li", "", `!radio ${r.name.toLowerCase()}`))); popup({ title: "RADIO.TXT", w: 480, x: 1200, y: 40, ms: 10000, html: [line("h3", "Radio dial"), ol] }); }
 function redeem(m) {
   const id = m.reward; let name = (C.redeems || {})[id] || binds[id];
@@ -621,13 +736,22 @@ async function sbAuth(info) {
   const secret = b64(await crypto.subtle.digest("SHA-256", enc((SB.password || "") + info.salt)));
   return b64(await crypto.subtle.digest("SHA-256", enc(secret + info.challenge)));
 }
+// Inside Lady K's stream file, newer browsers may stop an online page from reaching Streamer.bot on her PC. If the direct
+// connection fails twice there, the file on her PC makes the connection instead and passes everything through.
+class Bridge {
+  constructor(url) { this.readyState = 0; Bridge.cur = this; try { parent.postMessage({ hlk: "sb-open", url }, "*"); } catch (e) {} }
+  send(data) { try { parent.postMessage({ hlk: "sb-send", data }, "*"); } catch (e) {} }
+  close() { try { parent.postMessage({ hlk: "sb-close" }, "*"); } catch (e) {} }
+  got(d) { if (d.type === "open") { this.readyState = 1; this.onopen && this.onopen(); } if (d.type === "message") this.onmessage && this.onmessage({ data: d.data }); if (d.type === "close") { this.readyState = 3; Bridge.cur = null; this.onclose && this.onclose(); } }
+}
 function sbConnect() {
-  let tries = 0;
+  let tries = 0, direct = true, fails = 0;
   const go = () => {
-    try { sbWs = new WebSocket(SB.url || "ws://127.0.0.1:8080/"); } catch (e) { return again(); }
+    let opened = false;
+    try { sbWs = WRAP && !direct ? new Bridge(SB.url || "ws://127.0.0.1:8080/") : new WebSocket(SB.url || "ws://127.0.0.1:8080/"); } catch (e) { if (WRAP) direct = false; return again(); }
     const sub = () => sbWs.send(JSON.stringify({ request: "Subscribe", id: "hlk-sub", events: { Twitch: ["RewardRedemption", "Follow"] } }));
     let hello = false;
-    sbWs.onopen = () => setTimeout(() => { if (!hello && sbWs.readyState === 1) { sub(); sbUp = true; addLine("", "Streamer.bot connected", null, null, true); } }, 1500);
+    sbWs.onopen = () => (opened = true) && setTimeout(() => { if (!hello && sbWs.readyState === 1) { sub(); sbUp = true; addLine("", "Streamer.bot connected", null, null, true); } }, 1500);
     sbWs.onmessage = async e => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.request === "Hello") { hello = true; if (m.authentication) { sbWs.send(JSON.stringify({ request: "Authenticate", id: "hlk-auth", authentication: await sbAuth(m.authentication) })); } sub(); sbUp = true; tries = 0; addLine("", "Streamer.bot connected", null, null, true); return; }
@@ -640,7 +764,7 @@ function sbConnect() {
         if (name && REDEEMS[name]) REDEEMS[name](user, d.user_input || d.userInput || d.input || "");
       }
     };
-    sbWs.onclose = () => { sbUp = false; again(); };
+    sbWs.onclose = () => { sbUp = false; if (WRAP && direct && !opened && ++fails >= 2) direct = false; again(); };
   };
   const again = () => setTimeout(go, Math.min(60000, 3000 * ++tries));
   go();
@@ -652,7 +776,8 @@ if (SB.on && !PREVIEW && !DEMO) sbConnect();
 /* ---------- start ---------- */
 setInterval(() => { const d = new Date(); $("clock").textContent = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }, 1000);
 if (DESK) { tape.muted = true; ticker(); playGame(pick(games)); }
-else { ticker(); nextTape(); playGame(pick(games)); label(); tuneRadio(nowRadio); }
+else { audioChain(); ticker(); tuneTV(nowSt); playGame(pick(games)); label(); tuneRadio(nowRadio);
+  addEventListener("pointerdown", () => { audioChain(); if (actx && actx.state === "suspended") actx.resume(); }, true); }
 const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, "");
 if (chan && !PREVIEW && !DEMO) connect(chan);
 if (!chan || PREVIEW || DEMO) { addLine("", "Demo mode: fake chat below", null, null, true); demo(); }
@@ -676,10 +801,12 @@ function demo() {
   panel.appendChild(el("h4", "", "Try a redeem or alert"));
   const btns = {
     "Sticky note": () => FX.sticky(pick(people), "draw a ghost in a rocket"), "Transmission": () => FX.transmission(pick(people), "greetings from the moon base, keep drawing"),
-    "Change channel": () => FX.channel(pick(people), "50s"), "Rewind": () => FX.rewind(), "Launch rocket": () => FX.rocket(pick(people), ""), "UFO": () => FX.ufo(pick(people)),
+    "Change channel": () => FX.channel(pick(people), ""), "Rewind": () => FX.rewind(), "Launch rocket": () => FX.rocket(pick(people), ""), "UFO": () => FX.ufo(pick(people)),
     "Static": () => FX.static(pick(people)), "Join the crew": () => FX.crew(pick(people)), "Hydrate": () => FX.hydrate(pick(people)), "Do it lady": () => FX.doitlady(pick(people)),
     "Funny old ad": () => FX.printad(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
     "Recipe": () => FX.page(pick(people), "", "recipe"), "Horoscope": () => FX.horoscope(pick(people), pick(["", "", "I'm a Leo", "gemini", "born in march"])),
+    "Space": () => changeStation("you", "space"), "Spooky": () => changeStation("you", "spooky"), "Cozy": () => changeStation("you", "cozy"),
+    "Computing": () => changeStation("you", "computing"), "!stations": () => showStations(),
     "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"),
     "Raid": () => FX.raid("SpaceAgeSally", 23), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => ladySays("thanks for the raid!! this ghost is getting a hat"), "!game": () => playGame(pick(games)), "!commands": () => showHelp()
   };

@@ -250,3 +250,15 @@ html:not(.desk) #notes .note:nth-last-child(n+5) { display: none; }   /* four at
 html:not(.desk) #badges { height: 146px; gap: 6px; padding: 4px 4px; }
 html:not(.desk) .badge { width: 54px; font-size: 13px; }
 html:not(.desk) .badge .face { width: 44px; height: 44px; }
+
+/* the TV station's name over the picture for a few seconds when it changes */
+#stationCard { position: absolute; left: 0; right: 0; bottom: 16%; z-index: 6; padding: 8px 14px 9px; background: rgba(10, 8, 30, .78);
+  color: #fff; font: 22px/1.15 VT323, monospace; text-shadow: 2px 2px 0 #000; opacity: 0; transform: translateX(-12px); transition: opacity .8s, transform .8s; pointer-events: none; }
+#stationCard.on { opacity: 1; transform: none; }
+#stationCard b { display: block; font-size: 34px; color: #ffd23f; letter-spacing: 1px; }
+#stationCard span { display: inline-block; background: #c7251b; padding: 0 6px; margin: 2px 0 3px; font-size: 18px; text-transform: uppercase; }
+#stationCard i { display: block; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pop .stations { columns: 2; column-gap: 18px; font: 20px/1.25 VT323, monospace; }
+.pop .stations h4 { margin: 6px 0 2px; color: #c7251b; break-after: avoid; }
+.pop .stations div.on { font-weight: bold; }
+.pop .stations div.on::before { content: "▶ "; }
