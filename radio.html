@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Lady K radio</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; } #p, iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+/* Lady K radio: a hidden page that plays a YouTube live music stream (Lofi Girl and friends).
+   It sits on this https site because YouTube only plays embeds on a real web page.
+   The desk page or the overlay steers it with messages: {hlk:"radio", cmd:"play"|"pause"|"volume"|"station", v}. */
+var STATIONS = {
+  lofigirl:  { name: "Lofi Girl",          channel: "UCSJ4gkVC6NrvII8umztf0Ow", video: "jfKfPfyJRdk" },   // lofi hip hop radio, beats to relax/study to
+  synthwave: { name: "Lofi Girl Synthwave", video: "4xDzrJKXOOY" },                                      // synthwave radio, beats to chill/game to
+  sleep:     { name: "Lofi Girl Sleep",     video: "rUxyKA_-grg" }                                       // sleepy lofi radio
+};
+var key = (location.hash || "#lofigirl").slice(1), st = STATIONS[key] || STATIONS.lofigirl;
+var vol = 60, want = true, player = null, tried = 0, okTimer = null;
+function tell(state, extra) { try { parent.postMessage(Object.assign({ hlk: "radio-status", state: state, station: key, name: st.name }, extra || {}), "*"); } catch (e) {} }
+function load() {
+  // by channel first, so it follows Lofi Girl's current live stream even when its video id changes; the known id is the backup
+  var opts = { width: "100%", height: "100%", playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, origin: location.origin },
+    events: { onReady: ready, onStateChange: change, onError: fail } };
+  if (tried === 0 && st.channel) { opts.playerVars.channel = st.channel; opts.videoId = "live_stream"; } else opts.videoId = st.video;
+  player = new YT.Player("p", opts);
+  clearTimeout(okTimer); okTimer = setTimeout(function () { if (!playing) fail(); }, 20000);
+}
+var playing = false;
+function ready() { player.setVolume(vol); if (want) player.playVideo(); }
+function change(e) {
+  if (e.data === 1) { playing = true; clearTimeout(okTimer); tell("playing"); }
+  else if (e.data === 2) tell("paused");
+}
+function fail() {
+  if (playing) return;
+  if (tried === 0 && st.video) { tried = 1; try { player.destroy(); } catch (e) {} var d = document.createElement("div"); d.id = "p"; document.body.appendChild(d); load(); return; }
+  tell("error");
+}
+addEventListener("message", function (e) {
+  var d = e.data || {}; if (d.hlk !== "radio" || !player || !player.setVolume) return;
+  if (d.cmd === "volume") { vol = Math.max(0, Math.min(100, +d.v || 0)); player.setVolume(vol); }
+  if (d.cmd === "play") { want = true; player.playVideo(); }
+  if (d.cmd === "pause") { want = false; player.pauseVideo(); }
+});
+var s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
+window.onYouTubeIframeAPIReady = load;
+</script>
+</body>
+</html>
