@@ -20,7 +20,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const clean = s => String(s || "").replace(/\s+/g, " ").trim().slice(0, 140);
 const ok = item => item && (item.rights !== "unclear" || C.allowUnclear);
 /* ---------- speeds (config.js "speed"): everything slow and calm, alerts one at a time ---------- */
-const SP = Object.assign({ alertSeconds: 12, readSeconds: 20, inOutSeconds: 1.2, flybySeconds: 14, tickerSeconds: 90, gapSeconds: 2, chatInSeconds: 0.8, demoChatSeconds: 9 }, C.speed || {});
+const SP = Object.assign({ alertSeconds: 8, readSeconds: 20, inOutSeconds: 1.2, flybySeconds: 14, tickerSeconds: 90, gapSeconds: 2, chatInSeconds: 0.8, demoChatSeconds: 9 }, C.speed || {});
 const ALERT = SP.alertSeconds / 9, FLY = SP.flybySeconds / 6.5, GAP = SP.gapSeconds * 1000, INOUT = SP.inOutSeconds * 1000;
 const hold = ms => ms === "read" ? READ : Math.round(ms * ALERT);   // the old times were written for a 9-second alert
 const READ = (SP.readSeconds || 20) * 1000;   // cards with something to read: magazine pages, recipes, ads, classifieds, horoscopes
