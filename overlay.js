@@ -195,7 +195,13 @@ async function tuneRadio(r) {
   $("taskRadio").textContent = "📻 Radio: " + r.name;
   if (PREVIEW || r.type === "off") { fr.removeAttribute("src"); return; }
   if (r.type === "page" && r.url) fr.src = r.url;   // any web page that plays music, in a hidden frame
-  if (r.type === "archive") { try { const f = await fileFor(r, "audio"); fr.removeAttribute("src"); radioAudio.loop = true; radioAudio.src = f.url; radioAudio.play().catch(() => {}); } catch (e) {} }
+  if (r.type === "archive") { try {   // every song in the album, one after another, starting at a random one
+    const m = await meta(r.id); const fs = (m.files || []).filter(f => /VBR MP3|^MP3$/i.test(f.format || "")).sort((a, b) => a.name.localeCompare(b.name));
+    const list = fs.length ? fs.map(f => `https://archive.org/download/${encodeURIComponent(r.id)}/${f.name.split("/").map(encodeURIComponent).join("/")}`) : [(await fileFor(r, "audio")).url];
+    if (nowRadio !== r) return; fr.removeAttribute("src"); let i = rand(list.length); radioAudio.loop = list.length === 1;
+    radioAudio.onended = () => { if (nowRadio !== r) return; i = (i + 1) % list.length; radioAudio.src = list[i]; radioAudio.play().catch(() => {}); };
+    radioAudio.onerror = () => { if (nowRadio !== r || list.length < 2) return; i = (i + 1) % list.length; setTimeout(() => { radioAudio.src = list[i]; radioAudio.play().catch(() => {}); }, 1500); };
+    radioAudio.src = list[i]; radioAudio.play().catch(() => {}); } catch (e) {} }
   if (r.type === "files") { fr.removeAttribute("src"); const list = (r.files || []).slice(); if (!list.length) return;
     let i = rand(list.length); radioAudio.loop = false; radioAudio.onended = () => { if (nowRadio !== r) return; i = (i + 1) % list.length; radioAudio.src = list[i]; radioAudio.play().catch(() => {}); };
     radioAudio.src = list[i]; radioAudio.play().catch(() => {}); }
