@@ -54,7 +54,7 @@ Channel points run the show: viewers use these rewards, and chat commands are a 
 | Fart | your Streamer.bot sound plays as now; the overlay adds a shocked face, a green cloud and a PHEW! (rename "Fart" in `config.js` to your reward's exact title) |
 
 ## 4b. Doodle requests (bits)
-A viewer cheers **300 bits or more** with the word "doodle" and their idea, like `Cheer300 doodle a cat in a spacesuit`. The idea goes in line as a sticky note on the bottom of the Etch A Sketch with their name: the first note says NOW DRAWING, the next three say UP NEXT, and the line survives a refresh. A cheer under 300 that says "doodle" gets the usual bits thank-you and a line in chat with the price. Change the price with `doodleBits` in config.js.
+Doodles have one price: a viewer cheers **300 bits** with the word "doodle" and their idea, like `Cheer300 doodle a cat in a spacesuit`, and gets a quick sketch of **10 minutes at most** (viewers see that in the ticker, `!commands` and the alert). The alert shows the painting whale clip (`doodleClip` in config.js). The idea goes in line as a sticky note on the bottom of the Etch A Sketch with their name: the first note says NOW DRAWING, the next three say UP NEXT, and the line survives a refresh. A cheer under 300 that says "doodle" gets the usual bits thank-you and a line in chat with the price. Change the price with `doodleBits` and the time with `doodleMinutes` in config.js.
 
 When you've drawn it, type `!done` in chat (or you or a mod: `!skip` sends the first to the back, `!remove 3` takes out request 3). In OBS you can also right-click the browser source, choose **Interact**, hover a note and click ✓ (drawn) or × (remove). Anyone can type `!doodles` to see the line.
 
@@ -65,7 +65,7 @@ When you've drawn it, type `!done` in chat (or you or a mod: `!skip` sends the f
 
 A vote for the next TV station starts only when someone redeems **Vote on the Next Station**, or you or a mod type `!vote`. Chat then types 1, 2 or 3. If nobody votes, the TV stays put. To have votes start on a timer instead, set `pollEveryMinutes` in config.js.
 
-Also for you and your mods: `!vol tv 80`, `!vol radio 60`, `!vol alerts 40` (nudges a level, remembered on that PC; `!vol` alone shows them), `!poll` (a vote with no cooldown), `!fx sticky hello` (fires any effect), `!bind sticky` then redeem a reward (links a reward that doesn't match a title), `!unbind`.
+Also for you and your mods: `!vol tv 80`, `!vol radio 60`, `!vol alerts 40` (nudges a level, remembered on that PC; `!vol` alone shows them), `!poll` (a vote with no cooldown), `!fx ufo` (fires any effect), `!bind ufo` then redeem a reward (links a reward that doesn't match a title), `!unbind`.
 
 ## 6. Things that happen by themselves
 - **Your typing shows on screen:** anything you type in chat that isn't a command pops up in LADYK.TXT by the drawing.
@@ -101,7 +101,7 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
 ## Where everything comes from
 - **Alert sounds** (`sounds`, chosen under `alertSounds` in `config.js`), from archive.org:
   - hydrate: water poured into a cup (Water Pouring, Into Cup, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
-  - sticky: pencil scribbling on paper (Pencil, Writing, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - sticky (the doodle request sound): pencil scribbling on paper (Pencil, Writing, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
   - transmission: Morse code beeps (Morse Code, Transmission, Beeps, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
   - channel: ratchet dial clicking round (Dryer, Ratchet Dial, Turning, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
   - rewind: VCR rewinding a VHS tape (VCR, Rewinding VHS Tape, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
@@ -138,10 +138,11 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
   - channel: A smiling woman in headphones turning a radio dial (Radio News, June 1923)
   - standby: 'Local Interference': a radio fan's listening ruined by a parrot, a child and a phone call (Radio News, December 1923)
   - reactor: Evening-dressed partygoers watching fireworks (Ladies' Home Journal, July 1930)
-  - sticky: A woman seated on a bench writing in a book (Holland's Magazine, September 1908)
+  - sticky (the doodle request's picture if the clip is missing): A woman seated on a bench writing in a book (Holland's Magazine, September 1908)
   - fart: A painted face with puffed-out cheeks (ad for the 2000 AD and Judge Dredd Yearbooks, 1993; probably still under copyright)
   - horoscope: Wheel of the zodiac signs (Collier's, January 1 1910)
 - **Sub and follower clips:** four short GIFs from old films and TV that Lady K picked, turned into small looping videos (one keeps a small site watermark); their sources and rights aren't confirmed.
+- **Doodle clip:** a short GIF of a cartoon whale painting at an easel that Lady K picked, cropped and turned into a small looping video; its source and rights aren't confirmed.
 - **Hydrate clips:** five short GIFs from old films and TV that Lady K picked, turned into small looping videos; their sources and rights aren't confirmed.
 - **The flying saucer:** a cut-out of an old photo of a family in a bubble-top saucer car, from a picture Lady K supplied; its original source and rights aren't known.
 - **Magazine covers (round the edges, and in the rocket, raid and hydrate effects):** whole Galaxy Science Fiction covers, 1951 to 1952. The publisher didn't renew the copyrights, and Wikimedia Commons lists the covers as public domain.

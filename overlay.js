@@ -453,7 +453,7 @@ function sfx(key) {
 /* ---------- ticker ---------- */
 function ticker() {
   const bits = [
-    "MIC OFF · SAY HI IN CHAT", `DOODLE REQUESTS: cheer ${DOODLE_BITS} bits with "doodle" and your idea${doodles.length ? ` (${doodles.length} in line)` : ""}`,
+    "MIC OFF · SAY HI IN CHAT", `DOODLE REQUESTS: cheer ${DOODLE_BITS} bits with "doodle" and your idea for a ${DOODLE_MIN}-minute sketch${doodles.length ? ` (${doodles.length} in line)` : ""}`,
     ...(C.viewerCommands ? ["!tv space  !tv spooky  !tv cozy  !tv computing", "!stations lists the TV stations",
 radios.length > 1 ? "!radio list for the stations" : "",
       soundMode === "tv" ? "!radio turns the music back on" : "!tv turns the TV sound on", "!ufo  !rocket  !static"]
@@ -500,6 +500,7 @@ function charge(n) {
 // (they're kept in this browser). Lady K or a mod: !done when the first one is drawn, !skip sends it to the back,
 // !remove 3 takes out request 3. In OBS's Interact window, each note also has ✓ (drawn) and × (remove) on hover.
 const DOODLE_BITS = C.doodleBits || 300;
+const DOODLE_MIN = C.doodleMinutes || 10;   // each doodle is a quick sketch of this many minutes at most
 let doodles = (() => { try { return JSON.parse(localStorage.getItem("hlk-doodles") || "[]"); } catch (e) { return []; } })();
 const saveDoodles = () => { try { localStorage.setItem("hlk-doodles", JSON.stringify(doodles)); } catch (e) {} };
 function doodleText(text) {   // drop the cheermotes (Cheer300, BibleThump100...) and a leading "doodle:"
@@ -542,13 +543,7 @@ function nextClip(key, clips) {
 }
 
 /* ---------- the effects (commands, redeems, alerts) ---------- */
-const NOTES = [];
 const FX = {
-  sticky(user, text) {
-    sfx("sticky"); const n = el("div", "note", clean(text) || "hi!"); n.style.setProperty("--r", (rand(9) - 4) + "deg"); n.appendChild(el("small", "", "— " + user));
-    const box = $("notes"); box.appendChild(n); NOTES.push(n); if (NOTES.length > 6) NOTES.shift().remove();
-    setTimeout(() => { n.remove(); }, 10 * 60 * 1000);
-  },
   async transmission(user, text) {
     const msg = `INCOMING TRANSMISSION FROM ${user.toUpperCase()}:\n`; const body = clean(text) || "...beep...";
     banner.textContent = ""; const tp = pic("transmission"); if (tp) banner.appendChild(tp); const b = el("b", "", msg); banner.appendChild(b); banner.classList.add("on");
@@ -684,7 +679,12 @@ const FX = {
     const tag = el("div", "tag", `${user} did it`); tag.style.cssText = `position:absolute;left:${x}px;top:${y + 300}px;background:#111;color:#fff;font:28px/1 VT323,monospace;padding:4px 10px`; fx.appendChild(tag);
     busy(hold(5200)); setTimeout(() => [c, burst, tag, ...puffs].forEach(n => n.remove()), hold(5200));
   },
-  doodle(user, text, n) { charge(Math.ceil((n || DOODLE_BITS) / 10)); popup({ title: "DOODLE.REQ", w: 480, y: 170, ms: 8000, html: withPic("sticky", [line("h3", "Doodle request!"), line("div", text, "big"), line("div", `from ${user}${n ? ` · ${n} bits` : ""}. Thank you!`)]) }); },
+  doodle(user, text, n) {   // the painting whale (doodleClip in config.js), looping
+    charge(Math.ceil((n || DOODLE_BITS) / 10));
+    const t = [line("h3", "Doodle request!"), line("div", text, "big"), line("div", `from ${user} · a ${DOODLE_MIN}-minute sketch, coming up. Thank you!`)];
+    let v = null; if (C.doodleClip) { v = el("video", "hydclip"); v.src = asset(C.doodleClip); v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.play().catch(() => {}); }
+    popup({ title: "DOODLE.REQ", w: v ? 500 : 480, y: 150, ms: 8000, html: v ? [v].concat(t) : withPic("sticky", t) });
+  },
   bits(user, n) { charge(Math.ceil(n / 10)); popup({ title: "BITS.DAT", w: 440, y: 180, ms: 6000, html: withPic("bits", [line("h3", `${n} bits`), line("div", `from ${user}. Thank you!`, "big")]) }); },
   horoscope(user, text) {
     const H = C.horoscope || {}; const signs = H.signs || []; if (!signs.length) return;
@@ -714,7 +714,7 @@ function showPage(url, caption, ms, crop) {
 }
 // the redeems a reward can be bound to, and what each one is called in chat
 const REDEEMS = {
-  sticky: FX.sticky, transmission: FX.transmission, channel: FX.channel, rocket: FX.rocket, hydrate: FX.hydrate,
+  transmission: FX.transmission, channel: FX.channel, rocket: FX.rocket, hydrate: FX.hydrate,
   static: FX.static, doitlady: FX.doitlady, meme: FX.meme, ad: FX.printad, commercial: FX.commercial, magazine: (u, t) => FX.page(u, t, "magazine"),
   classified: FX.classified, recipe: (u, t) => FX.page(u, t, "recipe"), horoscope: FX.horoscope,
   surf: FX.channel, ufo: FX.ufo, fart: FX.fart, vote: () => { if (!DESK) startPoll(); },
@@ -808,7 +808,7 @@ function showHelp() {
       GAME ? "" : "TV or Radio: swaps the sound (type a radio station to tune it)",
       DESK ? "" : "Rewind the Tape",
       "Flying Saucer · Launch a Rocket · Please Stand By", DESK ? "" : "Vote on the Next Station, then type 1, 2 or 3",
-      `Request a doodle: cheer ${DOODLE_BITS} bits with "doodle" and your idea`,
+      `Request a doodle: cheer ${DOODLE_BITS} bits with "doodle" and your idea (a sketch of ${DOODLE_MIN} minutes at most)`,
       "Incoming Transmission · Hydrate Lady K · and more", DESK ? "!stations · !lurk" : "!stations · !whatson · !lurk"
     ].filter(Boolean).forEach(s => ol.appendChild(el("li", "", s)));
     return popup({ title: "COMMANDS.TXT", w: 560, x: 1200, y: 40, ms: 14000, html: [line("h3", "Channel points run the show"), ol] });
@@ -847,7 +847,7 @@ function onIrc(msg) {
     else greet(user, t["first-msg"] === "1");
     if (+t.bits > 0) {
       if (/doodle/i.test(text) && +t.bits >= DOODLE_BITS) doodleAdd(user, text, +t.bits);
-      else { FX.bits(user, +t.bits); if (/doodle/i.test(text)) addLine("", `Doodle requests are ${DOODLE_BITS} bits: cheer ${DOODLE_BITS} with your idea`, null, null, true); }
+      else { FX.bits(user, +t.bits); if (/doodle/i.test(text)) addLine("", `Doodle requests are ${DOODLE_BITS} bits for a ${DOODLE_MIN}-minute sketch: cheer ${DOODLE_BITS} with "doodle" and your idea`, null, null, true); }
     }
     if (t["custom-reward-id"]) { if (!sbUp) redeem({ user, text, reward: t["custom-reward-id"] }); return; }
     handle({ user, text, boss });
@@ -972,8 +972,7 @@ function demo() {
   panel.appendChild(el("h4", "", "Try a redeem or alert"));
   const btns = {
     "Doodle request": () => doodleAdd(pick(people), "Cheer300 doodle: a ghost riding a rocket", 300),
-    "Long doodle request": () => doodleAdd(pick(people), "Cheer500 doodle a very tiny cat in a big puffy spacesuit floating past Saturn while eating a slice of pizza and waving at the camera", 500),
-    "Cheer 100 doodle": () => { addLine("orbit_olive", "Cheer100 doodle a frog"); FX.bits("orbit_olive", 100); addLine("", `Doodle requests are ${DOODLE_BITS} bits: cheer ${DOODLE_BITS} with your idea`, null, null, true); },
+    "Cheer 100 doodle": () => { addLine("orbit_olive", "Cheer100 doodle a frog"); FX.bits("orbit_olive", 100); addLine("", `Doodle requests are ${DOODLE_BITS} bits for a ${DOODLE_MIN}-minute sketch: cheer ${DOODLE_BITS} with "doodle" and your idea`, null, null, true); },
     "Mod types !done": () => { addLine("mod_mel", "!done"); handle({ user: "mod_mel", text: "!done", boss: true }); },
     "Transmission": () => FX.transmission(pick(people), "greetings from the moon base, keep drawing"),
     "Change channel": () => FX.channel(pick(people), ""), "Rewind": () => FX.rewind(), "Launch rocket": () => FX.rocket(pick(people), ""), "UFO": () => FX.ufo(pick(people)),

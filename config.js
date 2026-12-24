@@ -27,8 +27,8 @@ window.HLK = {
 
   // Channel point rewards. Make each reward in Twitch with "Require viewer to enter text" ticked:
   // that's the only way an overlay can see a redemption without logging in to your account.
-  // Then type !bind sticky (or the effect's name) in chat and redeem it once. Or paste the reward
-  // id here: "1234-abcd-...": "sticky".
+  // Then type !bind ufo (or the effect's name) in chat and redeem it once. Or paste the reward
+  // id here: "1234-abcd-...": "ufo".
   redeems: {},
 
   // Streamer.bot: with it, any reward works (text box or not), follows show up, and the overlay can
@@ -43,6 +43,8 @@ window.HLK = {
   // sticky note on the Etch A Sketch. You or a mod: !done when it's drawn, !skip, !remove 3 (or ✓ and × on the note
   // in OBS's Interact window). Anyone can type !doodles to see the line.
   doodleBits: 300,
+  doodleMinutes: 10,                         // each doodle is a sketch of this many minutes at most (shown to viewers)
+  doodleClip: "art/doodle/doodle.mp4",       // the painting whale that pops up with each doodle request (a GIF Lady K picked; source unknown)
 
   // Hydrate Lady K plays one of these short looping clips (muted; the pouring sound still plays), on rotation:
   // every clip once before any repeats. Add more by putting an mp4 in art/hydrate and listing it here.
