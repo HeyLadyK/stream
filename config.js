@@ -291,7 +291,7 @@ window.HLK = {
   // "afterdark" (dark wall in Mondo 2000 colors, drawn for Lady K, with Lady K's own ads), "paint" (a gold and olive
   // painted wall with rusty red and cream, with Lady K's own ads in those colors) or "paper" (the old look:
   // the background below and the 1920s print ads). The Starting Soon, Be Right Back and credits screens follow it too.
-  look: "afterdark",
+  look: "paint",
   // Lady K's ads in the "paint" colors
   paintAds: [
     { file: "art/paint/ad-prints.png", title: "Lady K prints" },
