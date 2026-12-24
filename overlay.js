@@ -214,7 +214,9 @@ async function tuneTV(st, how = "surf") {
 }
 [tapeA, tapeB].forEach(v => {
   v.onended = () => { if (v === tape && nowSt) showOn(playable(nowSt)); };
-  v.onerror = () => { const bad = v.dataset.src; if (v !== tape || !bad || !v.getAttribute("src")) return;
+  v.onerror = () => { const bad = v.dataset.src;
+    if (/[?&]debug=1\b/.test(location.search)) addLine("", `TV ${v.id} error ${v.error ? v.error.code + " " + (v.error.message || "") : "?"} ${v === tape ? "active" : "idle"} ${(bad || "").slice(-28)}`, null, null, true);
+    if (v !== tape || !bad || !v.getAttribute("src")) return;
     if (v === tapeA) noCors.add(bad); else broken.add(bad);   // try the plain player first, then give up on that show
     v.dataset.src = ""; setTimeout(() => nowSt && showOn(playable(nowSt)), v === tapeA ? 100 : 1200); };
 });
