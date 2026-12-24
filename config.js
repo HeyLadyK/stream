@@ -49,9 +49,9 @@ window.HLK = {
   // One real magazine picture per alert. Swap a file for its second choice (for example "art/alerts/raid-2.jpg"),
   // or point it at any picture of your own in the art folder.
   alertPictures: {
-    "sub": { file: "art/alerts/sub.jpg", source: "Red Cross Magazine, November 1918", what: "A Red Cross nurse welcoming a new recruit" },
+    "sub": { file: "art/alerts/sub.jpg", source: "The Country Gentleman, July 1930", what: "A boy watching fans buy grandstand tickets at a ballpark" },
     "gift": { file: "art/alerts/gift.jpg", source: "The Literary Digest, December 25 1915", what: "Santa Claus portrait in a holly crown" },
-    "bits": { file: "art/alerts/bits.jpg", source: "Red Cross Magazine, November 1917", what: "A child dropping a coin into a donation box" },
+    "bits": { file: "art/alerts/bits.jpg", source: "Good Housekeeping, December 1916", what: "A shop girl at a gift-wrapping counter with ribbons and a wreath (Coles Phillips)" },
     "raid": { file: "art/alerts/raid.jpg", source: "Ladies' Home Journal, July 1916", what: "A marching brass band in white and red uniforms" },
     "follow": { file: "art/alerts/follow.jpg", source: "Popular Science Monthly, November 1922", what: "A man in headphones listening to a football game on the radio" },
     "welcome-back": { file: "art/alerts/welcome-back.jpg", source: "Woman's Home Companion, December 1927", what: "Grandmother welcoming children at a snowy front door" },

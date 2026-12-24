@@ -82,9 +82,9 @@ Open `overlay.html` in Chrome on your PC with `#demo` on the end of the address 
 ## Where everything comes from
 - **Etch A Sketch frame** (`art/etch.webp`): photo by Etcha, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), with the screen cut out.
 - **Alert pictures** (`art/alerts`, chosen under `alertPictures` in `config.js`): US magazine covers and ads from 1908 to 1930, public domain in the US, from restored scans in archive.org's magazineart collection:
-  - sub: A Red Cross nurse welcoming a new recruit (Red Cross Magazine, November 1918)
+  - sub: A boy watching fans buy grandstand tickets at a ballpark (The Country Gentleman, July 1930)
   - gift: Santa Claus portrait in a holly crown (The Literary Digest, December 25 1915)
-  - bits: A child dropping a coin into a donation box (Red Cross Magazine, November 1917)
+  - bits: A shop girl at a gift-wrapping counter with ribbons and a wreath (Coles Phillips) (Good Housekeeping, December 1916)
   - raid: A marching brass band in white and red uniforms (Ladies' Home Journal, July 1916)
   - follow: A man in headphones listening to a football game on the radio (Popular Science Monthly, November 1922)
   - welcome-back: Grandmother welcoming children at a snowy front door (Woman's Home Companion, December 1927)
