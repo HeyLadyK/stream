@@ -14,9 +14,14 @@ window.HLK = {
   allowUnclear: false,          // true lets "unclear" tapes and games play. Your call, not mine.
 
   cooldowns: {                  // seconds. You and your mods skip all of these.
-    tape: 45, game: 60, radio: 60, ufo: 20, static: 120, rocket: 30, vote: 300, everyone: 4
+    tape: 45, game: 60, radio: 60, ufo: 20, static: 120, rocket: 30, vote: 300, everyone: 4, pointsHint: 60
   },
-  pollEveryMinutes: 0,          // 0 = votes only start when someone asks (!vote) or redeems; a number starts one that often
+  // Channel points run the show. false: viewers' commands that change the overlay (!tv, !radio, !game, !ufo,
+  // !rewind, !vote...) do nothing, apart from a "channel points do that now" line at most once a minute. Viewers
+  // keep !commands, !stations, !whatson, !lurk and typing 1, 2 or 3 in a vote. You and your mods keep every command.
+  // true gives viewers every command again.
+  viewerCommands: false,
+  pollEveryMinutes: 0,          // 0 = votes only start when someone redeems one (or you or a mod type !vote); a number starts one that often
   pollSeconds: 60,
   reactorGoal: 120,             // chat messages (bits count extra) to fill the Atomic Reactor
 
@@ -40,6 +45,7 @@ window.HLK = {
     "Do It, Lady!": "doitlady", "Funny Old Ad": "ad", "Commercial Break": "commercial", "Flying Saucer": "ufo",
     "Random Magazine Page": "magazine", "Vintage Classified": "classified", "Vintage Recipe": "recipe",
     "Vintage Horoscope": "horoscope", "Meme Machine": "meme", "TV or Radio": "sound", "TV or Radio Sound": "sound",
+    "Swap the Game": "game", "Rewind the Tape": "rewind", "Vote on the Next Station": "vote",
     "Fart": "fart"   // change "Fart" to your fart reward's exact title in Twitch; your Streamer.bot sound stays as it is
   },
   // ---------- SOUND ----------
@@ -197,9 +203,11 @@ window.HLK = {
   classifiedsFrom: "Popular Mechanics, December 1928",
 
   // ---------- THE LITTLE COMPUTER (game longplays) ----------
-  // The recordings are CC BY-NC-ND (NonCommercial, NoDerivatives) by MontyMole. The games themselves
-  // still belong to their publishers, so this is the one part of the overlay that isn't clearly free to
-  // show. Set games: [] to turn the computer off.
+  // The C64 and NES recordings are CC BY-NC-ND (NonCommercial, NoDerivatives) by MontyMole. The early-2000s
+  // ones are fan recordings: most give no license, and two carry the uploader's own label (CC BY, public domain
+  // mark), which doesn't change who owns the game. The games themselves still belong to their publishers, so this
+  // is the one part of the overlay that isn't clearly free to show. The monitor is always muted, so no game music
+  // reaches the stream. Set games: [] to turn the computer off.
   games: [
     { id: "Longplay-SuperMarioBros_NES", title: "Super Mario Bros.", sys: "NES", year: 1985 },
     { id: "Longplay-SuperMarioBros2_NES", title: "Super Mario Bros. 2", sys: "NES", year: 1988 },
@@ -224,9 +232,27 @@ window.HLK = {
     { id: "C64Gamevideoarchive120-MontezumasRevenge", title: "Montezuma's Revenge", sys: "C64", year: 1984 },
     { id: "C64Gamevideoarchive37-DigDug", title: "Dig Dug", sys: "C64", year: 1983 },
     { id: "C64Gamevideoarchive125-BurgerTime", title: "BurgerTime", sys: "C64", year: 1983 },
-    { id: "C64Gamevideoarchive12-Archon", title: "Archon", sys: "C64", year: 1983 }
+    { id: "C64Gamevideoarchive12-Archon", title: "Archon", sys: "C64", year: 1983 },
+    // early 2000s (src picks the exact file; credit replaces gameCredit under the monitor)
+    { id: "animal-crossing-nintendo-game-cube-pal-gameplay-full-game-longplay-with-traning-mode-part-01_202310", title: "Animal Crossing", sys: "GameCube", year: 2002, src: "https://archive.org/download/animal-crossing-nintendo-game-cube-pal-gameplay-full-game-longplay-with-traning-mode-part-01_202310/Animal%20Crossing%20Nintendo%20GameCube%20PAL%20Gameplay%20%28Full%20Game%20Longplay%20With%20Traning%20Mode%20Part%2001%29.ia.mp4", credit: "Longplay from archive.org \u00b7 CC BY 4.0" },
+    { id: "luigis-mansion-nintendo-game-cube-pal-60-gameplay-full-game-longplay", title: "Luigi's Mansion", sys: "GameCube", year: 2001, src: "https://archive.org/download/luigis-mansion-nintendo-game-cube-pal-60-gameplay-full-game-longplay/Luigi%27s%20Mansion%20Nintendo%20GameCube%20PAL%2060%20Gameplay%20%28Full%20Game%20Longplay%29.ia.mp4", credit: "Longplay from archive.org" },
+    { id: "Gamecube_Longplay_-_Pikmin_-_US", title: "Pikmin", sys: "GameCube", year: 2001, src: "https://archive.org/download/Gamecube_Longplay_-_Pikmin_-_US/Gamecube_Longplay_-_Pikmin_-_US.mp4", credit: "Longplay by DiggerandIndy" },
+    { id: "GameCube_Longplay-006-The_Legend_of_Zelda-The_Wind_Waker", title: "The Wind Waker", sys: "GameCube", year: 2003, src: "https://archive.org/download/GameCube_Longplay-006-The_Legend_of_Zelda-The_Wind_Waker/GameCube_Longplay-006-The_Legend_of_Zelda-The_Wind_Waker-Part8_512kb.mp4", credit: "Longplay by Longplays.net" },
+    { id: "Gamecube_Longplay_020_Viewtiful_Joe", title: "Viewtiful Joe", sys: "GameCube", year: 2003, src: "https://archive.org/download/Gamecube_Longplay_020_Viewtiful_Joe/Gamecube_Longplay_020_Viewtiful_Joe.mp4", credit: "Longplay by ScHlAuChi" },
+    { id: "gamecube-longplay-beyond-good-evil-us", title: "Beyond Good & Evil", sys: "GameCube", year: 2003, src: "https://archive.org/download/gamecube-longplay-beyond-good-evil-us/GAMECUBE_Longplay_-_Beyond_Good_%26_Evil_-_US.mp4", credit: "Longplay by Ravenlord" },
+    { id: "DreamcastLongplay002JetSetRadio", title: "Jet Set Radio", sys: "Dreamcast", year: 2000, src: "https://archive.org/download/DreamcastLongplay002JetSetRadio/Dreamcast%20Longplay%20%5B002%5D%20Jet%20Set%20Radio.mp4", credit: "Longplay by RickyC" },
+    { id: "DreamcastLongplay029SpaceChannel5", title: "Space Channel 5", sys: "Dreamcast", year: 2000, src: "https://archive.org/download/DreamcastLongplay029SpaceChannel5/Dreamcast%20Longplay%20%5B029%5D%20Space%20Channel%205.mp4", credit: "Longplay by RickyC" },
+    { id: "DreamcastLongplay022SonicAdventure2", title: "Sonic Adventure 2", sys: "Dreamcast", year: 2001, src: "https://archive.org/download/DreamcastLongplay022SonicAdventure2/Dreamcast%20Longplay%20%5B022%5D%20Sonic%20Adventure%202.mp4", credit: "Longplay by RickyC" },
+    { id: "ps-2-longplay-fantavision-us", title: "FantaVision", sys: "PS2", year: 2000, src: "https://archive.org/download/ps-2-longplay-fantavision-us/PS2_Longplay_-_Fantavision_-_US.mp4", credit: "Longplay by MadMatty" },
+    { id: "PS2_Longplay_015_Okami", title: "Okami", sys: "PS2", year: 2006, src: "https://archive.org/download/PS2_Longplay_015_Okami/PS2_Longplay_015_Okami_Part_07_of_14.mp4", credit: "Longplay by PillsOfDeath" },
+    { id: "PS2_Longplay_081_Sly_Cooper_and_the_Thievius_Raccoonus", title: "Sly Cooper", sys: "PS2", year: 2002, src: "https://archive.org/download/PS2_Longplay_081_Sly_Cooper_and_the_Thievius_Raccoonus/PS2_Longplay_082_Sly_Cooper_and_the_Thievius_Raccoonus.mp4", credit: "Longplay by Johtto" },
+    { id: "PS2_Longplay_Ratchet_and_Clank_EU", title: "Ratchet & Clank", sys: "PS2", year: 2002, src: "https://archive.org/download/PS2_Longplay_Ratchet_and_Clank_EU/PS2_Longplay_Ratchet_and_Clank_EU.mp4", credit: "Longplay by martanius" },
+    { id: "Gameboy-Advance-Longplay-017-Chu-Chu-Rocket", title: "ChuChu Rocket!", sys: "GBA", year: 2001, src: "https://archive.org/download/Gameboy-Advance-Longplay-017-Chu-Chu-Rocket/Gameboy-Advance-Longplay-017-Chu-Chu-Rocket_512kb.mp4", credit: "Longplay by ScHlAuChi" },
+    { id: "Game_Boy_Advance_Longplay_032_Kirby_Nightmare_in_Dream_Land", title: "Kirby Nightmare in Dreamland", sys: "GBA", year: 2002, src: "https://archive.org/download/Game_Boy_Advance_Longplay_032_Kirby_Nightmare_in_Dream_Land/GBALongplay032_KirbyNightmareInDreamLand.mp4", credit: "Longplay by Tsunao" },
+    { id: "gameboyadvancelongplayharvestmoonfriendsofmineraltownus", title: "Harvest Moon: Mineral Town", sys: "GBA", year: 2003, src: "https://archive.org/download/gameboyadvancelongplayharvestmoonfriendsofmineraltownus/Game_Boy_Advance_Longplay_Harvest_Moon_-_Friends_of_Mineral_Town_-_US_-_03-04.mp4", credit: "Longplay by DiggerandIndy" },
+    { id: "Game_Boy_Advance_Longplay_008_Metroid_Fusion", title: "Metroid Fusion", sys: "GBA", year: 2002, src: "https://archive.org/download/Game_Boy_Advance_Longplay_008_Metroid_Fusion/Game_Boy_Advance_Longplay_008_Metroid_Fusion_512kb.mp4", credit: "Longplay by Tarosan" }
   ],
-  gameCredit: "Longplay by MontyMole · CC BY-NC-ND",
+  gameCredit: "Longplay by MontyMole · CC BY-NC-ND",   // shown for games without their own credit
 
   // ---------- THE RADIO (!radio turns it on; !radio rainy picks a station) ----------
   //  "youtube"   = one of Lofi Girl's 24/7 live radios, played by radio.html (station: lofigirl, rainy, synth or house).

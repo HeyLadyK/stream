@@ -270,8 +270,18 @@ if (!games.length) $("computer").style.display = "none";
   const [a1, a2, a3, b1, b2, b3, c1, c2] = b.map((v, i) => v / A[i][i]);
   g.style.transform = `matrix3d(${a1},${b1},0,${c1},${a2},${b2},0,${c2},0,0,1,0,${a3},${b3},0,1)`;
 })();
+function findGame(q) {   // "sly", "kirby", "gba" or a year: the closest match, or null
+  const w = clean(q || "").toLowerCase().replace(/[^a-z0-9 ]/g, "").trim(); if (!w) return null;
+  const f = g => `${g.title} ${g.sys} ${g.year}`.toLowerCase().replace(/[^a-z0-9 ]/g, "");
+  const hits = games.filter(g => f(g).includes(w)); return hits.length ? pick(hits) : null;
+}
+function swapGame(user, q) {   // the "Swap the Game" reward, or !game from you and your mods
+  if (!games.length) return; const g = findGame(q) || pick(games.filter(g => g !== nowGame));
+  playGame(g); if (user) addLine("", `${user} put ${g.title} (${g.sys}) in the computer`, null, null, true);
+}
 async function playGame(g) {
   if (!g) return; nowGame = g; $("gameName").textContent = `${g.sys} · ${g.title}`.toUpperCase().slice(0, 34);
+  $("gameCredit").textContent = g.credit || C.gameCredit || "";
   try {
     if (PREVIEW) throw new Error("preview");
     const f = await fileFor(g); game.src = f.url; gameStill.src = "";
@@ -413,10 +423,14 @@ function sfx(key) {
 /* ---------- ticker ---------- */
 function ticker() {
   const bits = [
-    "MIC OFF · SAY HI IN CHAT", "!tv space  !tv spooky  !tv cozy  !tv computing", "!stations lists the TV stations",
-    games.length ? "!game swaps the cartridge" : "", radios.length > 1 ? "!radio list for the stations" : "",
-    soundMode === "tv" ? "!radio turns the music back on" : "!tv turns the TV sound on",
-    "!ufo  !rocket  !static", "!commands for the whole list",
+    "MIC OFF · SAY HI IN CHAT",
+    ...(C.viewerCommands ? ["!tv space  !tv spooky  !tv cozy  !tv computing", "!stations lists the TV stations",
+      games.length ? "!game swaps the cartridge" : "", radios.length > 1 ? "!radio list for the stations" : "",
+      soundMode === "tv" ? "!radio turns the music back on" : "!tv turns the TV sound on", "!ufo  !rocket  !static"]
+    : ["CHANNEL POINTS RUN THE SHOW", "Change the Channel: space, spooky, cozy or computing", "!stations lists the TV stations",
+      soundMode === "tv" ? "TV or Radio turns the music back on" : "TV or Radio turns the TV sound on",
+      games.length ? "Swap the Game changes the computer" : "", "Flying Saucer  ✦  Launch a Rocket  ✦  Please Stand By"]),
+    "!commands for the whole list",
     nowSt ? `NOW ON TV: ${nowSt.name}${nowEp ? ", " + epName(nowEp) : ""}` : "",
     nowGame ? `ON THE COMPUTER: ${nowGame.title} (${nowGame.sys}, ${nowGame.year})` : ""
   ].filter(Boolean);
@@ -618,8 +632,15 @@ const REDEEMS = {
   static: FX.static, doitlady: FX.doitlady, meme: FX.meme, ad: FX.printad, commercial: FX.commercial, magazine: (u, t) => FX.page(u, t, "magazine"),
   classified: FX.classified, recipe: (u, t) => FX.page(u, t, "recipe"), horoscope: FX.horoscope,
   surf: FX.channel, ufo: FX.ufo, fart: FX.fart, vote: () => { if (!DESK) startPoll(); },
-  sound: (u, t) => setSound(/radio|music/i.test(t || "") ? "radio" : /tv|vcr/i.test(t || "") ? "tv" : "", u)   // "TV or Radio": one press swaps to the other
+  // "TV or Radio": one press swaps to the other; typing tv or radio picks one, and a radio station's name tunes to it
+  sound: (u, t) => { const r = radioNamed(t); if (r) { nowRadio = r; setSound("radio", u); return addLine("", `${u} tuned the radio to ${r.name}`, null, null, true); }
+    setSound(/radio|music/i.test(t || "") ? "radio" : /tv|vcr/i.test(t || "") ? "tv" : "", u); },
+  rewind: u => { if (!DESK) FX.rewind(u); }, game: (u, t) => swapGame(u, t)
 };
+function radioNamed(t) {   // a radio station from what someone typed, or null
+  const a = clean(t || "").toLowerCase().trim(); if (!a || /^(radio|music|tv|vcr)$/.test(a)) return null; const q = a.replace(/^lofi girl\s*/, "");
+  return radios.find(r => r.name.toLowerCase().startsWith(a)) || (q && radios.find(r => r.name.toLowerCase().includes(q))) || null;
+}
 
 /* ---------- polls ---------- */
 let poll = null;
@@ -659,6 +680,13 @@ function handle(m) {
   const cmd = t.match(/^!(\w+)\s*(.*)$/); if (!cmd) return;
   const [, c, arg] = [cmd[0], cmd[1].toLowerCase(), cmd[2]];
   if (c === "commands" || c === "help") return showHelp();
+  // Channel points run the show: viewers keep the commands that only list things; the rest are for you and your mods.
+  // config.js "viewerCommands: true" gives viewers every command again.
+  if (!boss && !C.viewerCommands && !/^(stations|channels|whatson|nowplaying|lurk)$/.test(c) && !((c === "tv" || c === "radio" || c === "channel") && /^list$/i.test(arg.trim()))) {
+    if (/^(tv|vcr|radio|sound|channel|tape|rewind|game|ufo|rocket|static|poll|vote)$/.test(c) && cool("pointsHint", "", false))
+      addLine("", "Channel points do that now. !commands shows the rewards", null, null, true);
+    return;
+  }
   if (DESK && /^(sound|tv|vcr|tape|rewind|radio|whatson|nowplaying)$/.test(c)) return;
   // !tv turns the TV on (and the radio off); !radio turns the radio on (and the TV off). !sound still works, quietly.
   if (c === "sound") { if (!cool("sound", user, boss)) return; const a = arg.toLowerCase(); return setSound(/radio|music|off/.test(a) ? "radio" : /tv|vcr|on/.test(a) ? "tv" : "", user); }
@@ -667,8 +695,8 @@ function handle(m) {
   if (c === "stations" || c === "channels") return showStations();
   if ((c === "channel" || c === "tape") && cool("tape", user, boss)) { if (/^list$/i.test(arg.trim())) return showStations(); return changeStation(user, arg); }
   if (c === "rewind" && cool("tape", user, boss)) return FX.rewind(user);
-  if (c === "game" && games.length && cool("game", user, boss)) return playGame(pick(games.filter(g => g !== nowGame)));
-  if (c === "radio") { if (arg === "list") return showRadio(); if (!cool("radio", user, boss)) return; const q = arg.toLowerCase().replace(/^lofi girl\s*/, ""); const r = arg ? radios.find(r => r.name.toLowerCase().startsWith(arg.toLowerCase())) || radios.find(r => r.name.toLowerCase().includes(q)) : null; if (r) nowRadio = r; setSound("radio", user); if (r) addLine("", `${user} tuned the radio to ${r.name}`, null, null, true); return; }
+  if (c === "game" && games.length && cool("game", user, boss)) return swapGame(user, arg);
+  if (c === "radio") { if (arg === "list") return showRadio(); if (!cool("radio", user, boss)) return; const r = radioNamed(arg); if (r) nowRadio = r; setSound("radio", user); if (r) addLine("", `${user} tuned the radio to ${r.name}`, null, null, true); return; }
   if (c === "whatson" || c === "nowplaying") return popup({ title: "WHATSON.TXT", w: 560, x: 1200, y: 40, ms: 9000, html: [line("div", `TV: ${nowSt ? nowSt.name + (nowEp ? ", " + epName(nowEp) : "") : "-"}`, "big"), line("div", `Computer: ${nowGame ? nowGame.title : "-"}`, "big"), line("div", soundMode === "tv" ? "Sound: the TV" : `Radio: ${nowRadio ? nowRadio.name : ""}`, "big")] });
   if (c === "ufo" && cool("ufo", user, boss)) return FX.ufo(user);
   if (c === "rocket" && cool("rocket", user, boss)) return FX.rocket(user, "");
@@ -683,16 +711,26 @@ function handle(m) {
   if (boss && c === "fx" && REDEEMS[arg.split(" ")[0]]) return REDEEMS[arg.split(" ")[0]](user, arg.split(" ").slice(1).join(" "));
 }
 function showHelp() {
+  if (!C.viewerCommands) {   // channel points run the show
+    const ol = el("ol"); [
+      "Change the Channel: type a station, or space, spooky, cozy or computing",
+      "TV or Radio: swaps the sound (type a radio station to tune it)",
+      games.length ? "Swap the Game: type a game, or leave it blank" : "", DESK ? "" : "Rewind the Tape",
+      "Flying Saucer · Launch a Rocket · Please Stand By", DESK ? "" : "Vote on the Next Station, then type 1, 2 or 3",
+      "Sticky Note · Incoming Transmission · and more", DESK ? "!stations · !lurk" : "!stations · !whatson · !lurk"
+    ].filter(Boolean).forEach(s => ol.appendChild(el("li", "", s)));
+    return popup({ title: "COMMANDS.TXT", w: 560, x: 1200, y: 40, ms: 14000, html: [line("h3", "Channel points run the show"), ol] });
+  }
   const ol = el("ol"); (DESK ? ["!tv turns the TV on · !radio turns the radio on", "!tv space · !tv spooky · !stations", "!game"] : ["!tv turns the TV on · !radio turns the radio on", "!tv space · !tv spooky · !tv cozy · !tv computing", "!stations · !radio list · !rewind", "!game"]).concat([ "!ufo · !rocket · !static", (DESK ? "!lurk" : "!whatson · !lurk"), "Channel points do even more"]).forEach(s => ol.appendChild(el("li", "", s)));
   popup({ title: "COMMANDS.TXT", w: 560, x: 1200, y: 40, ms: 12000, html: [line("h3", "Things you can do"), ol] });
 }
 function showStations() {   // the stations, by group
   const box = el("div", "stations"); [...new Set(stations.map(st => st.group))].forEach(g => {
-    box.appendChild(el("h4", "", g)); stations.filter(st => st.group === g).forEach(st => box.appendChild(el("div", st === nowSt ? "on" : "", `!tv ${st.name.toLowerCase()}`)));
+    box.appendChild(el("h4", "", g)); stations.filter(st => st.group === g).forEach(st => box.appendChild(el("div", st === nowSt ? "on" : "", C.viewerCommands ? `!tv ${st.name.toLowerCase()}` : st.name)));
   });
-  popup({ title: "STATIONS.TXT", w: 520, x: 1200, y: 40, ms: 14000, html: [line("h3", "Lady K TV"), box] });
+  popup({ title: "STATIONS.TXT", w: 520, x: 1200, y: 40, ms: 14000, html: [line("h3", "Lady K TV"), box].concat(C.viewerCommands ? [] : [line("div", "Change the Channel and type a name or group")]) });
 }
-function showRadio() { const ol = el("ol"); radios.forEach(r => ol.appendChild(el("li", "", `!radio ${r.name.toLowerCase()}`))); popup({ title: "RADIO.TXT", w: 480, x: 1200, y: 40, ms: 10000, html: [line("h3", "Radio dial"), ol] }); }
+function showRadio() { const ol = el("ol"); radios.forEach(r => ol.appendChild(el("li", "", C.viewerCommands ? `!radio ${r.name.toLowerCase()}` : r.name))); popup({ title: "RADIO.TXT", w: 480, x: 1200, y: 40, ms: 10000, html: [line("h3", "Radio dial"), ol].concat(C.viewerCommands ? [] : [line("div", "TV or Radio and type a station's name")]) }); }
 function redeem(m) {
   const id = m.reward; let name = (C.redeems || {})[id] || binds[id];
   if (!name && pendingBind) { binds[id] = name = pendingBind; pendingBind = null; try { localStorage.setItem("hlk-binds", JSON.stringify(binds)); } catch (e) {} addLine("", `Linked that reward to "${name}"`, null, null, true); }
@@ -736,7 +774,7 @@ function greetNow(user, firstEver) {
   if (s.last && s.last !== today) {
     s.visits++; sfx("welcome-back"); popup({ title: "WELCOME-BACK.TXT", w: 480, x: 1200, y: 40, ms: 7000, html: withPic("welcome-back", [line("h3", `Welcome back, ${user}!`), line("div", `Visit number ${s.visits + 1}. Your seat is warm.`, "big")]) });
   } else if (!s.last && firstEver) {
-    sfx("hello"); popup({ title: "HELLO.TXT", w: 460, x: 1200, y: 40, ms: 7000, html: withPic("hello", [line("h3", "First transmission!"), line("div", `Welcome ${user}. Type !commands`, "big")]) });
+    sfx("hello"); popup({ title: "HELLO.TXT", w: 460, x: 1200, y: 40, ms: 7000, html: withPic("hello", [line("h3", "First transmission!"), line("div", C.viewerCommands ? `Welcome ${user}. Type !commands` : `Welcome ${user}. Channel points run the show (!commands lists them)`, "big")]) });
   }
   if (s.last !== today) { s.last = today; seen[key] = s; store("hlk-seen", seen); }
 }
@@ -825,7 +863,7 @@ function demo() {
   // browsers only play sound after a click, so the demo waits for one, then puts the lofi station on
   const note = el("div", "soundnote", "🔈 Click anywhere for sound (the radio starts on " + (nowRadio ? nowRadio.name : "the radio") + ")");
   panel.appendChild(note);
-  const firstClick = () => { removeEventListener("pointerdown", firstClick, true); if (soundMode === "radio") tuneRadio(nowRadio); applyLevels(); note.textContent = "🔊 Sound on. TV on and Radio on below swap between them, like !tv and !radio in chat."; };
+  const firstClick = () => { removeEventListener("pointerdown", firstClick, true); if (soundMode === "radio") tuneRadio(nowRadio); applyLevels(); note.textContent = "🔊 Sound on. TV on and Radio on below swap between them, like the TV or Radio reward."; };
   addEventListener("pointerdown", firstClick, true);
   const wrow = el("div", "walls"); wrow.appendChild(el("b", "", "Wall: "));
   Object.entries(WALLS).forEach(([k, w]) => { const b = el("button", "", w.name); b.title = w.credit; b.onclick = () => { setWall(k); wrow.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }; if (k === (stage.dataset.wall || "pasteup")) b.classList.add("on"); wrow.appendChild(b); });
@@ -837,10 +875,12 @@ function demo() {
     "Static": () => FX.static(pick(people)), "Join the crew": () => FX.crew(pick(people)), "Hydrate": () => FX.hydrate(pick(people)), "Do it lady": () => FX.doitlady(pick(people)),
     "Funny old ad": () => FX.printad(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
     "Recipe": () => FX.page(pick(people), "", "recipe"), "Horoscope": () => FX.horoscope(pick(people), pick(["", "", "I'm a Leo", "gemini", "born in march"])),
-    "Space": () => changeStation("you", "space"), "Spooky": () => changeStation("you", "spooky"), "Cozy": () => changeStation("you", "cozy"),
-    "Computing": () => changeStation("you", "computing"), "!stations": () => showStations(),
+    "Space": () => FX.channel(pick(people), "space"), "Spooky": () => FX.channel(pick(people), "spooky"), "Cozy": () => FX.channel(pick(people), "cozy"),
+    "Computing": () => FX.channel(pick(people), "computing"), "!stations": () => showStations(), "Swap the game": () => swapGame(pick(people), ""),
+    "Viewer types !ufo": () => { addLine("vhs_val", "!ufo"); handle({ user: "vhs_val", text: "!ufo", boss: false }); },
+    "Mod types !ufo": () => { addLine("mod_mel", "!ufo"); handle({ user: "mod_mel", text: "!ufo", boss: true }); },
     "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"),
-    "Raid": () => FX.raid("SpaceAgeSally", 23), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => ladySays("thanks for the raid!! this ghost is getting a hat"), "!game": () => playGame(pick(games)), "!commands": () => showHelp()
+    "Raid": () => FX.raid("SpaceAgeSally", 23), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => ladySays("thanks for the raid!! this ghost is getting a hat"), "!commands": () => showHelp()
   };
   for (const [label, fn] of Object.entries(btns)) { const b = el("button", "", label); b.type = "button"; b.onclick = fn; panel.appendChild(b); }
 }

@@ -22,7 +22,7 @@ Overlay updates reach OBS with a refresh: right-click the source and choose **Re
 Without Streamer.bot, chat commands, votes and games still work. Rewards then need **Require viewer to enter text** ticked.
 
 ## 4. Channel point rewards
-Make these in Twitch (Creator Dashboard > Viewer Rewards > Channel Points). With Streamer.bot running, the overlay matches each one by its exact title:
+Channel points run the show: viewers use these rewards, and chat commands are a backup for you and your mods. Make these in Twitch (Creator Dashboard > Viewer Rewards > Channel Points). With Streamer.bot running, the overlay matches each one by its exact title:
 
 | Reward title | What happens |
 |---|---|
@@ -42,16 +42,20 @@ Make these in Twitch (Creator Dashboard > Viewer Rewards > Channel Points). With
 | Vintage Classified | one small ad cut out of Popular Mechanics, December 1928 (nine so far) |
 | Vintage Recipe | a page from A Jell-O Year (1924) or the USDA's Family Fare (1950) |
 | Vintage Horoscope | a real reading from an 1892 fortune book, as a newspaper clipping. Tick "Require viewer to enter text" so they can type their sign or birth month |
-| TV or Radio | one press swaps between the TV sound and the radio (the old title "TV or Radio Sound" works too) |
-| Vote on the Next Tape | chat votes 1, 2 or 3 on the next TV station |
+| TV or Radio | one press swaps between the TV sound and the radio; they can type tv, radio or a radio station's name (the old title "TV or Radio Sound" works too) |
+| Swap the Game | the computer plays another game; they can type a game (sly, kirby) or a system (gba) |
+| Rewind the Tape | the TV replays the last 20 seconds |
+| Vote on the Next Station | chat votes 1, 2 or 3 on the next TV station (the old title "Vote on the Next Tape" works too) |
 | Fart | your Streamer.bot sound plays as now; the overlay adds a shocked face, a green cloud and a PHEW! (rename "Fart" in `config.js` to your reward's exact title) |
 
-## 5. Chat commands (anyone)
-`!commands` · `!tv` turns the TV sound on, `!radio` turns the radio on (one turns the other off) · `!tv spooky` or `!tv rocket club` flips the TV to a group or a station · `!channel` (or `!tape`) flips to the next station without changing the sound · `!stations` · `!rewind` replays the last 20 seconds · `!game` · `!radio list` / `!radio rainy` · `!whatson` · `!ufo` · `!rocket` · `!static` · `!lurk`
+## 5. Chat commands
+**Viewers:** `!commands` (lists the rewards) · `!stations` · `!whatson` · `!lurk` · typing 1, 2 or 3 in a vote. Any other command from a viewer does nothing apart from a "Channel points do that now" line, at most once a minute. To give viewers every command again, set `viewerCommands: true` in config.js.
 
-A vote for the next TV station starts only when someone asks: anyone can type `!vote` (it has a cooldown), or redeem **Vote on the Next Tape**. Chat then types 1, 2 or 3. If nobody votes, the TV stays put. To have votes start on a timer instead, set `pollEveryMinutes` in config.js.
+**You and your mods** (every command works, with no cooldown): `!tv` turns the TV sound on, `!radio` turns the radio on (one turns the other off) · `!tv spooky` or `!tv rocket club` flips the TV to a group or a station · `!channel` (or `!tape`) flips to the next station without changing the sound · `!stations` · `!rewind` replays the last 20 seconds · `!game` (or `!game sly`) · `!radio list` / `!radio rainy` · `!whatson` · `!ufo` · `!rocket` · `!static` · `!lurk`
 
-You and your mods only: `!vol tv 80`, `!vol radio 60`, `!vol alerts 40` (nudges a level, remembered on that PC; `!vol` alone shows them), `!poll` (a vote with no cooldown), `!fx sticky hello` (fires any effect), `!bind sticky` then redeem a reward (links a reward that doesn't match a title), `!unbind`.
+A vote for the next TV station starts only when someone redeems **Vote on the Next Station**, or you or a mod type `!vote`. Chat then types 1, 2 or 3. If nobody votes, the TV stays put. To have votes start on a timer instead, set `pollEveryMinutes` in config.js.
+
+Also for you and your mods: `!vol tv 80`, `!vol radio 60`, `!vol alerts 40` (nudges a level, remembered on that PC; `!vol` alone shows them), `!poll` (a vote with no cooldown), `!fx sticky hello` (fires any effect), `!bind sticky` then redeem a reward (links a reward that doesn't match a title), `!unbind`.
 
 ## 6. Things that happen by themselves
 - **Your typing shows on screen:** anything you type in chat that isn't a command pops up in LADYK.TXT by the drawing.
@@ -59,7 +63,7 @@ You and your mods only: `!vol tv 80`, `!vol radio 60`, `!vol alerts 40` (nudges 
 - **Reactor:** every chat message fills the Atomic Chat Reactor; when it's full, the fleet launches.
 - **Alerts:** subs, resubs and gifts join the crew. Raids send one ship across with the raider's name. Follows (through Streamer.bot) and bits get a thank-you window. Only the UFO, rocket and raid fly across the screen.
 - **One at a time:** alerts and redeems wait their turn, so they never pile up. How long they stay and how fast things move are under `speed` in `config.js` (bigger numbers are slower).
-- **Nothing changes the station by itself:** only chat, a redeem or a vote flips the TV. Each station plays its shows one after another, all day.
+- **Nothing changes the station by itself:** only a redeem, a vote or a command from you or a mod flips the TV. Each station plays its shows one after another, all day.
 
 ## 7. The TV: Lady K TV
 The TV window plays nine stations in four groups, all from the Internet Archive. They run on one shared clock, so flipping away and back lands partway through a show, like real TV. The station's name and group show over the picture whenever it changes. The list, with every show, is in `tv/stations.js`: rename a station or move it to another group there.
@@ -136,5 +140,5 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
 - **Commercial Break:** 1950s and 1960s TV commercials.
 - **Vintage Classified:** nine single ads cut from Popular Mechanics, December 1928 (US public domain).
 - **Recipe and magazine pages:** public-domain scans on archive.org: A Jell-O Year (1924), Family Fare (US Dept. of Agriculture, 1950), Popular Mechanics (December 1928), Galaxy (1951, 1952).
-- **Games on the little computer:** 24 longplays by MontyMole on archive.org (C64 and NES), licensed CC BY-NC-ND. The games themselves still belong to their publishers. Set `games: []` in `config.js` to switch it off.
+- **Games on the little computer:** 24 longplays by MontyMole on archive.org (C64 and NES), licensed CC BY-NC-ND, plus 17 early-2000s longplays (GameCube, Dreamcast, PS2 and Game Boy Advance) recorded by archive.org uploaders Longplays.net, RickyC, ScHlAuChi, Ravenlord, DiggerandIndy, MadMatty, PillsOfDeath, Johtto, martanius, Tsunao and Tarosan; each game's uploader shows under the monitor. Most of the early-2000s recordings give no license, and the two that do (Animal Crossing, CC BY 4.0; Luigi's Mansion, public domain mark) carry the uploader's own label. The games themselves still belong to their publishers. The monitor is always muted, so no game music reaches the stream. Set `games: []` in `config.js` to switch it off.
 - **Do It, Lady!:** a short clip in `clips/`, not public domain. The original is Jay Renshaw's web series *Chit*, episode 11, "Do It Lady!" (June 18, 2025).
