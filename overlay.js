@@ -46,7 +46,7 @@ addEventListener("resize", fit); fit();
 /* ---------- the wall, with the iPad hole ---------- */
 // the iPad shows through the Etch A Sketch's screen, the same spot as on the desk page
 const P = C.deskHole || { x: 200, y: 223, w: 844, h: 594 };
-document.documentElement.classList.add("lay");   // the desk layout: chat strips on the Etch A Sketch, notes and computer beside it
+if (DESK) document.documentElement.classList.add("lay");   // on the desk: chat strips on the Etch A Sketch, notes and computer beside it
 if (!DESK) {   // on its own page, the overlay brings its own Etch A Sketch (photo by Etcha, CC BY-SA 3.0); the desk page has its own
   const EW = 1180, ES = EW / 969, ex = P.x - Math.round(136 * ES), ey = P.y - Math.round(142 * ES);
   const etch = el("img"); etch.id = "etch"; etch.alt = ""; etch.src = asset("art/etch.webp");
@@ -104,7 +104,7 @@ function cutout(name, w) {   // a whole cover, taped, w pixels wide
 }
 // covers taped round the edges, out of the way of the windows: [cover, x, y, width, tilt]
 const collage = $("collage");
-(C.decorations || [["robot", 1766, 14, 142, 6], ["ship", 1770, 236, 136, -5], ["kids", 1606, 932, 96, -6], ["city", 1736, 936, 96, 5]]).forEach(([n, x, y, w, r]) => {
+(C.decorations || [["robot", 1772, 14, 128, 6], ["ship", 1776, 226, 122, -5]]).forEach(([n, x, y, w, r]) => {
   const c = cutout(n, w); c.style.cssText += `;left:${x}px;top:${y}px;transform:rotate(${r}deg);--r2:${-r / 2}deg`; collage.appendChild(c);
 });
 const FACES = [ // portraits for crew badges: x0, y0, size (fractions of cover width)
