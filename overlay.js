@@ -87,6 +87,14 @@ function setWall(key) {
   stage.dataset.wall = key in WALLS ? key : "pasteup";
 }
 setWall(C.background || "pasteup");
+// Style samples for Lady K to compare (?look=a or ?look=b on the address). Nothing changes without it.
+const LOOK = (location.search.match(/[?&]look=([ab])\b/) || [])[1];
+if (LOOK) {
+  const L = { a: { color: "#1d2226", t1: "#1d2226", t2: "#bf749a" }, b: { color: "#365f61", t1: "#2c5153", t2: "#cc5660" } }[LOOK];
+  WALLS.sample = { file: `samples/look-${LOOK}.png`, size: "640px", color: L.color, name: "Sample", credit: "drawn for Lady K" }; setWall("sample");
+  document.documentElement.style.setProperty("--title1", L.t1); document.documentElement.style.setProperty("--title2", L.t2);
+  C.printAds = [{ file: `samples/ad-${LOOK}-1.png`, title: "Lady K prints" }, { file: `samples/ad-${LOOK}-2.png`, title: "Request a doodle" }];
+}
 stage.style.setProperty("--paper", `url("${asset("art/wall/newsprint.jpg")}")`);
 const hole = `polygon(evenodd, 0 0, 1920px 0, 1920px 1080px, 0 1080px, 0 0, ${P.x}px ${P.y}px, ${P.x}px ${P.y + P.h}px, ${P.x + P.w}px ${P.y + P.h}px, ${P.x + P.w}px ${P.y}px, ${P.x}px ${P.y}px)`;
 // the chrome bezel round the iPad, see-through in the middle
@@ -666,7 +674,7 @@ const FX = {
     fig.style.cssText += `;left:${P.x + P.w / 2 - 260 + rand(120)}px;top:${120 + rand(80)}px;transform:rotate(${rand(9) - 4}deg)`;
     popups.appendChild(fig); setTimeout(() => close(fig), hold("read")); busy(hold("read") + INOUT);
   },
-  printad(user) { const a = pick(C.printAds || []); if (!a) return; showPage(a.file, `${a.title}, ${a.year} · asked for by ${user}`, "read"); },
+  printad(user) { const a = pick(C.printAds || []); if (!a) return; showPage(a.file, `${a.title}${a.year ? ", " + a.year : ""} · asked for by ${user}`, "read"); },
   async page(user, text, list) {
     const pool = (C.pages || []).filter(p => !list || p.kind === list); const pg = pick(pool); if (!pg) return;
     if (PREVIEW) { const s = (window.HLK_STILLS || {})[pg.kind]; if (s) showPage(s, `${pg.from} · for ${user}`, "read"); return; }
