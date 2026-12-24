@@ -539,7 +539,7 @@ const FX = {
     if (user) f.appendChild(el("div", "tag", user)); fx.appendChild(f);
     const dur = Math.round(6500 * FLY), W0 = 520, sy = 460 + rand(180), vx = 1300 + rand(350), vy = 150 + rand(200), sx = -W0 / 2 - 80;
     const frames = []; for (let i = 0; i <= 80; i++) {
-      const t = i / 80, p = 1 - Math.pow(1 - t, 1.8), sc = 1 - 0.96 * Math.pow(t, 0.85);   // quick to arrive, slow to fade into the distance
+      const t = i / 80, p = 1 - Math.pow(1 - t, 2.2), sc = 1 - 0.96 * Math.pow(t, 1.3);   // quick to arrive, slow to fade into the distance
       const x = sx + (vx - sx) * p, y = sy + (vy - sy) * p + Math.sin(t * Math.PI * 2 * (dur / 2600)) * 22 * sc;   // one slow bob every 2.6 s
       frames.push({ offset: t, opacity: t > .9 ? (1 - t) * 10 : 1, transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${sc.toFixed(3)}) rotate(${(Math.sin(t * Math.PI * 2 * (dur / 2600) + 1) * 3).toFixed(2)}deg)` });
     }
@@ -547,7 +547,7 @@ const FX = {
     const k = (C.alertSounds || {}).ufo; let a = null;
     if (k && !hushed && !PREVIEW) { a = new Audio(asset(k)); a.loop = true; a.volume = clamp01(VOL.alerts); sounds.add(a); a.play().then(() => duck(dur)).catch(() => {}); }
     const t0 = performance.now(), fade = () => { if (!a) return; const t = (performance.now() - t0) / dur; if (t >= 1 || hushed) { a.pause(); sounds.delete(a); return; }
-      a.volume = clamp01(VOL.alerts * (1 - 0.96 * Math.pow(t, 0.85)) * (t > .9 ? (1 - t) * 10 : 1)); requestAnimationFrame(fade); }; fade();
+      a.volume = clamp01(VOL.alerts * (1 - 0.96 * Math.pow(t, 1.3)) * (t > .9 ? (1 - t) * 10 : 1)); requestAnimationFrame(fade); }; fade();
     f.animate(frames, { duration: dur, easing: "linear", fill: "forwards" }).onfinish = () => f.remove();
   },
   rocket(user, text) { FX.fly("rocket", clean(text) || user, "up", 200); },
