@@ -87,16 +87,25 @@ function setWall(key) {
   stage.dataset.wall = key in WALLS ? key : "pasteup";
 }
 setWall(C.background || "pasteup");
-// Style samples for Lady K to compare (?look=a or ?look=b on the address). Nothing changes without it.
-const LOOK = (location.search.match(/[?&]look=([ab])\b/) || [])[1];
-if (LOOK) {
-  const L = { a: { color: "#1d2226", t1: "#1d2226", t2: "#bf749a" }, b: { color: "#365f61", t1: "#2c5153", t2: "#cc5660" } }[LOOK];
-  WALLS.sample = { file: `samples/look-${LOOK}.png`, size: "640px", color: L.color, name: "Sample", credit: "drawn for Lady K" }; setWall("sample");
-  document.documentElement.style.setProperty("--title1", L.t1); document.documentElement.style.setProperty("--title2", L.t2);
-  C.printAds = [{ file: `samples/ad-${LOOK}-1.png`, title: "Lady K prints" }, { file: `samples/ad-${LOOK}-2.png`, title: "Request a doodle" }];
-}
+// The look (config.js look). "afterdark": colors from Mondo 2000 issue 14 (1995), a wall drawn for Lady K and her own ads
+// for the ad reward. "paper": the old look (the background wall above and the 1920s print ads).
+// ?look=paper, ?look=afterdark or ?look=b (the Sunrise sample) on the address tries one without changing config.js.
+const LOOKS = {
+  afterdark: { wall: "art/afterdark/wall.png", color: "#1d2226", t1: "#1d2226", t2: "#bf749a", paper: "#ebe4d7", ads: C.houseAds },
+  b: { wall: "samples/look-b.png", color: "#365f61", t1: "#2c5153", t2: "#cc5660", paper: "#f7e2a3",
+       ads: [{ file: "samples/ad-b-1.png", title: "Lady K prints" }, { file: "samples/ad-b-2.png", title: "Request a doodle" }] }
+};
+LOOKS.a = LOOKS.afterdark;
+const LOOKNAME = (location.search.match(/[?&]look=(\w+)/) || [])[1] || C.look || "paper";
+const LOOK = LOOKS[LOOKNAME];
 stage.style.setProperty("--paper", `url("${asset("art/wall/newsprint.jpg")}")`);
-if (LOOK) stage.style.setProperty("--paper", `linear-gradient(${LOOK === "a" ? "#ebe4d7, #ebe4d7" : "#f7e2a3, #f7e2a3"})`);
+if (LOOK) {
+  WALLS.look = { file: LOOK.wall, size: "640px", color: LOOK.color, name: "After Dark", credit: "drawn for Lady K, colors from Mondo 2000" }; setWall("look");
+  document.documentElement.style.setProperty("--title1", LOOK.t1); document.documentElement.style.setProperty("--title2", LOOK.t2);
+  if (LOOK.ads && LOOK.ads.length) C.printAds = LOOK.ads;
+  stage.style.setProperty("--paper", `linear-gradient(${LOOK.paper}, ${LOOK.paper})`);
+  document.documentElement.classList.add("look-dark");
+}
 const hole = `polygon(evenodd, 0 0, 1920px 0, 1920px 1080px, 0 1080px, 0 0, ${P.x}px ${P.y}px, ${P.x}px ${P.y + P.h}px, ${P.x + P.w}px ${P.y + P.h}px, ${P.x + P.w}px ${P.y}px, ${P.x}px ${P.y}px)`;
 // the chrome bezel round the iPad, see-through in the middle
 const bez = $("bezel");
@@ -1018,7 +1027,7 @@ function demo() {
     "Transmission": () => FX.transmission(pick(people), "greetings from the moon base, keep drawing"),
     "Change channel": () => FX.channel(pick(people), ""), "Rewind": () => FX.rewind(), "Launch rocket": () => FX.rocket(pick(people), ""), "UFO": () => FX.ufo(pick(people)),
     "Static": () => FX.static(pick(people)), "Hydrate": () => FX.hydrate(pick(people)), "Do it lady": () => FX.doitlady(pick(people)),
-    "Funny old ad": () => FX.printad(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
+    "Ad break": () => FX.printad(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
     "Recipe": () => FX.page(pick(people), "", "recipe"), "Horoscope": () => FX.horoscope(pick(people), pick(["", "", "I'm a Leo", "gemini", "born in march"])),
     "Space": () => FX.channel(pick(people), "space"), "Spooky": () => FX.channel(pick(people), "spooky"), "Cozy": () => FX.channel(pick(people), "cozy"),
     "Computing": () => FX.channel(pick(people), "computing"), "!stations": () => showStations(), "Mod types !game": () => swapGame("you", ""),

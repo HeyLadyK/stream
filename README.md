@@ -11,7 +11,7 @@ The simplest is the web link, https://heyladyk.github.io/stream/ (everything, th
 3. Width **1920**, height **1080**. Tick **Control audio via OBS**.
 4. Drag it **above** your iPad mirror source in the Sources list.
 5. Put the iPad capture under it at x 200, y 223, size 844 × 594, so it shows through the Etch A Sketch's screen. The numbers are in `config.js` under `deskHole`.
-6. Pick a wall in `config.js` under `background`: `"pasteup"` (old newsprint, the default), `"fancyfree"` (dark 1956 laminate) or `"stars"` (1941 catalog stars). The demo has buttons for all three.
+6. The look is set in `config.js` under `look`. `"afterdark"` (the default) is a dark wall drawn for Lady K in colors from Mondo 2000 issue 14 (1995), with Lady K's own ads for the ad reward, and the Starting Soon, Be Right Back and credits screens match it. `"paper"` brings back the old look: the wall under `background` (`"pasteup"` old newsprint, `"fancyfree"` dark 1956 laminate or `"stars"` 1941 catalog stars) and the 1920s print ads. To try the other look without changing anything, add `?look=paper` or `?look=afterdark` to any address.
 
 Overlay updates reach OBS with a refresh: right-click the source and choose **Refresh**.
 
@@ -69,7 +69,7 @@ Channel points run the show: viewers use these rewards, and chat commands are a 
 | Please Stand By | TV static and a stand-by card |
 | Do It, Lady! | everything fades out, the clip plays over the drawing (`clips/do-it-lady.mp4`, from 0:20 to the end), then everything comes back |
 | Meme Machine | plays one of your clips listed under `memes` |
-| Funny Old Ad | a 1920s print ad pops up |
+| Word From Our Sponsor | one of Lady K's own ads pops up (a 1920s print ad when `look` is `"paper"`). The old title "Funny Old Ad" still works |
 | Commercial Break | a 1950s TV commercial plays in a window (muted) |
 | Random Magazine Page | a page from Galaxy (1951 to 1952) or Popular Mechanics (1928) |
 | Vintage Classified | one small ad cut out of Popular Mechanics, December 1928 (nine so far) |
@@ -174,10 +174,11 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
 - **The flying saucer:** a cut-out of an old photo of a family in a bubble-top saucer car, from a picture Lady K supplied; its original source and rights aren't known.
 - **Lady K's art (the two taped frames at the top right):** her own pieces, as small 300 × 375 copies in `art/wall-art`, © Lady K, not free to reuse. One frame changes every 5 minutes (`artMinutes` in `config.js`), taking turns, with a slow cross-fade and no sound, and it waits for any alert to finish. Add a piece by putting a small copy in that folder and adding it to `wallArt`.
 - **Magazine covers (in the rocket, raid and hydrate effects, and round the edges if `wallArt` is empty):** whole Galaxy Science Fiction covers, 1951 to 1952. The publisher didn't renew the copyrights, and Wikimedia Commons lists the covers as public domain.
-- **Walls:** newsprint; Westinghouse Micarta "Fancy-Free" laminate, 1956; Garrison-Wagner Christmas catalog stars, 1941. Vintage laminate and catalog scans.
+- **Walls:** After Dark, drawn for Lady K (colors taken from Mondo 2000 issue 14, 1995; nothing copied from the magazine); newsprint; Westinghouse Micarta "Fancy-Free" laminate, 1956; Garrison-Wagner Christmas catalog stars, 1941. Vintage laminate and catalog scans.
 - **Vintage Horoscope:** *Heavenly Planets and the Future Revealed*, translated by George S. Wolf, Cleveland, 1892 (public domain). The book skips Aries, so that card uses its March paragraph.
 - **TV stations:** every station's rights note is in `tv/stations.js` beside it. In short: 1950s TV whose copyrights weren't renewed, NASA and other US government films, Prelinger Archives films marked public domain, cartoons and features published before 1930 or never renewed, and Dial-Up Dreams (not public domain; see section 7).
-- **Funny Old Ad:** US print ads from 1920 to 1930 (public domain in the US).
+- **Word From Our Sponsor (After Dark look):** four ads drawn for Lady K in `art/afterdark` (prints, doodle requests, early mornings, say hi in chat). Add more to `houseAds`.
+- **Funny Old Ad (paper look):** US print ads from 1920 to 1930 (public domain in the US).
 - **Commercial Break:** 1950s and 1960s TV commercials.
 - **Vintage Classified:** nine single ads cut from Popular Mechanics, December 1928 (US public domain).
 - **Recipe and magazine pages:** public-domain scans on archive.org: A Jell-O Year (1924), Family Fare (US Dept. of Agriculture, 1950), Popular Mechanics (December 1928), Galaxy (1951, 1952).

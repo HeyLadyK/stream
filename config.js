@@ -58,7 +58,7 @@ window.HLK = {
   redeemTitles: {
     "Vote on the Next Tape": "vote", "Incoming Transmission": "transmission", "Change the Channel": "channel",
     "Launch a Rocket": "rocket", "Hydrate Lady K": "hydrate", "Please Stand By": "static",
-    "Do It, Lady!": "doitlady", "Funny Old Ad": "ad", "Commercial Break": "commercial", "Flying Saucer": "ufo",
+    "Do It, Lady!": "doitlady", "Funny Old Ad": "ad", "Word From Our Sponsor": "ad", "Commercial Break": "commercial", "Flying Saucer": "ufo",
     "Random Magazine Page": "magazine", "Vintage Classified": "classified", "Vintage Recipe": "recipe",
     "Vintage Horoscope": "horoscope", "Meme Machine": "meme", "TV or Radio": "sound", "TV or Radio Sound": "sound",
     "Rewind the Tape": "rewind", "Vote on the Next Station": "vote",
@@ -147,7 +147,7 @@ window.HLK = {
     { src: "https://archive.org/download/1960CommercialForoffInsectRepellent/off1960.mp4", title: "Off insect repellent", year: 1960, rights: "pd" }
   ],
 
-  // Funny Old Ad redeem: US print ads from 1920 to 1930 (US public domain), copied from your station's ad collection
+  // Funny Old Ad redeem when look is "paper": US print ads from 1920 to 1930 (US public domain), copied from your station's ad collection
   printAds: [
     { file: "art/ads/Pandiculator1920A.jpg", title: "The Pandiculator", year: 1920 },
     { file: "art/ads/ListerineforDandruff1926A.jpg", title: "Listerine for dandruff", year: 1926 },
@@ -283,6 +283,16 @@ window.HLK = {
   radioStart: "Lofi Girl",       // the radio is on when the overlay starts
 
   // ---------- THE LOOK ----------
+  // "afterdark" (dark wall in Mondo 2000 colors, drawn for Lady K, with Lady K's own ads) or "paper" (the old look:
+  // the background below and the 1920s print ads). The Starting Soon, Be Right Back and credits screens follow it too.
+  look: "afterdark",
+  // Lady K's own ads, shown by the "Word From Our Sponsor" reward when look is "afterdark"
+  houseAds: [
+    { file: "art/afterdark/ad-prints.png", title: "Lady K prints" },
+    { file: "art/afterdark/ad-doodle.png", title: "Request a doodle" },
+    { file: "art/afterdark/ad-mornings.png", title: "Early mornings" },
+    { file: "art/afterdark/ad-sayhi.png", title: "Say hi in chat" }
+  ],
   // The wall: "pasteup" (old newsprint), "fancyfree" (1956 Westinghouse laminate, dark) or "stars" (1941 catalog stars).
   background: "pasteup",
   // The red name plate on the iPad's chrome frame. Leave both "" for no plate.
