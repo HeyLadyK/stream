@@ -276,3 +276,7 @@ html.gamer #vcr { left: 1318px; top: 20px; width: 460px; }
 html.gamer #chat { left: 1318px; top: 444px; width: 586px; height: 534px; }
 html.gamer #board { left: 1318px; top: 988px; width: 586px; height: 46px; }
 html.gamer #holeNote { background: #0b0d0c; color: #9fd9a8; font: 30px/1.4 VT323, monospace; border-radius: 0; }
+
+/* Lady K's own art in the taped frames round the edges (wallArt in config.js): pieces cross-fade, slowly */
+#collage .cut.art { box-sizing: border-box; }
+#collage .cut.art img { position: absolute; left: 7px; top: 7px; width: calc(100% - 14px); height: calc(100% - 14px); object-fit: cover; transition: opacity 2.5s ease; }

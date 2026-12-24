@@ -125,9 +125,47 @@ function cutout(name, w) {   // a whole cover, taped, w pixels wide
 }
 // covers taped round the edges, out of the way of the windows: [cover, x, y, width, tilt]
 const collage = $("collage");
-(C.decorations || [["robot", 1786, 14, 120, 6], ["ship", 1790, 218, 114, -5]]).forEach(([n, x, y, w, r]) => {
-  const c = cutout(n, w); c.style.cssText += `;left:${x}px;top:${y}px;transform:rotate(${r}deg);--r2:${-r / 2}deg`; collage.appendChild(c);
+// With wallArt in config.js, Lady K's own pieces take those spots and change by themselves: one spot every artMinutes,
+// taking turns, every piece once before any repeats, a slow cross-fade with no sound, and never while an alert is up.
+const ART = (C.wallArt || []).filter(Boolean);
+const spots = ART.length ? (GAME ? [[1786, 14, 120, 6], [1790, 214, 116, -5]] : [[1758, 16, 146, 5], [1766, 238, 140, -4]]) : [];
+(ART.length ? spots.map(s => [null, ...s]) : (C.decorations || [["robot", 1786, 14, 120, 6], ["ship", 1790, 218, 114, -5]])).forEach(([n, x, y, w, r]) => {
+  const c = n ? cutout(n, w) : artFrame(w); c.style.cssText += `;left:${x}px;top:${y}px;transform:rotate(${r}deg);--r2:${-r / 2}deg`; collage.appendChild(c);
 });
+function artFrame(w) {   // a taped paper frame, 4:5 like the art, holding one piece
+  const d = el("div", "cut page art"); d.style.width = w + "px"; d.style.height = Math.round((w - 14) * 1.25 + 14) + "px";
+  d.appendChild(el("div", "tape")); return d;
+}
+function nextArt() {
+  let r = (() => { try { return JSON.parse(localStorage.getItem("hlk-art")); } catch (e) { return null; } })();
+  if (!r || !Array.isArray(r.order) || r.order.length !== ART.length || r.i >= ART.length) {
+    const last = r && r.order ? r.order[r.order.length - 1] : -1, order = ART.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = rand(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+    if (order.length > 1 && order[0] === last) [order[0], order[1]] = [order[1], order[0]];
+    r = { order, i: 0 };
+  }
+  try { localStorage.setItem("hlk-art", JSON.stringify({ order: r.order, i: r.i + 1 })); } catch (e) {}
+  return ART[r.order[r.i]];
+}
+function showArt(frame, fade) {   // the new piece fades in over the old one, then the old one goes
+  const shown = [...document.querySelectorAll("#collage .art img")].map(i => i.dataset.src);
+  let f = nextArt(); if (ART.length > shown.length && shown.includes(f)) f = nextArt();   // not the same piece in both spots
+  const img = el("img"); img.alt = ""; img.dataset.src = f; img.src = asset(f);
+  const old = [...frame.querySelectorAll("img")];
+  img.style.opacity = fade ? 0 : 1; frame.insertBefore(img, frame.querySelector(".tape"));
+  if (!fade) return old.forEach(o => o.remove());
+  img.onload = () => { requestAnimationFrame(() => { img.style.opacity = 1; }); setTimeout(() => old.forEach(o => o.remove()), 3000); };
+  img.onerror = () => img.remove();   // a piece that won't load: the old one stays up
+}
+if (ART.length) {
+  const frames = [...document.querySelectorAll("#collage .art")]; frames.forEach(fr => showArt(fr, false));
+  const ART_MS = (+C.artMinutes > 0 ? +C.artMinutes : 5) * 60000; let turn = 0;
+  const tick = () => {
+    if (document.querySelector("#popups > *") || busyUntil > Date.now()) return setTimeout(tick, 10000);   // wait for the alert to finish
+    showArt(frames[turn++ % frames.length], true); setTimeout(tick, ART_MS);
+  };
+  setTimeout(tick, ART_MS);
+}
 /* ---------- popups ---------- */
 function popup({ title = "MESSAGE.TXT", x, y, w = 520, html, node, ms = 9000, cls = "" }) {
   const p = el("section", "win pop " + cls); p.style.cssText = `left:${x ?? P.x + P.w / 2 - w / 2}px;top:${y ?? 200}px;width:${w}px;z-index:5`;

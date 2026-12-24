@@ -299,5 +299,10 @@ window.HLK = {
   gameMinutes: 20,
   gameFrame: { x: 46, y: 16, scale: 3.2 },
   // The Flying Saucer reward flies art/saucer.webp (set saucerArt to use another cut-out picture).
-  decorations: [["robot", 1786, 14, 120, 6], ["ship", 1790, 218, 114, -5]]
+  decorations: [["robot", 1786, 14, 120, 6], ["ship", 1790, 218, 114, -5]],
+  // Lady K's own art in the two taped frames at the top right, in place of the covers above. One frame changes every
+  // artMinutes, taking turns, every piece once before any repeats. Small web copies only (300 x 375); add more to the list.
+  wallArt: ["art/wall-art/art-01.webp", "art/wall-art/art-02.webp", "art/wall-art/art-03.webp", "art/wall-art/art-04.webp",
+            "art/wall-art/art-05.webp", "art/wall-art/art-06.webp", "art/wall-art/art-07.webp"],
+  artMinutes: 5
 };
