@@ -23,13 +23,16 @@
 </style>
 </head>
 <body>
-<iframe id="overlay" title="HeyLadyK overlay" src="./?wrap=1" allow="autoplay; local-network-access" allowtransparency="true"></iframe>
+<iframe id="overlay" title="HeyLadyK overlay" allow="autoplay; local-network-access" allowtransparency="true"></iframe>
 <div id="stage"><section id="clipWin"><header>DO-IT-LADY.MP4</header><video id="clip" playsinline preload="none"></video></section></div>
 <script>
 (function () {
   var ov = document.getElementById("overlay"), stage = document.getElementById("stage"), win = document.getElementById("clipWin"), v = document.getElementById("clip");
   var CLIP = "https://archive.org/download/1964CommercialForClorox/Clorox1964.mp4";   // TEST COPY: a public-domain stand-in for the clip
-  if (location.hash === "#demo") ov.src = ov.src + "#demo";   // heyladyk-stream.html#demo in Chrome: the demo buttons, with the real clip
+  var OVERLAY = "./?wrap=1";
+  // a fresh copy every time this file loads, so a Refresh in OBS always gets the newest overlay;
+  // heyladyk-stream.html#demo in Chrome shows the demo buttons, with the real clip
+  ov.src = OVERLAY + "&t=" + Date.now() + (location.hash === "#demo" ? "#demo" : "");
   function post(m) { try { ov.contentWindow.postMessage(m, "*"); } catch (e) {} }
   var DEMO = location.hash === "#demo";   // the demo leaves room at the bottom for its buttons, the same as the overlay does
   function fit() { stage.style.transform = "scale(" + Math.min(innerWidth / 1920, innerHeight * (DEMO ? 0.7 : 1) / 1080) + ")"; }
