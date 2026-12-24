@@ -621,14 +621,12 @@ function demo() {
   panel.appendChild(el("h4", "", "Try a redeem or alert"));
   const btns = {
     "Sticky note": () => FX.sticky(pick(people), "draw a ghost in a rocket"), "Transmission": () => FX.transmission(pick(people), "greetings from the moon base, keep drawing"),
-    "Sound: TV": () => setSound("tv"), "Sound: radio": () => { if (!nowRadio || nowRadio.type === "off") nowRadio = radios.find(r => r.type !== "off"); setSound("radio"); },
-    "Radio off": () => tuneRadio(radios.find(r => r.type === "off")),
     "Change channel": () => FX.channel(pick(people), "50s"), "Rewind": () => FX.rewind(), "Launch rocket": () => FX.rocket(pick(people), ""), "UFO": () => FX.ufo(pick(people)),
     "Static": () => FX.static(pick(people)), "Join the crew": () => FX.crew(pick(people)), "Hydrate": () => FX.hydrate(pick(people)), "Do it lady": () => FX.doitlady(pick(people)),
     "Funny old ad": () => FX.printad(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
     "Recipe": () => FX.page(pick(people), "", "recipe"), "Horoscope": () => FX.horoscope(pick(people), pick(["", "", "I'm a Leo", "gemini", "born in march"])),
     "Vote": () => startPoll(), "Guess the year": () => startGuess(), "New sub": () => FX.sub(pick(people), "just subscribed"),
-    "Raid": () => FX.raid("SpaceAgeSally", 23), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV sound": () => setSound("tv", "you"), "Radio sound": () => setSound("radio", "you"), "Lady K types": () => ladySays("thanks for the raid!! this ghost is getting a hat"), "Leaderboard": () => showTop(), "!game": () => playGame(pick(games)), "!commands": () => showHelp()
+    "Raid": () => FX.raid("SpaceAgeSally", 23), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV sound": () => setSound("tv", "you"), "Radio sound": () => { if (!nowRadio || nowRadio.type === "off") nowRadio = radios.find(r => r.type !== "off") || nowRadio; setSound("radio", "you"); }, "Radio off": () => tuneRadio(radios.find(r => r.type === "off")), "Lady K types": () => ladySays("thanks for the raid!! this ghost is getting a hat"), "Leaderboard": () => showTop(), "!game": () => playGame(pick(games)), "!commands": () => showHelp()
   };
   for (const [label, fn] of Object.entries(btns)) { const b = el("button", "", label); b.type = "button"; b.onclick = fn; panel.appendChild(b); }
 }
