@@ -56,9 +56,9 @@ addEventListener("resize", fit); fit();
 
 /* ---------- the wall, with the iPad hole ---------- */
 // the iPad shows through the Etch A Sketch's screen, the same spot as on the desk page
-// in game mode the hole is the monitor's screen: the frame (art/monitor-big.webp, 3.4 times the 375 px picture) sits at
+// in game mode the hole is the monitor's screen: the frame (art/monitor-big.webp, made at 3.4 times the 375 px picture) sits at
 // gameFrame's x and y, and its screen opening is at (85, 47) to (337, 261) in the small picture
-const GF = Object.assign({ x: 12, y: 2, scale: 3.4 }, C.gameFrame || {});
+const GF = Object.assign({ x: 46, y: 16, scale: 3.2 }, C.gameFrame || {});
 const P = GAME ? { x: Math.round(GF.x + 85 * GF.scale), y: Math.round(GF.y + 47 * GF.scale), w: Math.round(252 * GF.scale), h: Math.round(214 * GF.scale) }
   : C.deskHole || { x: 200, y: 223, w: 844, h: 594 };
 if (DESK) document.documentElement.classList.add("lay");   // on the desk: chat strips on the Etch A Sketch, notes and computer beside it

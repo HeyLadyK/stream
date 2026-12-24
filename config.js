@@ -291,8 +291,8 @@ window.HLK = {
   // Whole Galaxy covers (1951 to 1952, public domain) taped round the edges: [cover, x, y, width, tilt].
   // Covers: ship, rocketship, robot, shocked, kids, zeppelin, taxi, city, camera.
   // The gaming scene (?game=1): where the big monitor frame sits. The game capture's spot follows from it:
-  // x = x + 85 * scale, y = y + 47 * scale, size 252 * scale by 214 * scale (301, 162, 857 x 728 with these numbers).
-  gameFrame: { x: 12, y: 2, scale: 3.4 },
+  // x = x + 85 * scale, y = y + 47 * scale, size 252 * scale by 214 * scale (318, 166, 806 x 685 with these numbers).
+  gameFrame: { x: 46, y: 16, scale: 3.2 },
   // The Flying Saucer reward flies art/saucer.webp (set saucerArt to use another cut-out picture).
   decorations: [["robot", 1786, 14, 120, 6], ["ship", 1790, 218, 114, -5]]
 };
