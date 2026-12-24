@@ -45,6 +45,18 @@ window.HLK = {
   },
   // TV sound: viewers type !sound tv (the radio pauses) or !sound radio (the TV goes quiet).
   tvVolume: 0.8,   // 0 to 1
+
+  // ---------- SPEEDS (all in seconds) ----------
+  // Bigger numbers are slower. Alerts and redeems wait their turn, so two never sit on top of each other.
+  speed: {
+    alertSeconds: 18,     // how long an alert or redeem card stays up (was 9); bigger cards like pages and horoscopes stay about twice as long
+    inOutSeconds: 1.2,    // how long a card takes to slide in or fade out (was about 0.3)
+    gapSeconds: 2,        // the pause between one alert leaving and the next arriving
+    flybySeconds: 14,     // how long a UFO or rocket takes to cross the screen (was 6.5)
+    tickerSeconds: 90,    // one trip of the scrolling teletype along the bottom (was 38)
+    chatInSeconds: 0.8,   // how gently a new chat line slides in (was 0.25)
+    demoChatSeconds: 9    // the #demo page only: a fake chat line this often (was 3.5)
+  },
   doItLadyClip: "clips/do-it-lady.mp4",   // drop your own short clip here (mp4 or webm)
   // Meme Machine: your own short clips. The viewer can type a name to pick one.
   memes: [
@@ -206,6 +218,7 @@ window.HLK = {
     { name: "My Music", type: "files", files: [ /* "music/your-track.mp3", */ ], credit: "Your own music folder" }
   ],
   radioStart: "Off",            // your own music stays the default; chat can switch
+  demoRadio: "Lofi",            // the #demo page only: what plays after your first click (the live overlay stays on radioStart)
 
   // ---------- THE LOOK ----------
   // The wall: "pasteup" (old newsprint), "fancyfree" (1956 Westinghouse laminate, dark) or "stars" (1941 catalog stars).

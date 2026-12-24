@@ -65,6 +65,8 @@ You and your mods only: `!poll`, `!guess`, `!fx sticky hello` (fires any effect)
 - **Welcome back:** returning chatters get a greeting with their visit count.
 - **Reactor:** every chat message fills the Atomic Chat Reactor; when it's full, the fleet launches.
 - **Alerts:** subs, resubs and gifts join the crew. Raids send one ship across with the raider's name. Follows (through Streamer.bot) and bits get a thank-you window. Only the UFO, rocket and raid fly across the screen.
+- **One at a time:** alerts and redeems wait their turn, so they never pile up. How long they stay and how fast things move are under `speed` in `config.js` (bigger numbers are slower).
+- **Nothing changes the tape by itself:** a vote with no votes leaves the tape playing. A tape that ends moves on to the next one.
 
 ## 7. The radio
 `!radio list` shows the dial. Everything on it is cleared to play on stream:
@@ -75,7 +77,7 @@ You and your mods only: `!poll`, `!guess`, `!fx sticky hello` (fires any effect)
 Internet radio stations like SomaFM or Nightride FM aren't licensed for Twitch, so they aren't on the dial. Real vaporwave is almost all built from copyrighted samples, so there's no safe station for it yet.
 
 ## 8. Try it without going live
-Open `overlay.html` in Chrome on your PC with `#demo` on the end of the address (for example `file:///C:/Users/you/Documents/HeyLadyK%20overlay/overlay.html#demo`). The VCR and the little computer play the real archive.org videos there, fake chat runs, and a button row fires every effect. The claude.ai preview can't play outside video, so it shows stills.
+Open `overlay.html` in Chrome on your PC with `#demo` on the end of the address (for example `file:///C:/Users/you/Documents/HeyLadyK%20overlay/overlay.html#demo`). The VCR and the little computer play the real archive.org videos there, fake chat runs, and a button row fires every effect. The fake chat is only chatter, so nothing changes unless you press a button. Click once anywhere for sound: the demo then plays the Lofi station. The claude.ai preview can't play outside video, so it shows stills.
 
 ## Where everything comes from
 - **Magazine covers (round the edges, and in the UFO, rocket, raid, hydrate and fart effects):** whole Galaxy Science Fiction covers, 1951 to 1952. The publisher didn't renew the copyrights, and Wikimedia Commons lists the covers as public domain.

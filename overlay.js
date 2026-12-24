@@ -16,6 +16,27 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const clean = s => String(s || "").replace(/\s+/g, " ").trim().slice(0, 140);
 const ok = item => item && (item.rights !== "unclear" || C.allowUnclear);
+/* ---------- speeds (config.js "speed"): everything slow and calm, alerts one at a time ---------- */
+const SP = Object.assign({ alertSeconds: 18, inOutSeconds: 1.2, flybySeconds: 14, tickerSeconds: 90, gapSeconds: 2, chatInSeconds: 0.8, demoChatSeconds: 9 }, C.speed || {});
+const ALERT = SP.alertSeconds / 9, FLY = SP.flybySeconds / 6.5, GAP = SP.gapSeconds * 1000, INOUT = SP.inOutSeconds * 1000;
+const hold = ms => Math.round(ms * ALERT);   // the old times were written for a 9-second alert
+document.documentElement.style.setProperty("--in", SP.inOutSeconds + "s");
+document.documentElement.style.setProperty("--out", SP.inOutSeconds + "s");
+document.documentElement.style.setProperty("--chatIn", SP.chatInSeconds + "s");
+document.documentElement.style.setProperty("--tick", SP.tickerSeconds + "s");
+let busyUntil = 0, pumpTimer = null, inJob = false, openJobs = 0; const jobs = [];
+function busy(ms) { if (!inJob && !openJobs) return; busyUntil = Math.max(busyUntil, Date.now() + ms + GAP); }
+function pump() {
+  clearTimeout(pumpTimer); if (!jobs.length) return;
+  const w = busyUntil - Date.now(); if (w > 0) { pumpTimer = setTimeout(pump, w); return; }
+  const job = jobs.shift(); inJob = true; let r; try { r = job(); } catch (e) {} inJob = false;
+  if (r && r.then) {   // waits on the Archive (a magazine page) or runs a while (static): hold the line until it's done
+    openJobs++; busyUntil = Math.max(busyUntil, Date.now() + 15000);
+    const done = () => { openJobs--; if (!document.querySelector("[data-q]")) busyUntil = Date.now() + GAP; pump(); };
+    r.then(done, done); return;
+  }
+  pump();
+}
 const asset = path => (window.HLK_ASSETS || {})[path] || path;   // the preview build swaps in its own copies
 
 /* ---------- fit the 1920 x 1080 stage to whatever size the page is ---------- */
@@ -88,10 +109,11 @@ function popup({ title = "MESSAGE.TXT", x, y, w = 520, html, node, ms = 9000, cl
   const h = el("header"); h.append(el("b", "", title)); const ctl = el("span", "ctl"); ctl.innerHTML = "<i>_</i><i>□</i><i>×</i>"; h.appendChild(ctl);
   const body = el("div", "body"); if (node) body.appendChild(node); else if (html) body.append(...html);
   p.append(h, body); popups.appendChild(p);
-  if (ms) setTimeout(() => close(p), ms);
+  if (inJob || openJobs) p.dataset.q = 1;
+  if (ms) { setTimeout(() => close(p), hold(ms)); busy(hold(ms) + INOUT); } else busy(20000);
   return p;
 }
-function close(p) { if (!p.isConnected) return; p.classList.add("out"); setTimeout(() => p.remove(), 420); }
+function close(p) { if (!p.isConnected) return; p.classList.add("out"); setTimeout(() => p.remove(), INOUT + 50); if (p.dataset.q) { busyUntil = Math.min(busyUntil, Date.now() + INOUT + GAP); pump(); } }
 const line = (tag, text, cls) => el(tag, cls, text);
 
 /* ---------- archive.org lookups ---------- */
@@ -255,8 +277,9 @@ const FX = {
   async transmission(user, text) {
     const msg = `INCOMING TRANSMISSION FROM ${user.toUpperCase()}:\n`; const body = clean(text) || "...beep...";
     banner.textContent = ""; const b = el("b", "", msg); banner.appendChild(b); banner.classList.add("on");
-    for (const ch of body) { banner.append(ch); await wait(45); }
-    await wait(9000); banner.classList.remove("on");
+    busy(body.length * 80 + hold(9000) + INOUT);
+    for (const ch of body) { banner.append(ch); await wait(80); }
+    await wait(hold(9000)); banner.classList.remove("on");
   },
   channel(user, text) { if (DESK) { toDesk(user, clean(text) ? "!tv " + clean(text) : "!nextchannel"); return addLine("", `${user} changed the channel`, null, null, true); } const t = clean(text).toLowerCase(); const cat = (t.match(/50s|80s|90s|nasa|space/) || [])[0]; nextTape(cat === "nasa" || cat === "space" ? "90s" : cat); addLine("", `${user} changed the channel`, null, null, true); },
   rewind(user) { const t = pick(tapes.filter(x => x !== nowTape)); playTape(t, "rew"); },
@@ -265,14 +288,15 @@ const FX = {
     const y = 120 + rand(600), up = dir === "up";
     const from = up ? `translate(${200 + rand(1300)}px, 1150px) rotate(-8deg)` : `translate(-${w + 60}px, ${y}px) rotate(${rand(10) - 5}deg)`;
     const to = up ? `translate(${400 + rand(1100)}px, -700px) rotate(6deg)` : `translate(2000px, ${y - 200 + rand(400)}px) rotate(${rand(10) - 5}deg)`;
-    f.animate([{ transform: from }, { transform: to }], { duration: up ? 4200 : 6500, easing: up ? "ease-in" : "ease-in-out" }).onfinish = () => f.remove();
+    const dur = Math.round((up ? 4200 : 6500) * FLY); busy(dur);
+    f.animate([{ transform: from }, { transform: to }], { duration: dur, easing: up ? "ease-in" : "ease-in-out" }).onfinish = () => f.remove();
   },
   ufo(user) { FX.fly(pick(["saucer", "zeppelin", "ship"]), user, "lr", 240); },
   rocket(user, text) { FX.fly("rocket", clean(text) || user, "up", 200); },
   async static(user) {
     const cv = el("canvas", "static"); cv.width = 192; cv.height = 108; const g = cv.getContext("2d"), im = g.createImageData(192, 108); fx.appendChild(cv);
     const card = el("div", "standby", "PLEASE STAND BY"); card.appendChild(el("small", "", `${user} touched the antenna`)); fx.appendChild(card);
-    const end = Date.now() + 3500; while (Date.now() < end) { const d = im.data; for (let i = 0; i < d.length; i += 4) { const v = rand(255); d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 235; } g.putImageData(im, 0, 0); await wait(60); }
+    const end = Date.now() + hold(3500); while (Date.now() < end) { const d = im.data; for (let i = 0; i < d.length; i += 4) { const v = rand(255); d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 235; } g.putImageData(im, 0, 0); await wait(60); }
     cv.remove(); card.remove();
   },
   crew(user) { addCrew(user, "joined"); popup({ title: "CREW.LOG", w: 420, y: 300, html: [line("h3", "Welcome aboard"), line("div", `${user} joined the crew`, "big")] }); },
@@ -293,7 +317,7 @@ const FX = {
     const fig = el("figure", "adcard pop clip"); fig.style.margin = 0; const img = el("img"); img.src = asset(a.file); img.alt = a.title; img.onerror = () => fig.remove();
     fig.append(el("div", "tape"), img, el("figcaption", "", `${C.classifiedsFrom || "From an old magazine"} · for ${user}`));
     fig.style.cssText += `;left:${P.x + P.w / 2 - 260 + rand(120)}px;top:${120 + rand(80)}px;transform:rotate(${rand(9) - 4}deg)`;
-    popups.appendChild(fig); setTimeout(() => close(fig), 14000);
+    popups.appendChild(fig); setTimeout(() => close(fig), hold(14000)); busy(hold(14000) + INOUT);
   },
   printad(user) { const a = pick(C.printAds || []); if (!a) return; showPage(a.file, `${a.title}, ${a.year} · asked for by ${user}`, 12000); },
   async page(user, text, list) {
@@ -317,7 +341,7 @@ const FX = {
     popup({ title: "REACTOR.SYS", w: 640, y: 260, html: [line("h3", "Chat reactor critical!"), line("div", "You lot typed enough to launch the fleet.", "big")], ms: 7000 });
     const colors = ["#e2382c", "#ffcf3a", "#9fd8c8", "#f2a7b5", "#2a8bd1", "#fff"];
     for (let i = 0; i < 90; i++) { const c = el("div", "confetti"); c.style.background = pick(colors); fx.appendChild(c);
-      const x = rand(1920); c.animate([{ transform: `translate(${x}px,-30px) rotate(0)` }, { transform: `translate(${x + rand(300) - 150}px,1100px) rotate(${rand(900)}deg)` }], { duration: 3000 + rand(2500), delay: rand(1200) }).onfinish = () => c.remove(); }
+      const x = rand(1920); c.animate([{ transform: `translate(${x}px,-30px) rotate(0)` }, { transform: `translate(${x + rand(300) - 150}px,1100px) rotate(${rand(900)}deg)` }], { duration: (3000 + rand(2500)) * FLY, delay: rand(1200) * FLY }).onfinish = () => c.remove(); }
   },
   raid(user, n) {
     popup({ title: "INCOMING FLEET", w: 640, y: 220, html: [line("h3", `${user} is landing`), line("div", `with ${n} passengers. Welcome, travellers!`, "big")], ms: 10000 });
@@ -332,21 +356,21 @@ const FX = {
     const who = pick(["shocked", "shocked", "camera"]); const c = cutout(who, 230);
     const x = P.x + 80 + rand(P.w - 420), y = P.y + 120 + rand(P.h - 420);
     c.style.cssText += `;position:absolute;left:${x}px;top:${y}px;transform:rotate(${rand(14) - 7}deg)`; fx.appendChild(c);
-    c.animate([{ transform: "scale(.2) rotate(-20deg)" }, { transform: "scale(1.08) rotate(4deg)" }, { transform: "scale(1) rotate(-3deg)" }], { duration: 450, easing: "ease-out" });
+    c.animate([{ transform: "scale(.2) rotate(-20deg)" }, { transform: "scale(1.08) rotate(4deg)" }, { transform: "scale(1) rotate(-3deg)" }], { duration: INOUT, easing: "ease-out" });
     const puffs = [];
     for (let i = 0; i < 9; i++) {
       const p = el("div"); const s = 90 + rand(130);
       p.style.cssText = `position:absolute;left:${x + 60 + rand(240)}px;top:${y + 140 + rand(160)}px;width:${s}px;height:${s * .8}px;border-radius:50%;` +
         `background:radial-gradient(circle,#8fb84a 0 30%,transparent 31%) 0 0/9px 9px,radial-gradient(ellipse,#b9d86a,#7ea43c 70%,transparent 72%);opacity:.92;mix-blend-mode:multiply`;
       fx.appendChild(p); puffs.push(p);
-      p.animate([{ transform: "scale(.1)", opacity: 0 }, { transform: "scale(1)", opacity: .92, offset: .2 }, { transform: `translate(${rand(200) - 100}px,-${120 + rand(160)}px) scale(1.6)`, opacity: 0 }], { duration: 3800 + rand(1200), delay: i * 90, easing: "ease-out", fill: "forwards" });
+      p.animate([{ transform: "scale(.1)", opacity: 0 }, { transform: "scale(1)", opacity: .92, offset: .2 }, { transform: `translate(${rand(200) - 100}px,-${120 + rand(160)}px) scale(1.6)`, opacity: 0 }], { duration: (3800 + rand(1200)) * ALERT, delay: i * 180, easing: "ease-out", fill: "forwards" });
     }
     const burst = el("div", "", pick(["PHEW!", "P.U.!", "PFFT!", "OH NO!"]));
     burst.style.cssText = `position:absolute;left:${x + 170}px;top:${y - 40}px;padding:24px 30px;font:64px/1 "Atomic Age",sans-serif;color:#e2382c;background:#ffe14d;` +
       `clip-path:polygon(50% 0,61% 22%,85% 6%,78% 32%,100% 38%,80% 54%,96% 76%,70% 70%,62% 100%,48% 76%,30% 96%,28% 70%,0 78%,18% 54%,2% 32%,26% 30%,18% 4%,40% 22%);text-shadow:3px 3px 0 #fff`;
-    fx.appendChild(burst); burst.animate([{ transform: "scale(0) rotate(-30deg)" }, { transform: "scale(1.2) rotate(6deg)" }, { transform: "scale(1) rotate(-4deg)" }], { duration: 500, delay: 200, fill: "both" });
+    fx.appendChild(burst); burst.animate([{ transform: "scale(0) rotate(-30deg)" }, { transform: "scale(1.2) rotate(6deg)" }, { transform: "scale(1) rotate(-4deg)" }], { duration: INOUT, delay: 300, fill: "both" });
     const tag = el("div", "tag", `${user} did it`); tag.style.cssText = `position:absolute;left:${x}px;top:${y + 300}px;background:#111;color:#fff;font:28px/1 VT323,monospace;padding:4px 10px`; fx.appendChild(tag);
-    setTimeout(() => [c, burst, tag, ...puffs].forEach(n => n.remove()), 5200);
+    busy(hold(5200)); setTimeout(() => [c, burst, tag, ...puffs].forEach(n => n.remove()), hold(5200));
   },
   bits(user, n) { charge(Math.ceil(n / 10)); popup({ title: "BITS.DAT", w: 420, y: 260, ms: 6000, html: [line("h3", `${n} bits`), line("div", `from ${user}. Thank you!`, "big")] }); },
   horoscope(user, text) {
@@ -358,15 +382,19 @@ const FX = {
     s.lines.forEach(x => card.appendChild(line("p", x)));
     card.append(line("div", `for ${user}`, "for"), line("div", H.from || "", "src"));
     card.style.left = P.x + P.w / 2 - 220 + rand(80) + "px"; card.style.top = 80 + rand(60) + "px"; card.style.transform = `rotate(${rand(7) - 3}deg)`;
-    popups.appendChild(card); setTimeout(() => close(card), 15000);
+    popups.appendChild(card); setTimeout(() => close(card), hold(15000)); busy(hold(15000) + INOUT);
   }
 };
+// alerts and redeems wait their turn: each one starts after the one before has finished, plus a short gap
+["transmission", "rocket", "ufo", "static", "crew", "hydrate", "doitlady", "meme", "printad", "page", "classified", "horoscope", "commercial",
+ "meltdown", "raid", "sub", "fart", "bits"].forEach(k => { const f = FX[k]; if (f) FX[k] = (...a) => { jobs.push(() => f(...a)); pump(); }; });
 function showPage(url, caption, ms, crop) {
   if (!url) return; const fig = el("figure", "adcard pop"); fig.style.margin = 0;
   const img = el("img"); img.src = asset(url); img.alt = caption; img.onerror = () => fig.remove();
   fig.append(img, el("figcaption", "", caption));
   fig.style.left = P.x + P.w / 2 - 280 + rand(80) + "px"; fig.style.top = 60 + rand(40) + "px"; fig.style.transform = `rotate(${rand(7) - 3}deg)`;
-  popups.appendChild(fig); setTimeout(() => close(fig), ms);
+  if (inJob || openJobs) fig.dataset.q = 1;
+  popups.appendChild(fig); setTimeout(() => close(fig), hold(ms)); busy(hold(ms) + INOUT);
 }
 // the redeems a reward can be bound to, and what each one is called in chat
 const REDEEMS = {
@@ -399,8 +427,8 @@ function startPoll() {
   poll = { opts, votes, tally };
   setTimeout(() => {
     const counts = opts.map((_, i) => [...votes.values()].filter(v => v === i).length);
-    const win = counts.indexOf(Math.max(...counts)); tally.textContent = counts.some(Boolean) ? `Winner: ${opts[win].title}` : "No votes, so the VCR picks";
-    playTape(counts.some(Boolean) ? opts[win] : pick(opts), "surf"); poll = null; setTimeout(() => close(p), 4000);
+    const win = counts.indexOf(Math.max(...counts)); tally.textContent = counts.some(Boolean) ? `Winner: ${opts[win].title}` : "No votes, so this tape keeps playing";
+    if (counts.some(Boolean)) playTape(opts[win], "surf");   // nobody voted: nothing changes by itself poll = null; setTimeout(() => close(p), 4000);
   }, (C.pollSeconds || 60) * 1000);
 }
 function startGuess() {
@@ -499,7 +527,8 @@ function onIrc(msg) {
 }
 // welcome-back greetings: remembers who has chatted on earlier days (in this browser source's storage)
 const seen = load("hlk-seen", {}), greeted = new Set(), today = new Date().toDateString();
-function greet(user, firstEver) {
+function greet(user, firstEver) { if (greeted.has(user.toLowerCase())) return; jobs.push(() => greetNow(user, firstEver)); pump(); }
+function greetNow(user, firstEver) {
   const key = user.toLowerCase(); if (greeted.has(key)) return; greeted.add(key);
   const s = seen[key] || { visits: 0, last: "" };
   if (s.last && s.last !== today) {
@@ -561,7 +590,7 @@ function sbConnect() {
   const again = () => setTimeout(go, Math.min(60000, 3000 * ++tries));
   go();
 }
-function followed(user) { popup({ title: "NEW SIGNAL", w: 460, x: 1200, y: 40, ms: 7000, html: [line("h3", "New follower"), line("div", `${user} tuned in. Thank you!`, "big")] }); }
+function followed(user) { jobs.push(() => popup({ title: "NEW SIGNAL", w: 460, x: 1200, y: 40, ms: 7000, html: [line("h3", "New follower"), line("div", `${user} tuned in. Thank you!`, "big")] })); pump(); }
 if (SB.on && !PREVIEW && !DEMO) sbConnect();
 
 /* ---------- start ---------- */
@@ -575,16 +604,25 @@ if (!chan || PREVIEW || DEMO) { addLine("", "Demo mode: fake chat below", null, 
 /* ---------- demo: fake chat and a button for every effect ---------- */
 function demo() {
   const people = ["moonbeam_mo", "TapeHead88", "vhs_val", "cosmic_carl", "GlitterGhoul", "radarlove", "orbit_olive"];
-  const say = ["the space taxi!! 🚕", "this tape is so cozy", "what are you drawing?", "!ufo", "love the colors", "1", "!tape 80s", "omg the computer", "hi from Ohio", "!rocket", "lurking with tea"];
+  // plain chatter only: in the demo nothing changes the tape, the game, the music or an effect unless you press a button
+  const say = ["the space taxi!! 🚕", "this tape is so cozy", "what are you drawing?", "love the colors", "omg the computer", "hi from Ohio", "lurking with tea", "that ad is wild"];
   const fake = (user, text, extra = {}) => onIrc({ cmd: "PRIVMSG", prefix: user, text, tags: { "display-name": user, color: pick(["#ff8fa3", "#ffd27a", "#9fe7ff", "#b8ff9f", "#e0b3ff"]), ...extra } });
-  setInterval(() => fake(pick(people), pick(say)), 3500);
+  setInterval(() => fake(pick(people), pick(say)), SP.demoChatSeconds * 1000);
   const panel = $("demoPanel"); if (!panel) return; panel.hidden = false;
+  // browsers only play sound after a click, so the demo waits for one, then puts the lofi station on
+  const music = radios.find(r => r.name === (C.demoRadio || "Lofi")) || radios.find(r => r.type !== "off");
+  const note = el("div", "soundnote", "🔈 Click anywhere for sound (the demo plays the " + (music ? music.name : "radio") + " station)");
+  panel.appendChild(note);
+  const firstClick = () => { removeEventListener("pointerdown", firstClick, true); if (music && soundMode === "radio" && (!nowRadio || nowRadio.type === "off")) tuneRadio(music); note.textContent = "🔊 Sound on: " + (music ? music.name : "radio") + ". Try !radio off, !sound tv or the Sound buttons below."; };
+  addEventListener("pointerdown", firstClick, true);
   const wrow = el("div", "walls"); wrow.appendChild(el("b", "", "Wall: "));
   Object.entries(WALLS).forEach(([k, w]) => { const b = el("button", "", w.name); b.title = w.credit; b.onclick = () => { setWall(k); wrow.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }; if (k === (stage.dataset.wall || "pasteup")) b.classList.add("on"); wrow.appendChild(b); });
   panel.appendChild(wrow);
   panel.appendChild(el("h4", "", "Try a redeem or alert"));
   const btns = {
     "Sticky note": () => FX.sticky(pick(people), "draw a ghost in a rocket"), "Transmission": () => FX.transmission(pick(people), "greetings from the moon base, keep drawing"),
+    "Sound: TV": () => setSound("tv"), "Sound: radio": () => { if (!nowRadio || nowRadio.type === "off") nowRadio = radios.find(r => r.type !== "off"); setSound("radio"); },
+    "Radio off": () => tuneRadio(radios.find(r => r.type === "off")),
     "Change channel": () => FX.channel(pick(people), "50s"), "Rewind": () => FX.rewind(), "Launch rocket": () => FX.rocket(pick(people), ""), "UFO": () => FX.ufo(pick(people)),
     "Static": () => FX.static(pick(people)), "Join the crew": () => FX.crew(pick(people)), "Hydrate": () => FX.hydrate(pick(people)), "Do it lady": () => FX.doitlady(pick(people)),
     "Funny old ad": () => FX.printad(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
