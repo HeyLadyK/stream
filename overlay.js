@@ -250,6 +250,7 @@ function showOn(now) {   // put a show on the screen, at the right second
 }
 async function tuneTV(st, how = "surf") {
   if (!st) return; nowSt = st;
+  if (!DEMO && !PREVIEW) store("hlk-tv-station", st.id);   // Starting Soon opens on the same station
   scr.classList.add("surf"); osdMode.textContent = "CH ▲";
   await wait(900);
   const now = playable(st); showOn(now); stationCard(st, now.ep);

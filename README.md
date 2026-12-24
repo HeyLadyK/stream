@@ -24,27 +24,29 @@ For game streams there's a second layout at https://heyladyk.github.io/stream/?g
 In the gaming scene the TV pictures keep playing with no sound, and the radio stays off, so your game's own sound comes through. You and your mods can still type !tv or !radio. The TV or Radio reward answers in chat that it works on the drawing stream. The monitor's own longplays are off, since your game fills the screen. Doodle requests are still taken and wait in line for the next drawing stream. Everything else works the same. The frame's spot can be moved with `gameFrame` in `config.js` (x, y and scale; the screen numbers above move with it).
 
 ## 2c. Starting Soon, Be Right Back and the end credits
-Three more screens, one OBS scene each, in the style of an early-morning Lady K TV. Each is a **Browser** source, 1920 × 1080, with **Control audio via OBS** ticked (Lofi Girl plays on all three). Ticking **Shutdown source when not visible** is fine.
+Three more screens, one OBS scene each, in the style of an early-morning Lady K TV. Each is a **Browser** source, 1920 × 1080, with **Control audio via OBS** ticked. Ticking **Shutdown source when not visible** is fine. Each has a gaming version: the same address with `?game=1` on the end.
 
-| Screen | OBS address | Demo with made-up names |
+| Screen | Drawing stream | Gaming stream |
 |---|---|---|
-| Starting Soon | https://heyladyk.github.io/stream/starting.html | starting.html#demo |
-| Be Right Back | https://heyladyk.github.io/stream/brb.html | brb.html#demo |
-| End credits | https://heyladyk.github.io/stream/credits.html | credits.html#demo |
+| Starting Soon | https://heyladyk.github.io/stream/starting.html | starting.html?game=1 |
+| Be Right Back | https://heyladyk.github.io/stream/brb.html | brb.html?game=1 |
+| End credits | https://heyladyk.github.io/stream/credits.html | credits.html?game=1 |
 
-- **Starting Soon:** a sign-on card with a countdown (5 minutes; `?minutes=10` on the end of the address for 10), your art, this morning's listings and the newest chat lines. The listings show your lineup, the doodles waiting in line and what runs all morning. They scroll slowly only when they don't fit.
-- **Be Right Back:** a Please Stand By test card. Every 40 seconds it cuts through static to an old print ad or a piece of your art for 14 seconds, then back. Chat lines show under it.
+Add `#demo` to the end of any of them to see it with made-up names.
+
+- **Starting Soon:** your words (in `config.js`: `startingTitle` and `startingText`), your TV with its sound on, your art and the newest chat lines. The TV plays the station the overlay's TV was last on, on the same clock, so switching to the overlay lands on the same show. No countdown.
+- **Be Right Back:** a Please Stand By card with lofi, then old TV commercials back to back with their sound (the lofi stops), the card flashing up between them and a piece of your art every fourth break. 1950s and 60s ads are shuffled with 1990s ones; `commercials90s: false` in `config.js` takes the 1990s ones out if one draws a claim. A commercial that won't load is skipped. If none load, the card and lofi stay on.
 - **End credits:** roll slowly over your art, then stop on the thank-you card (your shop and the next show) for 40 seconds and roll again with the latest names. Sections with nothing in them are left out, so a quiet stream still looks finished.
+- **Gaming versions:** type `!playing Okami` once and the game's name shows on all three (Starting Soon's words, "Back to Okami in a moment", and the top of the credits). The name clears by itself when a new stream starts. Without it they still read well. Doodle lines say requests wait for the next drawing stream, and the credits skip the doodles and music unless there were some.
 
 **Change things from chat while live (you and your mods):**
-- `!countdown 10` restarts the countdown at 10 minutes.
-- `!lineup Warm-up sketch | Doodle requests | 7:30 A haunted diner` sets this morning's programs (a time at the start is shown as the time). `!lineup` alone clears it.
+- `!playing Okami` sets the game's name on the gaming screens. `!playing` alone clears it. (This is different from `!game`, which changes the longplay on the monitor.)
 - `!brb 5` shows "back in 5:00" on the BRB card. `!brb` alone takes it off.
 - `!nextshow Saturday, 7 AM` puts a date on the credits' last line. `!nextshow` alone goes back to "some early morning soon"; `!nextshow off` hides it.
 - `!credits hide name` takes a name out of tonight's credits (`!credits show name` puts it back). `!credits new` starts a fresh tally.
 
 **Where the credits come from.** The overlay and all three screens note what happens while OBS is streaming, in storage that all of OBS's browser sources share, so it keeps counting whichever scene is on air and survives switching scenes. Each event is counted once. A fresh tally starts when you start streaming after more than 30 minutes off air, so an OBS restart mid-stream keeps the night.
-- From chat alone: top chatters, new and returning subs, gifted subs, raids, bits, and every doodle you mark done with `!done`.
+- From chat alone: top chatters, new and returning subs, gifted subs, raids, bits, the game you set with `!playing`, and every doodle you mark done with `!done`.
 - Needs Streamer.bot running: new followers, and the fart count and other channel-point rewards (unless the reward asks viewers to type something).
 - Left out: your own account and common bots (Nightbot, StreamElements, Streamlabs, Moobot, Fossabot and others). Add names to `hideNames` in `config.js` for good.
 

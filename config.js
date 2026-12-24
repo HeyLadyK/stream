@@ -307,17 +307,73 @@ window.HLK = {
   artMinutes: 5,
 
   // ---------- THE THREE SCREENS: starting.html, brb.html and credits.html (one OBS scene each) ----------
-  // You and your mods can change these from chat while live: !countdown 10 · !lineup Warm-up sketch | Doodle requests | 7:30 A haunted diner
+  // You and your mods can change these from chat while live: !playing Okami (the game's name, on the gaming screens)
   // · !brb 5 · !nextshow Saturday, 7 AM (!nextshow off hides that line) · !credits hide name · !credits new (a fresh tally)
   screens: {
-    countdownMinutes: 5,       // Starting Soon counts down this long (or put ?minutes=10 on the end of its OBS address)
-    lineup: [],                // this morning's programs when nobody has typed !lineup, e.g. ["Warm-up sketch", "7:30 A haunted diner"]
-    scrollSpeed: 22,           // the listings scroll this many pixels a second, only when they don't fit
-    brbCutSeconds: 40,         // Please Stand By cuts to an old ad or a piece of your art this often...
-    brbShowSeconds: 14,        // ...for this long
+    // Starting Soon's words. A blank line in startingText starts a new paragraph.
+    startingTitle: "Lady K is streaming soon",
+    startingText: "She's a self-taught artist inspired by neotrad tattoo, lowbrow and rubber hose cartoons.\n\nHer mic is usually off, because she streams in the morning while her family is asleep. Hang out, watch some TV and say hello in chat!",
+    startingGameLine: "This morning she's playing {game}.",   // the gaming version (?game=1), once you've typed !playing and the game's name
+    startingStation: "",       // the TV station Starting Soon plays; blank = the one the overlay's TV was last on (never Dial-Up Dreams)
     artSeconds: 20,            // your art changes this often on Starting Soon (12 seconds on the credits)
     chatSeconds: 40,           // a chat line stays on Starting Soon and BRB this long
-    radio: "lofigirl"          // the Lofi Girl station the three screens play ("off" for none)
+    radio: "lofigirl",         // the Lofi Girl station BRB and the credits play ("off" for none). It stops while commercials play.
+    brbCardSeconds: 15,        // Be Right Back shows the Please Stand By card with lofi this long, then the commercials start
+    brbFlashSeconds: 3,        // the card flashes up this long between commercials
+    brbArtEvery: 4,            // every 4th break in the commercials is a piece of your art instead...
+    brbArtSeconds: 8,          // ...shown this long, with no sound
+    // Be Right Back's commercials: { src, title, year, lufs, secs }. lufs is each one's measured loudness, so all play at the even level.
+    // 30 from the 1950s and 60s (their archive.org pages carry a public-domain mark, set by the uploaders) and 16 from the 1990s
+    // (still under copyright, so more likely to draw a claim). No tobacco, alcohol, phone numbers or demeaning ads. All play from the Archive.
+    commercials90s: true,        // false takes the 1990s ones out
+    commercials: [
+    { src: "https://archive.org/download/Dove_Soap/Dove_Commercial_512kb.mp4", title: "Dove soap", year: 1957, lufs: -14.4, secs: 49 },
+    { src: "https://archive.org/download/RemingtonRand2/RemingtonShaver21Feb1954_512kb.mp4", title: "Remington shaver", year: 1954, lufs: -13.3, secs: 125 },
+    { src: "https://archive.org/download/1958TelevisionCommercialForkodakHomeMovieCamera/Kodak4June1958_512kb.mp4", title: "Kodak movie camera", year: 1958, lufs: -13.5, secs: 64 },
+    { src: "https://archive.org/download/Video-Ranger_ring/Video-Ranger_ring_512kb.mp4", title: "Video Ranger ring", year: 1950, lufs: -16.3, secs: 83 },
+    { src: "https://archive.org/download/1960CommercialForHartzMountainCatYummies/HartzMountain1960.mp4", title: "Hartz Mountain Cat Yummies", year: 1960, lufs: -14.7, secs: 75 },
+    { src: "https://archive.org/download/1959ClassicTelevisionCommercialForbrownieStarflashCamera/Kodak1959_512kb.mp4", title: "Kodak Brownie Starflash", year: 1959, lufs: -11.0, secs: 72 },
+    { src: "https://archive.org/download/1968-sugardale-hot-dog-wieners/1968%20Sugardale%20Hot%20Dog%20Wieners.ia.mp4", title: "Sugardale hot dogs", year: 1968, lufs: -28.0, secs: 30 },
+    { src: "https://archive.org/download/Remington1955/RemingtonRandOctober2nd1955_512kb.mp4", title: "Remington shaver", year: 1955, lufs: -16.5, secs: 109 },
+    { src: "https://archive.org/download/Mokuba_Is_Cuddly_and_Loves_Classic_TV/Coca-Cola_3_512kb.mp4", title: "Coca-Cola", year: 1953, lufs: -13.4, secs: 103 },
+    { src: "https://archive.org/download/1965ClassicCommercialForcueToothpaste/Cue_Toothpaste_512kb.mp4", title: "Cue toothpaste", year: 1965, lufs: -12.5, secs: 66 },
+    { src: "https://archive.org/download/marinelandcarnival1965/marinelandcarnival1965.mp4", title: "Marineland Carnival", year: 1965, lufs: -22.4, secs: 61 },
+    { src: "https://archive.org/download/Coke_Commercial/Coke_Commercial_512kb.mp4", title: "Coca-Cola", year: 1954, lufs: -13.9, secs: 57 },
+    { src: "https://archive.org/download/Classic1965CommercialForArridDeodorant/Arrid_deodorant_512kb.mp4", title: "Arrid deodorant", year: 1965, lufs: -10.5, secs: 64 },
+    { src: "https://archive.org/download/MicrinMouthw_2/MicrinMouthw_2_512kb.mp4", title: "Micrin mouthwash", year: 1960, lufs: -23.9, secs: 61 },
+    { src: "https://archive.org/download/FolgersCoffe/FolgersCoffe_512kb.mp4", title: "Folgers coffee", year: 1960, lufs: -20.2, secs: 60 },
+    { src: "https://archive.org/download/October5-1952-Shampoo/FinesseOctober5-1952_512kb.mp4", title: "Finesse shampoo", year: 1952, lufs: -12.6, secs: 96 },
+    { src: "https://archive.org/download/Beech-NutBab/Beech-NutBab_512kb.mp4", title: "Beech-Nut baby food", year: 1960, lufs: -22.0, secs: 60 },
+    { src: "https://archive.org/download/1958ClassicKodakMovieCameraCommercialno2Of3/Kodak2_512kb.mp4", title: "Kodak movie gift kit", year: 1958, lufs: -13.7, secs: 81 },
+    { src: "https://archive.org/download/Better_Than_The_Betty_Hutton_Show/Sugar_Smacks_Cereal_512kb.mp4", title: "Kellogg's Sugar Smacks", year: 1954, lufs: -15.7, secs: 138 },
+    { src: "https://archive.org/download/Zarbon_Eats_Little_Children/Coca-Cola_5_512kb.mp4", title: "Coca-Cola", year: 1955, lufs: -13.7, secs: 110 },
+    { src: "https://archive.org/download/Mary_Hartline_doll/Mary_Hartline_Doll_512kb.mp4", title: "Mary Hartline doll", year: 1954, lufs: -16.5, secs: 91 },
+    { src: "https://archive.org/download/1958_Chicken_Butt/Pudding_512kb.mp4", title: "Jell-O pudding", year: 1958, lufs: -13.1, secs: 64 },
+    { src: "https://archive.org/download/GE_Dish_Washer/GE_Dish-Washer_512kb.mp4", title: "GE dishwasher", year: 1952, lufs: -18.0, secs: 74 },
+    { src: "https://archive.org/download/Roast_Lamb_with_Gravy/Coca-Cola_4_512kb.mp4", title: "Coca-Cola", year: 1954, lufs: -15.3, secs: 78 },
+    { src: "https://archive.org/download/Blue_Cheer/Cheer_512kb.mp4", title: "Blue Cheer", year: 1955, lufs: -12.6, secs: 64 },
+    { src: "https://archive.org/download/I_Hate_MyNetworkTV/Lilt.mp4", title: "Lilt home permanent", year: 1955, lufs: -12.0, secs: 65 },
+    { src: "https://archive.org/download/Cheerios1960/Cheerios1960_512kb.mp4", title: "Cheerios and V-8", year: 1960, lufs: -17.6, secs: 61 },
+    { src: "https://archive.org/download/Wonderfu1960/Wonderfu1960_512kb.mp4", title: "Ford", year: 1960, lufs: -16.6, secs: 182 },
+    { src: "https://archive.org/download/UNIVAC-AD-2/UNIVAC2_512kb.mp4", title: "UNIVAC computer", year: 1956, lufs: -18.8, secs: 28 },
+    { src: "https://archive.org/download/videoplayback_20231223_1559/videoplayback.mp4", title: "Kool-Aid", year: "1950s", lufs: -6.2, secs: 59 },
+    { src: "https://archive.org/download/1992-almond-m-ms-commercial/1992%20Almond%20M%26M%27s%20Commercial.mp4", title: "Almond M&M's", year: 1992, lufs: -12.6, secs: 15, nineties: true },
+    { src: "https://archive.org/download/1992-ertl-bumble-ball-commercial/1992%20Ertl%20Bumble%20Ball%20Commercial.mp4", title: "Ertl Bumble Ball", year: 1992, lufs: -12.4, secs: 30, nineties: true },
+    { src: "https://archive.org/download/CLE-014_387553-388453/387553_Energizer-Bunny-Evades-King-Kong-Commercial-CBS-WJW8_1993-12-22.ia.mp4", title: "Energizer Bunny", year: 1993, lufs: -26.6, secs: 30, nineties: true },
+    { src: "https://archive.org/download/CLE-014_406942-407920/406942_Duplo-Building-Blocks-Commercial-CBS-WJW-8_1993-12-22.ia.mp4", title: "Duplo blocks", year: 1993, lufs: -26.9, secs: 33, nineties: true },
+    { src: "https://archive.org/download/1990-sears-bob-villa-craftsman-quality-sale-tv-commercial/1990%20Sears%20_Bob%20Villa%20-%20Craftsman%20Quality%20Sale_%20TV%20Commercial.mp4", title: "Sears Craftsman", year: 1990, lufs: -13.9, secs: 30, nineties: true },
+    { src: "https://archive.org/download/MNN-001_157936-158854/157936_Old-Navy-Tie-Dye-Commercial-KMSP-UPN-9_1999-05-23.ia.mp4", title: "Old Navy tie-dye", year: 1999, lufs: -28.8, secs: 31, nineties: true },
+    { src: "https://archive.org/download/MNN-001_364734-365634/364734_Garden-Claw-Commercial-KMWB-WB-23_1999-05-24.ia.mp4", title: "Garden Claw", year: 1999, lufs: -28.9, secs: 30, nineties: true },
+    { src: "https://archive.org/download/1997-at-t-pocket-net-service-commercial/1997%20AT%26T%20PocketNet%20Service%20Commercial.ia.mp4", title: "AT&T PocketNet", year: 1997, lufs: -33.3, secs: 62, nineties: true },
+    { src: "https://archive.org/download/1998-blockbuster-dancing-vhs-tapes-commercial/1998%20Blockbuster%20-%20Dancing%20VHS%20Tapes%20Commercial.ia.mp4", title: "Blockbuster video", year: 1998, lufs: -33.3, secs: 30, nineties: true },
+    { src: "https://archive.org/download/1998-snapple-you-win-nothing-commercial/1998%20Snapple%20-%20You%20Win%20Nothing%20Commercial.ia.mp4", title: "Snapple", year: 1998, lufs: -32.3, secs: 30, nineties: true },
+    { src: "https://archive.org/download/ibm_20210529/IBM.mp4", title: "IBM PS/2 computer", year: 1990, lufs: -12.0, secs: 30, nineties: true },
+    { src: "https://archive.org/download/1997-circuit-city-presidents-day-sale-commercial/1997%20Circuit%20City%20Presidents_%20Day%20Sale%20Commercial.mp4", title: "Circuit City", year: 1997, lufs: -34.1, secs: 26, nineties: true },
+    { src: "https://archive.org/download/1996-fruitopia-strawberry-passion-awareness-flavor-commercial/1996%20Fruitopia%20Strawberry%20Passion%20Awareness%20Flavor%20Commercial.mp4", title: "Fruitopia", year: 1996, lufs: -12.8, secs: 30, nineties: true },
+    { src: "https://archive.org/download/CLE-B05_208952-209853/208952_Bissell-Power-Steamer-Commercial-HGTV_1998-10-06.ia.mp4", title: "Bissell Power Steamer", year: 1998, lufs: -28.7, secs: 30, nineties: true },
+    { src: "https://archive.org/download/1991-crystal-light-pink-grapefruit-cool-your-thirst-tv-commercial/1991%20Crystal%20Light%20Pink%20Grapefruit%20_Cool%20your%20thirst_%20TV%20Commercial.mp4", title: "Crystal Light", year: 1991, lufs: -12.5, secs: 31, nineties: true },
+    { src: "https://archive.org/download/1997-colgate-mount-rushmore-commercial/1997%20Colgate%20Mount%20Rushmore%20Commercial.mp4", title: "Colgate", year: 1997, lufs: -33.3, secs: 15, nineties: true }
+    ]
   },
   credits: {
     shop: "heyladyk-shop.fourthwall.com",

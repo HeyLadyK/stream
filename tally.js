@@ -15,7 +15,7 @@
     .concat((CR.hideNames || []).map(s => String(s).toLowerCase()), chan ? [chan] : []));
 
   const blank = () => ({ v: 1, start: Date.now(), last: Date.now(), live: 0, seen: [], chat: {}, names: {}, follows: [], subs: [],
-    gifts: {}, raids: [], bits: {}, doodles: [], fx: {}, recent: [], games: [], hidden: [] });
+    gifts: {}, raids: [], bits: {}, doodles: [], fx: {}, recent: [], games: [], played: [], hidden: [] });
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const night = () => { const n = read(KEY); return n && n.v === 1 ? n : null; };
   const settings = () => read(SKEY) || {};
@@ -30,7 +30,10 @@
   addEventListener("obsStreamingStopped", () => { streaming = false; });
   function started() {   // a new stream, unless OBS was only off air for a few minutes (a crash or restart)
     if (DEMO) return; const n = night();
-    if (!n || Date.now() - Math.max(n.live || 0, n.last || 0) > SAME) write(Object.assign(blank(), { live: Date.now() }));
+    if (!n || Date.now() - Math.max(n.live || 0, n.last || 0) > SAME) fresh();
+  }
+  function fresh() {   // a new stream: a blank tally, and last stream's game cleared
+    write(Object.assign(blank(), { live: Date.now() })); setSettings(s => { delete s.playing; });
   }
   function write(n) { try { localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) {} }
   // change the tally: a fresh read each time, so pages don't undo each other; an id already seen is skipped
@@ -65,19 +68,23 @@
       const [sub, ...rest] = arg.split(/\s+/); const who = low(rest.join(" ")); const s = (sub || "").toLowerCase();
       if ((s === "hide" || s === "remove") && who) { const n = night() || blank(); if (!n.hidden.includes(who)) n.hidden.push(who); write(n); }
       else if ((s === "show" || s === "unhide") && who) { const n = night(); if (n) { n.hidden = n.hidden.filter(h => h !== who); write(n); } }
-      else if (s === "new" || s === "reset") write(Object.assign(blank(), { live: Date.now() }));
+      else if (s === "new" || s === "reset") fresh();
       return true;
     }
-    if (c === "countdown") { const min = parseFloat(arg); if (min >= 0) setSettings(s => { s.countdownEnd = Date.now() + min * 60000; }); return true; }
+    // !playing Okami: the game's name on the gaming screens (and in the credits). !playing alone clears it.
+    if (c === "playing") { const name = arg.replace(/\s+/g, " ").slice(0, 60); setSettings(s => { s.playing = name ? { name, at: Date.now() } : null; });
+      if (name) change(n => { n.played = n.played || []; if (!n.played.some(g => g.toLowerCase() === name.toLowerCase())) n.played.push(name); }); return true; }
     if (c === "brb") { const min = parseFloat(arg); setSettings(s => { s.brbEnd = min > 0 ? Date.now() + min * 60000 : 0; }); return true; }
-    if (c === "lineup") { setSettings(s => { s.lineup = arg ? arg.split("|").map(x => x.trim()).filter(Boolean).slice(0, 12) : []; }); return true; }
     if (c === "nextshow") { setSettings(s => { s.nextShow = arg.slice(0, 120); }); return true; }
     return false;
   }
 
+  // the game being played (gone after 12 hours, so an old game never shows on another day)
+  function playing() { const p = settings().playing; return p && p.name && Date.now() - (p.at || 0) < 12 * 3600000 ? p.name : ""; }
+
   /* what the pages call */
   const T = window.HLKT = {
-    night, settings, setSettings, low, isBot, DEMO,
+    night, settings, setSettings, low, isBot, DEMO, playing,
     // a parsed Twitch chat line (from the overlay's chat, or this page's own)
     irc(msg) {
       const t = msg.tags || {}, user = t["display-name"] || (msg.prefix || "").split("!")[0], l = low(t.login || user), badges = t.badges || "";
