@@ -684,22 +684,38 @@ const FX = {
     fig.style.cssText += `;left:${P.x + P.w / 2 - 260 + rand(120)}px;top:${120 + rand(80)}px;transform:rotate(${rand(9) - 4}deg)`;
     popups.appendChild(fig); setTimeout(() => close(fig), hold("read")); busy(hold("read") + INOUT);
   },
-  printad(user) { const a = pick(C.printAds || []); if (!a) return; showPage(a.file, `${a.title}${a.year ? ", " + a.year : ""} · asked for by ${user}`, "read"); },
-  async page(user, text, list) {
-    const pool = (C.pages || []).filter(p => !list || p.kind === list); const pg = pick(pool); if (!pg) return;
-    if (PREVIEW) { const s = (window.HLK_STILLS || {})[pg.kind]; if (s) showPage(s, `${pg.from} · for ${user}`, "read"); return; }
-    let url = pg.file, n = 0;
-    if (pg.range) n = pg.range[0] + rand(pg.range[1] - pg.range[0] + 1);
-    if (pg.fromEnd) { try { const m = await meta(pg.id); const count = +(m.metadata && m.metadata.imagecount) || 0; if (!count) return; n = count - pg.fromEnd[1] + rand(pg.fromEnd[1] - pg.fromEnd[0] + 1); } catch (e) { return; } }
-    if (!url && pg.id) url = `https://archive.org/download/${encodeURIComponent(pg.id)}/page/n${n}_w900.jpg`;
-    showPage(url, `${pg.from} · for ${user}`, "read", pg.crop);
+  printad(user) { const a = pick(C.printAds || []); if (!a) return; return showPage(a.file, `${a.title}${a.year ? ", " + a.year : ""} · asked for by ${user}`, "read", null, "ad"); },
+  async page(user, text, list) {   // a page kept on this site (config.js pages); its sound plays once the picture has loaded
+    const pool = []; (C.pages || []).filter(p => !list || p.kind === list).forEach(p => (p.files || (p.file ? [p.file] : [])).forEach(f => pool.push([f, p])));
+    if (!pool.length) return;
+    if (PREVIEW) { const s = (window.HLK_STILLS || {})[pool[0][1].kind]; if (s) showPage(s, `${pool[0][1].from} · for ${user}`, "read"); return; }
+    for (let tries = 0; tries < 4 && pool.length; tries++) {
+      const [f, pg] = pool.splice(rand(pool.length), 1)[0];
+      if (await showPage(f, `${pg.from} · for ${user}`, "read", pg.crop, list === "recipe" ? "recipe" : "page")) return;
+    }
   },
-  commercial(user) {
-    const a = pick((C.ads || []).filter(ok)); if (!a) return;
-    const v = el("video"); v.muted = true; v.autoplay = true; v.playsInline = true;
+  commercial(user) {   // an old TV ad with its own sound; the TV or radio pauses and goes quiet, then comes back
+    const S = C.screens || {};
+    const list = (S.commercials && S.commercials.length ? S.commercials.filter(a => S.commercials90s !== false || !a.nineties) : (C.ads || []).filter(ok));
+    const a = pick(list); if (!a) return;
     if (PREVIEW) { addLine("", "(commercial plays here in OBS)", null, null, true); return; }
-    v.src = a.src; const n = el("div"); n.append(v, line("div", `${a.title}, ${a.year}`));
-    const p = popup({ title: "COMMERCIAL BREAK", w: 600, y: 140, node: n, ms: 0 }); v.onended = () => close(p); v.onerror = () => close(p); setTimeout(() => close(p), 70000);
+    hush(true);   // the radio, the TV and alert sounds fade out; alerts wait until the ad is over
+    const wasTV = !tape.paused, wasRadio = radioAudio.src && !radioAudio.paused;
+    setTimeout(() => { if (!over) { if (wasTV) tape.pause(); if (wasRadio) radioAudio.pause(); } }, 600);
+    let p = null, over = false;
+    const done = () => { if (over) return; over = true; clearTimeout(cap); if (p) close(p);
+      if (wasTV) tape.play().catch(() => {}); if (wasRadio) radioAudio.play().catch(() => {}); hush(false); };
+    const cap = setTimeout(done, ((a.secs || 60) + 15) * 1000);   // never longer than the ad, whatever happens
+    const v = el("video"); v.playsInline = true; v.preload = "auto";
+    // levelled like everything else (about -14.5 LUFS); in the gaming layout the game's sound can't be paused, so the ad plays under it
+    v.volume = clamp01(plainGain(a.lufs) * VOL.tv * (GAME ? (C.commercialSoundInGame ?? 0.5) : 1));
+    v.src = a.src; v.onended = done; v.onerror = done;
+    setTimeout(() => {
+      if (over) return;
+      const n = el("div"); n.append(v, line("div", `${a.title}, ${a.year} · for ${user}`));
+      p = popup({ title: "COMMERCIAL BREAK", w: 640, x: P.x + P.w / 2 - 320, y: P.y + 50, node: n, ms: 0 });
+      v.play().catch(() => { v.muted = true; v.play().catch(done); });
+    }, 650);
   },
   meltdown() {
     document.querySelectorAll("#collage .cut").forEach(c => { c.classList.remove("wobble"); void c.offsetWidth; c.classList.add("wobble"); });
@@ -747,16 +763,24 @@ const FX = {
 // alerts and redeems wait their turn: each one starts after the one before has finished, plus a short gap
 // each one's sound starts with its picture (config.js alertSounds); the fart, memes, commercials and Do It, Lady! bring their own
 const SFX = { transmission: "transmission", channel: "channel", rocket: "rocket", static: "static", hydrate: "hydrate",
-  printad: "ad", page: a => a[2] === "recipe" ? "recipe" : "page", classified: "classified", horoscope: "horoscope", meltdown: "reactor", raid: "raid", sub: "sub", bits: "bits", doodle: "sticky" };
+  classified: "classified", horoscope: "horoscope", meltdown: "reactor", raid: "raid", sub: "sub", bits: "bits", doodle: "sticky" };
 ["transmission", "channel", "rocket", "ufo", "static", "hydrate", "doitlady", "meme", "printad", "page", "classified", "horoscope", "commercial",
  "meltdown", "raid", "sub", "fart", "bits", "doodle"].forEach(k => { const f = FX[k]; if (f) FX[k] = (...a) => { jobs.push(() => { const sk = typeof SFX[k] === "function" ? SFX[k](a) : SFX[k]; if (sk) sfx(sk); return f(...a); }); pump(); }; });
-function showPage(url, caption, ms, crop) {
-  if (!url) return; const fig = el("figure", "adcard pop"); fig.style.margin = 0;
-  const img = el("img"); img.src = asset(url); img.alt = caption; img.onerror = () => fig.remove();
-  fig.append(img, el("figcaption", "", caption));
-  fig.style.left = P.x + P.w / 2 - 280 + rand(80) + "px"; fig.style.top = 60 + rand(40) + "px"; fig.style.transform = `rotate(${rand(7) - 3}deg)`;
-  if (inJob || openJobs) fig.dataset.q = 1;
-  popups.appendChild(fig); setTimeout(() => close(fig), hold(ms)); busy(hold(ms) + INOUT);
+function showPage(url, caption, ms, crop, sound) {   // shows the page once its picture has loaded; false if it didn't
+  if (!url) return Promise.resolve(false);
+  return new Promise(res => {
+    const img = el("img"); img.alt = caption; let fin = false;
+    const fail = () => { if (fin) return; fin = true; res(false); };
+    const t = setTimeout(fail, 8000);
+    img.onerror = () => { clearTimeout(t); fail(); };
+    img.onload = () => { clearTimeout(t); if (fin) return; fin = true;
+      const fig = el("figure", "adcard pop"); fig.style.margin = 0; fig.append(img, el("figcaption", "", caption));
+      fig.style.left = P.x + P.w / 2 - 280 + rand(80) + "px"; fig.style.top = 60 + rand(40) + "px"; fig.style.transform = `rotate(${rand(7) - 3}deg)`;
+      if (inJob || openJobs) fig.dataset.q = 1;
+      if (sound) sfx(sound);
+      popups.appendChild(fig); setTimeout(() => close(fig), hold(ms)); busy(hold(ms) + INOUT); res(true); };
+    img.src = asset(url);
+  });
 }
 // the redeems a reward can be bound to, and what each one is called in chat
 const REDEEMS = {

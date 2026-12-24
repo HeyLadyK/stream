@@ -171,15 +171,16 @@ window.HLK = {
     { file: "art/ads/EdisonMazdaLamps1920sA.jpg", title: "Edison Mazda lamps", year: 1920 }
   ],
 
-  // Page redeems: a random real page from a scanned magazine or booklet on archive.org.
-  // range = page numbers to pick from; fromEnd = pages counted back from the last one.
+  // Page redeems (Random Magazine Page, Vintage Recipe): real pages kept on this site in art/pages, picked at random,
+  // checked by hand (adverts, pictures and recipes). Add a page by saving a copy there and adding it to "files".
   pages: [
-    { kind: "recipe", id: "jello-1924-year", range: [2, 17], from: "A Jell-O Year, 1924", rights: "pd" },
-    { kind: "recipe", id: "familyfarefoodma00unit", range: [20, 95], from: "Family Fare, US Dept. of Agriculture, 1950", rights: "pd" },
-    { kind: "magazine", id: "sim_popular-mechanics_1928-12_50_6", range: [12, 240], from: "Popular Mechanics, December 1928", rights: "pd" },
-    { kind: "magazine", id: "galaxymagazine-1952-10", fromEnd: [2, 8], from: "Galaxy Science Fiction, October 1952", rights: "pd" },
-    { kind: "magazine", id: "galaxymagazine-1951-07", fromEnd: [2, 8], from: "Galaxy Science Fiction, July 1951", rights: "pd" },
+    { kind: "recipe", files: ["art/pages/jello1924-002.jpg", "art/pages/jello1924-003.jpg", "art/pages/jello1924-004.jpg", "art/pages/jello1924-005.jpg", "art/pages/jello1924-006.jpg", "art/pages/jello1924-007.jpg", "art/pages/jello1924-008.jpg", "art/pages/jello1924-009.jpg", "art/pages/jello1924-010.jpg", "art/pages/jello1924-011.jpg", "art/pages/jello1924-012.jpg", "art/pages/jello1924-013.jpg", "art/pages/jello1924-014.jpg", "art/pages/jello1924-015.jpg", "art/pages/jello1924-017.jpg"], from: "A Jell-O Year, 1924", rights: "pd" },
+    { kind: "recipe", files: ["art/pages/familyfare1950-028.jpg", "art/pages/familyfare1950-068.jpg", "art/pages/familyfare1950-073.jpg", "art/pages/familyfare1950-077.jpg", "art/pages/familyfare1950-089.jpg", "art/pages/familyfare1950-032.jpg"], from: "Family Fare, US Dept. of Agriculture, 1950", rights: "pd" },
+    { kind: "magazine", files: ["art/pages/popmech1928-021.jpg", "art/pages/popmech1928-052.jpg", "art/pages/popmech1928-055.jpg", "art/pages/popmech1928-076.jpg", "art/pages/popmech1928-104.jpg", "art/pages/popmech1928-167.jpg", "art/pages/popmech1928-183.jpg", "art/pages/popmech1928-186.jpg", "art/pages/popmech1928-200.jpg", "art/pages/popmech1928-219.jpg", "art/pages/popmech1928-225.jpg", "art/pages/popmech1928-229.jpg", "art/pages/popmech1928-230.jpg", "art/pages/popmech1928-232.jpg"], from: "Popular Mechanics, December 1928", rights: "pd" },
+    { kind: "magazine", files: ["art/pages/galaxy1952-144.jpg", "art/pages/galaxy1952-155.jpg", "art/pages/galaxy1952-158.jpg", "art/pages/galaxy1952-162.jpg"], from: "Galaxy Science Fiction, October 1952", rights: "pd" },
+    { kind: "magazine", files: ["art/pages/galaxy1951-153.jpg", "art/pages/galaxy1951-160.jpg", "art/pages/galaxy1951-161.jpg", "art/pages/galaxy1951-162.jpg", "art/pages/galaxy1951-163.jpg"], from: "Galaxy Science Fiction, July 1951", rights: "pd" }
   ],
+
 
   // Vintage Horoscope redeem: real readings from "Heavenly Planets and the Future Revealed",
   // translated by George S. Wolf, Cleveland, 1892 (US public domain). Viewers can type their sign
@@ -282,6 +283,10 @@ window.HLK = {
   ],
   radioStart: "Lofi Girl",       // the radio is on when the overlay starts
 
+  // Commercial Break reward in the gaming layout: the game's sound comes from OBS and can't be paused, so the ad
+  // plays under it at this share of its level (0 = silent, 1 = full)
+  commercialSoundInGame: 0.5,
+
   // ---------- THE LOOK ----------
   // "afterdark" (dark wall in Mondo 2000 colors, drawn for Lady K, with Lady K's own ads) or "paper" (the old look:
   // the background below and the 1920s print ads). The Starting Soon, Be Right Back and credits screens follow it too.
@@ -333,7 +338,7 @@ window.HLK = {
     brbArtEvery: 4,            // every 4th break in the commercials is a piece of your art instead...
     brbArtSeconds: 8,          // ...shown this long, with no sound
     // Be Right Back's commercials: { src, title, year, lufs, secs }. lufs is each one's measured loudness, so all play at the even level.
-    // 30 from the 1950s and 60s (their archive.org pages carry a public-domain mark, set by the uploaders) and 16 from the 1990s
+    // 29 from the 1950s and 60s (their archive.org pages carry a public-domain mark, set by the uploaders) and 16 from the 1990s
     // (still under copyright, so more likely to draw a claim). No tobacco, alcohol, phone numbers or demeaning ads. All play from the Archive.
     commercials90s: true,        // false takes the 1990s ones out
     commercials: [
@@ -362,7 +367,6 @@ window.HLK = {
     { src: "https://archive.org/download/GE_Dish_Washer/GE_Dish-Washer_512kb.mp4", title: "GE dishwasher", year: 1952, lufs: -18.0, secs: 74 },
     { src: "https://archive.org/download/Roast_Lamb_with_Gravy/Coca-Cola_4_512kb.mp4", title: "Coca-Cola", year: 1954, lufs: -15.3, secs: 78 },
     { src: "https://archive.org/download/Blue_Cheer/Cheer_512kb.mp4", title: "Blue Cheer", year: 1955, lufs: -12.6, secs: 64 },
-    { src: "https://archive.org/download/I_Hate_MyNetworkTV/Lilt.mp4", title: "Lilt home permanent", year: 1955, lufs: -12.0, secs: 65 },
     { src: "https://archive.org/download/Cheerios1960/Cheerios1960_512kb.mp4", title: "Cheerios and V-8", year: 1960, lufs: -17.6, secs: 61 },
     { src: "https://archive.org/download/Wonderfu1960/Wonderfu1960_512kb.mp4", title: "Ford", year: 1960, lufs: -16.6, secs: 182 },
     { src: "https://archive.org/download/UNIVAC-AD-2/UNIVAC2_512kb.mp4", title: "UNIVAC computer", year: 1956, lufs: -18.8, secs: 28 },

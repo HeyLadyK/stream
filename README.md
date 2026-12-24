@@ -70,10 +70,10 @@ Channel points run the show: viewers use these rewards, and chat commands are a 
 | Do It, Lady! | everything fades out, the clip plays over the drawing (`clips/do-it-lady.mp4`, from 0:20 to the end), then everything comes back |
 | Meme Machine | plays one of your clips listed under `memes` |
 | Word From Our Sponsor | one of Lady K's own ads pops up (a 1920s print ad when `look` is `"paper"`). The old title "Funny Old Ad" still works |
-| Commercial Break | a 1950s TV commercial plays in a window (muted) |
-| Random Magazine Page | a page from Galaxy (1951 to 1952) or Popular Mechanics (1928) |
+| Commercial Break | an old TV commercial plays in a window with its sound, from the same 45 as Be Right Back. The TV or radio pauses and goes quiet, then comes back when the ad ends (also if it fails to load, and never later than the ad's length plus 15 seconds). The TV is on its schedule clock, so it picks up where its station has got to. In the gaming layout the game's sound can't be paused, so the ad plays under it at half level (`commercialSoundInGame` in `config.js`, 0 for silent) |
+| Random Magazine Page | a page from Galaxy (1951 to 1952) or Popular Mechanics (1928), kept on this site. The sound plays once the page has loaded; if one won't load, another is tried |
 | Vintage Classified | one small ad cut out of Popular Mechanics, December 1928 (nine so far) |
-| Vintage Recipe | a page from A Jell-O Year (1924) or the USDA's Family Fare (1950) |
+| Vintage Recipe | a page from A Jell-O Year (1924) or the USDA's Family Fare (1950), kept on this site, shown the same way |
 | Vintage Horoscope | a real reading from an 1892 fortune book, as a newspaper clipping. Tick "Require viewer to enter text" so they can type their sign or birth month |
 | TV or Radio | one press swaps between the TV sound and the radio; they can type tv, radio or a radio station's name (the old title "TV or Radio Sound" works too) |
 | Rewind the Tape | the TV replays the last 20 seconds |
@@ -179,8 +179,8 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
 - **TV stations:** every station's rights note is in `tv/stations.js` beside it. In short: 1950s TV whose copyrights weren't renewed, NASA and other US government films, Prelinger Archives films marked public domain, cartoons and features published before 1930 or never renewed, and Dial-Up Dreams (not public domain; see section 7).
 - **Word From Our Sponsor (After Dark look):** four ads drawn for Lady K in `art/afterdark` (prints, doodle requests, early mornings, say hi in chat). Add more to `houseAds`.
 - **Funny Old Ad (paper look):** US print ads from 1920 to 1930 (public domain in the US).
-- **Commercial Break:** 1950s and 1960s TV commercials.
+- **Commercial Break:** the Be Right Back commercials (1950s and 60s, plus 1990s unless `commercials90s` is false).
 - **Vintage Classified:** nine single ads cut from Popular Mechanics, December 1928 (US public domain).
-- **Recipe and magazine pages:** public-domain scans on archive.org: A Jell-O Year (1924), Family Fare (US Dept. of Agriculture, 1950), Popular Mechanics (December 1928), Galaxy (1951, 1952).
+- **Recipe and magazine pages:** 44 pages picked by hand and kept in `art/pages` at screen size, from public-domain scans on archive.org: A Jell-O Year (1924), Family Fare (US Dept. of Agriculture, 1950), Popular Mechanics (December 1928), Galaxy (1951, 1952).
 - **Games on the little computer:** 24 longplays by MontyMole on archive.org (C64 and NES), licensed CC BY-NC-ND, plus 15 early-2000s longplays (GameCube, Dreamcast, PS2 and Game Boy Advance) recorded by archive.org uploaders Longplays.net, RickyC, ScHlAuChi, DiggerandIndy, MadMatty, PillsOfDeath, Johtto, Tsunao and Tarosan; each game's uploader shows under the monitor. Most of the early-2000s recordings give no license, and the two that do (Animal Crossing, CC BY 4.0; Luigi's Mansion, public domain mark) carry the uploader's own label. The games themselves still belong to their publishers. The monitor is always muted, so no game music reaches the stream. Set `games: []` in `config.js` to switch it off.
 - **Do It, Lady!:** a short clip in `clips/`, not public domain. The original is Jay Renshaw's web series *Chit*, episode 11, "Do It Lady!" (June 18, 2025).
