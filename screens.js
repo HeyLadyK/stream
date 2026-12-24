@@ -157,7 +157,7 @@
       group("Top chatters", topN), rest > 0 ? el("div", "cr-small", `and ${rest} more in chat`) : null];
     if (!starring.some(Boolean)) starring.push(el("div", "cr-name", "You, for stopping by"));
     sec("STARRING", starring);
-    sec("ART DEPARTMENT", [group("Doodles drawn this morning", (n.doodles || []).filter(d => ok(d.u)).map(d => pair(`"${d.t}"`, `for ${d.u}`))),
+    sec("ART DEPARTMENT", [group("Doodles drawn this morning", (n.doodles || []).filter(d => ok(d.u)).map(d => { const g = el("div", "cr-doodle"); g.appendChild(el("div", "cr-name", `"${d.t}"`)); g.appendChild(el("div", "cr-small", `for ${d.u}`)); return g; })),
       group("Wall art and everything else", ["Lady K"])]);
     const raids = (n.raids || []).filter(r => ok(r.u)).map(r => pair(r.u, r.n ? `raided with ${r.n}` : "raided"));
     const bits = Object.entries(n.bits || {}).filter(([l]) => ok(l)).sort((a, b) => b[1] - a[1]).map(([l, c]) => pair(nm(l), `${c} bits`));
