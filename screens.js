@@ -48,7 +48,7 @@
   function chatLine(user, text) {
     const box = $("chatStrip"); if (!box || !text || text.startsWith("!")) return;
     const d = el("div", "say"); d.appendChild(el("b", "", user + ": ")); d.appendChild(document.createTextNode(text.replace(/\s+/g, " ").slice(0, 140)));
-    box.appendChild(d); const says = box.querySelectorAll(".say"); if (says.length > 3) says[0].remove();
+    box.appendChild(d); const says = box.querySelectorAll(".say"); if (says.length > 2) says[0].remove();
     setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 1600); }, (S.chatSeconds || 40) * 1000);
   }
   function onChat(m) {
