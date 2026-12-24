@@ -1,0 +1,106 @@
+/* HeyLadyK: Starting Soon, Be Right Back and the end credits. Early-morning Lady K TV. */
+:root { --red: #d8402f; --cream: #f6eedb; --ink: #211c18; --peach: #f6b48f; --mint: #9fd8c8; --phosphor: #8dffbf; --night: #120f0e; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+body { font: 26px/1.3 "Special Elite", Georgia, serif; color: var(--ink); }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; }
+.wall { position: absolute; inset: 0; background: url("art/wall/heyday-pink.jpg") 0 0 / 520px auto repeat, #f0d9cc; }
+.wall.mint { background: url("art/wall/heyday-turquoise.jpg") 0 0 / 520px auto repeat, #bfe3da; }
+.wall::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 40% 40%, transparent 45%, rgba(40,20,20,.25)); }
+
+/* torn paper and tape, like the overlay */
+.cut { position: absolute; background: #fbf7ec; padding: 9px; box-shadow: 2px 3px 0 rgba(0,0,0,.2), 6px 12px 26px rgba(0,0,0,.25);
+  clip-path: polygon(0 1%, 4% 0, 30% 1.2%, 58% 0, 96% 1%, 100% 0, 99% 30%, 100% 62%, 99% 100%, 70% 99%, 38% 100%, 3% 99%, 0 100%, 1% 64%, 0 33%); }
+.tape { position: absolute; width: 120px; height: 32px; background: rgba(240,232,190,.75); box-shadow: 0 1px 2px rgba(0,0,0,.15);
+  top: -12px; left: 50%; margin-left: -60px; transform: rotate(-4deg); z-index: 3; }
+.art { overflow: hidden; }
+.art img { position: absolute; left: 9px; top: 9px; width: calc(100% - 18px); height: calc(100% - 18px); object-fit: cover; transition: opacity 2.5s ease; }
+
+/* ---------- STARTING SOON: sign-on card and the morning listings ---------- */
+#signon { left: 90px; top: 64px; width: 780px; height: 560px; padding: 34px 44px; transform: rotate(-1.2deg); text-align: center; }
+.call { font: 66px/1 "Atomic Age", "Trebuchet MS", sans-serif; color: var(--red); letter-spacing: .04em; }
+.gm { font-size: 34px; letter-spacing: .3em; margin: 10px 0 18px; }
+.tube { margin: 0 auto; width: 560px; height: 230px; border-radius: 36px / 30px; background: radial-gradient(ellipse at 50% 45%, #1f3a30, #07110d 75%);
+  box-shadow: inset 0 0 0 10px #3a332c, inset 0 0 0 14px #9b8f7e, inset 0 0 40px rgba(0,0,0,.8), 0 6px 0 #6d6253; color: var(--phosphor);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-shadow: 0 0 14px rgba(141,255,191,.6); }
+.tube small { font: 30px/1 VT323, monospace; letter-spacing: .2em; }
+#count { font: 150px/0.9 VT323, monospace; }
+#count.soon { font-size: 64px; line-height: 1.1; padding: 0 30px; }
+.hint { margin-top: 26px; font-size: 27px; line-height: 1.35; }
+#artA { left: 120px; top: 660px; width: 300px; height: 375px; transform: rotate(-4deg); }
+#artB { left: 480px; top: 680px; width: 300px; height: 375px; transform: rotate(3deg); }
+#listings { left: 960px; top: 50px; width: 880px; height: 870px; padding: 0; transform: rotate(.6deg); background: #f8f1df; }
+#listings::before { content: ""; position: absolute; inset: 0; background: url("art/wall/newsprint.jpg") 0 0 / 700px auto; opacity: .18; pointer-events: none; }
+.mast { position: relative; background: var(--ink); color: var(--cream); padding: 16px 30px 12px; display: flex; justify-content: space-between; align-items: baseline; }
+.mast b { font: 46px/1 "Atomic Age", sans-serif; letter-spacing: .05em; color: var(--peach); font-weight: 400; }
+.mast span { font-size: 24px; letter-spacing: .12em; }
+.view { position: absolute; left: 0; right: 0; top: 78px; bottom: 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 5%, #000 92%, transparent); mask-image: linear-gradient(transparent, #000 5%, #000 92%, transparent); }
+.rows { position: absolute; left: 0; right: 0; top: 0; padding: 14px 30px 30px; }
+.row { display: grid; grid-template-columns: 170px 1fr; gap: 18px; padding: 16px 0 14px; border-bottom: 2px dotted rgba(33,28,24,.35); }
+.row .t { font: 30px/1.15 "Atomic Age", sans-serif; color: var(--red); }
+.row .t.all { font-size: 22px; line-height: 1.3; color: #6b5a4c; letter-spacing: .06em; }
+.row h4 { margin: 0 0 4px; font: 400 32px/1.15 "Atomic Age", sans-serif; letter-spacing: .02em; }
+.row p { margin: 0; font-size: 25px; line-height: 1.3; }
+
+/* chat strip (Starting Soon and BRB): the mic is off, so chat shows here */
+#chatStrip { position: absolute; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; overflow: hidden; }
+#chatStrip .say { align-self: flex-start; max-width: 100%; background: rgba(251,247,236,.94); padding: 6px 16px; border-radius: 18px 18px 18px 4px;
+  box-shadow: 2px 3px 0 rgba(0,0,0,.18); font: 26px/1.25 Tahoma, "Segoe UI", Arial, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  animation: sayIn .6s ease-out; transition: opacity 1.5s; }
+#chatStrip .say b { color: var(--red); }
+#chatStrip .tip { align-self: flex-start; background: var(--ink); color: var(--cream); padding: 6px 16px; border-radius: 6px; font: 22px/1.2 VT323, monospace; letter-spacing: .12em; }
+@keyframes sayIn { from { transform: translateY(20px); opacity: 0; } }
+.starting #chatStrip { left: 966px; top: 936px; width: 870px; height: 130px; }
+
+/* ---------- BRB: a test card that cuts to old ads and Lady K's art now and then ---------- */
+#card { left: 400px; top: 46px; width: 1120px; height: 820px; padding: 0; background: #f9f3e3; transform: rotate(-.6deg); }
+.pattern { position: absolute; inset: 9px; overflow: hidden; background: #efe6cf; }
+.rings { position: absolute; left: 50%; top: 44%; width: 640px; height: 640px; margin: -320px 0 0 -320px; border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 34px, rgba(33,28,24,.75) 34px 37px); }
+.rings::before, .rings::after { content: ""; position: absolute; background: rgba(33,28,24,.75); }
+.rings::before { left: 50%; top: -40px; bottom: -40px; width: 3px; margin-left: -1.5px; }
+.rings::after { top: 50%; left: -200px; right: -200px; height: 3px; margin-top: -1.5px; }
+.bars { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; display: flex; }
+.bars i { flex: 1; }
+.plate2 { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); width: 820px; background: var(--cream); text-align: center;
+  padding: 28px 30px 26px; border: 6px solid var(--ink); box-shadow: 10px 10px 0 rgba(33,28,24,.85); }
+.plate2 .call { font-size: 48px; }
+.psb { font: 98px/1 "Atomic Age", sans-serif; margin: 12px 0 10px; letter-spacing: .02em; }
+.back { font-size: 32px; }
+#away { margin-top: 12px; font: 46px/1 VT323, monospace; letter-spacing: .1em; color: #2b6a55; }
+#away:empty { display: none; }
+#break { position: absolute; inset: 9px; background: var(--night); display: none; }
+#break img { position: absolute; left: 40px; right: 40px; top: 30px; bottom: 96px; width: calc(100% - 80px); height: calc(100% - 126px); object-fit: contain; }
+#break .cap { position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: var(--ink); color: var(--cream); display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 30px; }
+#break .cap b { font: 400 30px/1 "Atomic Age", sans-serif; color: var(--peach); letter-spacing: .06em; }
+#snow { position: absolute; inset: 9px; width: calc(100% - 18px); height: calc(100% - 18px); display: none; image-rendering: pixelated; }
+.brb #chatStrip { left: 420px; top: 896px; width: 1080px; height: 170px; }
+
+/* ---------- CREDITS: they roll over Lady K's art, then sign off ---------- */
+.credits #stage { background: radial-gradient(ellipse at 60% 45%, #2a211c, var(--night) 70%); }
+.credits .grain { position: absolute; inset: 0; opacity: .08; background: url("art/wall/newsprint.jpg") 0 0 / 600px auto; mix-blend-mode: screen; pointer-events: none; }
+#artC { left: 130px; top: 150px; width: 560px; height: 700px; transform: rotate(-2.5deg); }
+.byart { position: absolute; left: 130px; top: 880px; width: 560px; text-align: center; font: 46px/1 "Reenie Beanie", cursive; color: var(--cream); transform: rotate(-2deg); }
+#roll { position: absolute; left: 790px; top: 0; width: 1040px; height: 1080px; overflow: hidden; color: var(--cream); text-align: center;
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
+#reel { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
+.cr-title { font: 34px/1.2 "Atomic Age", sans-serif; color: var(--peach); letter-spacing: .3em; }
+.cr-big { font: 92px/1.05 "Atomic Age", sans-serif; margin: 14px 0 8px; }
+.cr-date { font-size: 30px; letter-spacing: .2em; opacity: .85; }
+.cr-sec { margin-top: 110px; }
+.cr-sec h3 { margin: 0 0 26px; font: 400 40px/1.1 "Atomic Age", sans-serif; color: var(--peach); letter-spacing: .2em; }
+.cr-sec h5 { margin: 30px 0 10px; font: 400 26px/1.2 "Special Elite", serif; letter-spacing: .25em; opacity: .7; text-transform: uppercase; }
+.cr-name { font-size: 40px; line-height: 1.45; }
+.cr-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; text-align: left; font-size: 34px; line-height: 1.45; margin: 4px 60px; }
+.cr-pair span:first-child { text-align: right; opacity: .75; }
+.cr-small { font-size: 28px; opacity: .8; margin-top: 10px; }
+.cr-end { padding: 140px 0 0; }
+.cr-end .thanks { font: 84px/1.05 "Atomic Age", sans-serif; }
+.cr-end .shop { margin-top: 36px; font-size: 34px; }
+.cr-end .shop b { display: block; margin-top: 8px; font: 400 50px/1.1 "Atomic Age", sans-serif; color: var(--mint); letter-spacing: .02em; }
+.cr-end .next { margin-top: 34px; font-size: 32px; color: var(--peach); }
+.cr-end .off { margin-top: 44px; font-size: 26px; letter-spacing: .2em; opacity: .7; }
+
+/* demo helper */
+#demoNote { position: fixed; left: 12px; bottom: 12px; background: #fff8c9; border: 2px solid #222; padding: 6px 12px; font: 15px/1.3 Tahoma, sans-serif; z-index: 9; max-width: 640px; }

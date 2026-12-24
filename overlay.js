@@ -348,6 +348,7 @@ async function playGame(g) {
   clearTimeout(gameTimer); gameTimer = setTimeout(autoGame, GAME_MS);   // a new game, by hand or by the timer, gets the full time
   clearTimeout(gameWatch); const skip = () => { if (nowGame === g) { clearTimeout(gameWatch); playGame(nextGame()); } }; $("gameName").textContent = `${g.sys} · ${g.title}`.toUpperCase().slice(0, 34);
   $("gameCredit").textContent = g.credit || C.gameCredit || "";
+  if (window.HLKT && ONAIR && !DEMO && !PREVIEW) HLKT.game(`${g.title} (${g.sys})`);
   try {
     if (PREVIEW) throw new Error("preview");
     const f = await fileFor(g); if (nowGame !== g) return; game.src = f.url; gameStill.src = "";
@@ -562,7 +563,7 @@ function doodleAdd(user, text, bitsN) {
   addLine("", `${user} requested a doodle: ${d.text} (#${doodles.length} in line${GAME ? ", saved for the next drawing stream" : ""})`, null, null, true);
   FX.doodle(user, d.text, bitsN);
 }
-function doodleDone(i, who) { const d = doodles.splice(i, 1)[0]; if (!d) return; saveDoodles(); renderDoodles(); ticker(); addLine("", i === 0 ? `Doodle for ${d.user} is done!` : `${who} marked ${d.user}'s doodle done`, null, null, true); }
+function doodleDone(i, who) { const d = doodles.splice(i, 1)[0]; if (!d) return; if (window.HLKT && !DEMO) HLKT.doodle(d.user, d.text); saveDoodles(); renderDoodles(); ticker(); addLine("", i === 0 ? `Doodle for ${d.user} is done!` : `${who} marked ${d.user}'s doodle done`, null, null, true); }
 function doodleRemove(i, who) { const d = doodles.splice(i, 1)[0]; if (!d) return; saveDoodles(); renderDoodles(); ticker(); addLine("", `${who} removed ${d.user}'s doodle request`, null, null, true); }
 
 /* ---------- looping clips on rotation (hydrateClips, crewClips) ---------- */
@@ -875,6 +876,7 @@ function parse(raw) {
   out.prefix = m[1]; out.cmd = m[2]; out.text = m[4] || ""; return out;
 }
 function onIrc(msg) {
+  if (window.HLKT && !DEMO && !PREVIEW) HLKT.irc(msg);   // the stream's tally for the end credits (counted once, on air or not)
   if (!ONAIR) return;   // the other scene is on air and answers
   const t = msg.tags, user = t["display-name"] || (msg.prefix || "").split("!")[0];
   const badges = t.badges || "", boss = /broadcaster|moderator/.test(badges);
@@ -959,8 +961,11 @@ function sbConnect() {
     sbWs.onmessage = async e => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.request === "Hello") { hello = true; if (m.authentication) { sbWs.send(JSON.stringify({ request: "Authenticate", id: "hlk-auth", authentication: await sbAuth(m.authentication) })); } sub(); sbUp = true; tries = 0; addLine("", "Streamer.bot connected", null, null, true); return; }
-      const ev = m.event; if (!ev || ev.source !== "Twitch" || !ONAIR) return; const d = m.data || {};
+      const ev = m.event; if (!ev || ev.source !== "Twitch") return; const d = m.data || {};
       const user = d.user_name || d.userName || (d.user && (d.user.name || d.user.display_name)) || d.displayName || "someone";
+      if (window.HLKT) { HLKT.sbUp = true; if (ev.type === "Follow") HLKT.follow(user);
+        if (ev.type === "RewardRedemption") HLKT.redeem(user, (d.reward && d.reward.title) || d.rewardTitle || d.title || "", (d.reward && d.reward.id) || d.rewardId, d.id || d.redemptionId); }
+      if (!ONAIR) return;
       if (ev.type === "Follow") return followed(user);
       if (ev.type === "RewardRedemption") {
         const title = (d.reward && d.reward.title) || d.rewardTitle || d.title || ""; const id = (d.reward && d.reward.id) || d.rewardId;
@@ -968,7 +973,7 @@ function sbConnect() {
         if (name && REDEEMS[name]) REDEEMS[name](user, d.user_input || d.userInput || d.input || "");
       }
     };
-    sbWs.onclose = () => { sbUp = false; if (WRAP && direct && !opened && ++fails >= 2) direct = false; again(); };
+    sbWs.onclose = () => { sbUp = false; if (window.HLKT) HLKT.sbUp = false; if (WRAP && direct && !opened && ++fails >= 2) direct = false; again(); };
   };
   const again = () => setTimeout(go, Math.min(60000, 3000 * ++tries));
   go();

@@ -304,5 +304,28 @@ window.HLK = {
   // artMinutes, taking turns, every piece once before any repeats. Small web copies only (300 x 375); add more to the list.
   wallArt: ["art/wall-art/art-01.webp", "art/wall-art/art-02.webp", "art/wall-art/art-03.webp", "art/wall-art/art-04.webp",
             "art/wall-art/art-05.webp", "art/wall-art/art-06.webp", "art/wall-art/art-07.webp"],
-  artMinutes: 5
+  artMinutes: 5,
+
+  // ---------- THE THREE SCREENS: starting.html, brb.html and credits.html (one OBS scene each) ----------
+  // You and your mods can change these from chat while live: !countdown 10 · !lineup Warm-up sketch | Doodle requests | 7:30 A haunted diner
+  // · !brb 5 · !nextshow Saturday, 7 AM (!nextshow off hides that line) · !credits hide name · !credits new (a fresh tally)
+  screens: {
+    countdownMinutes: 5,       // Starting Soon counts down this long (or put ?minutes=10 on the end of its OBS address)
+    lineup: [],                // this morning's programs when nobody has typed !lineup, e.g. ["Warm-up sketch", "7:30 A haunted diner"]
+    scrollSpeed: 22,           // the listings scroll this many pixels a second, only when they don't fit
+    brbCutSeconds: 40,         // Please Stand By cuts to an old ad or a piece of your art this often...
+    brbShowSeconds: 14,        // ...for this long
+    artSeconds: 20,            // your art changes this often on Starting Soon (12 seconds on the credits)
+    chatSeconds: 40,           // a chat line stays on Starting Soon and BRB this long
+    radio: "lofigirl"          // the Lofi Girl station the three screens play ("off" for none)
+  },
+  credits: {
+    shop: "heyladyk-shop.fourthwall.com",
+    nextShow: "Next show: some early morning soon. Follow so you don't miss it.",   // !nextshow in chat puts a real date in its place
+    topChatters: 5,
+    speed: 30,                 // pixels a second
+    holdSeconds: 40,           // the thank-you card stays this long, then the credits roll again with the latest names
+    hideNames: [],             // names never in the credits. Common bots and your own account are left out already.
+    sameStreamMinutes: 30      // back on air within this many minutes (a crash or restart): the same tally carries on
+  }
 };

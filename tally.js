@@ -1,0 +1,155 @@
+/* HeyLadyK: the stream's tally, for the end credits.
+   Every page that loads this file (the overlay and the three screens) notes what happens on stream in this
+   browser's storage, which all of OBS's browser sources share. Each chat message, sub or raid carries its own id,
+   so it is counted once even when two pages hear it. The tally survives switching scenes and restarting OBS.
+   A new stream starts a fresh tally: when OBS starts streaming after more than 30 minutes off air, or when
+   Lady K or a mod types !credits new. */
+(function () {
+  const C = window.HLK || {}, CR = C.credits || {};
+  const KEY = "hlk-night", SKEY = "hlk-screens";
+  const DEMO = location.hash.includes("demo") || window.HLK_DEMO === true;
+  const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, "");
+  const SAME = (+CR.sameStreamMinutes > 0 ? +CR.sameStreamMinutes : 30) * 60000;     // back on air within this: the same stream
+  const BOTS = new Set(["nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "wizebot", "soundalerts", "sery_bot",
+    "kofistreambot", "botrixoficial", "streamerbot", "commanderroot", "pokemoncommunitygame", "blerp", "own3d", "frostytoolsdotcom"]
+    .concat((CR.hideNames || []).map(s => String(s).toLowerCase()), chan ? [chan] : []));
+
+  const blank = () => ({ v: 1, start: Date.now(), last: Date.now(), live: 0, seen: [], chat: {}, names: {}, follows: [], subs: [],
+    gifts: {}, raids: [], bits: {}, doodles: [], fx: {}, recent: [], games: [], hidden: [] });
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const night = () => { const n = read(KEY); return n && n.v === 1 ? n : null; };
+  const settings = () => read(SKEY) || {};
+  function setSettings(fn) { const s = settings(); fn(s); try { localStorage.setItem(SKEY, JSON.stringify(s)); } catch (e) {} }
+
+  // OBS tells every browser source when streaming starts and stops. Outside OBS (a browser tab), everything counts.
+  const inObs = !!window.obsstudio;
+  let streaming = !inObs;
+  function poll() { try { window.obsstudio.getStatus(s => { if (s && typeof s.streaming === "boolean") { const was = streaming; streaming = s.streaming; if (streaming && !was) started(); } }); } catch (e) {} }
+  if (inObs) { poll(); setInterval(poll, 30000); }
+  addEventListener("obsStreamingStarted", () => { streaming = true; started(); });
+  addEventListener("obsStreamingStopped", () => { streaming = false; });
+  function started() {   // a new stream, unless OBS was only off air for a few minutes (a crash or restart)
+    if (DEMO) return; const n = night();
+    if (!n || Date.now() - Math.max(n.live || 0, n.last || 0) > SAME) write(Object.assign(blank(), { live: Date.now() }));
+  }
+  function write(n) { try { localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) {} }
+  // change the tally: a fresh read each time, so pages don't undo each other; an id already seen is skipped
+  function change(fn, id) {
+    if (DEMO || !streaming) return false;
+    let n = night(); const now = Date.now();
+    if (!n || (!inObs && now - n.last > 3 * 3600000)) n = blank();   // a browser tab has no "streaming started": 3 quiet hours start a new one
+    if (id) { if (n.seen.includes(id)) return false; n.seen.push(id); if (n.seen.length > 4000) n.seen.splice(0, n.seen.length - 4000); }
+    fn(n); n.last = now; if (inObs) n.live = now; write(n); return true;
+  }
+  // while OBS is streaming, keep the tally marked as live (so a quiet chat doesn't end the stream)
+  if (inObs && !DEMO) setInterval(() => { if (streaming) { const n = night(); if (n) { n.live = Date.now(); write(n); } } }, 60000);
+
+  const low = s => String(s || "").toLowerCase().replace(/^@/, "").trim();
+  const isBot = l => BOTS.has(l);
+
+  // effect names that count in the credits (from config.js redeemTitles, redeems and !bind links)
+  const titleMap = {}; for (const [k, v] of Object.entries(C.redeemTitles || {})) titleMap[k.toLowerCase().replace(/[^a-z0-9]/g, "")] = v;
+  const binds = () => read("hlk-binds") || {};
+  function effect(n, user, name) {   // the same redeem heard twice (chat and Streamer.bot) within 4 seconds counts once
+    const l = low(user), now = Date.now();
+    n.recent = (n.recent || []).filter(r => now - r.at < 4000);
+    if (n.recent.some(r => r.u === l && r.e === name)) return; n.recent.push({ u: l, e: name, at: now });
+    const f = n.fx[name] || (n.fx[name] = { total: 0, by: {} }); f.total++; f.by[l] = (f.by[l] || 0) + 1; n.names[l] = n.names[l] || user;
+  }
+
+  // commands for Lady K and her mods (they work on any page that's listening)
+  function command(text, user) {
+    const m = text.trim().match(/^!(\w+)\s*(.*)$/); if (!m) return false;
+    const c = m[1].toLowerCase(), arg = m[2].trim();
+    if (c === "credits" || c === "credit") {
+      const [sub, ...rest] = arg.split(/\s+/); const who = low(rest.join(" ")); const s = (sub || "").toLowerCase();
+      if ((s === "hide" || s === "remove") && who) { const n = night() || blank(); if (!n.hidden.includes(who)) n.hidden.push(who); write(n); }
+      else if ((s === "show" || s === "unhide") && who) { const n = night(); if (n) { n.hidden = n.hidden.filter(h => h !== who); write(n); } }
+      else if (s === "new" || s === "reset") write(Object.assign(blank(), { live: Date.now() }));
+      return true;
+    }
+    if (c === "countdown") { const min = parseFloat(arg); if (min >= 0) setSettings(s => { s.countdownEnd = Date.now() + min * 60000; }); return true; }
+    if (c === "brb") { const min = parseFloat(arg); setSettings(s => { s.brbEnd = min > 0 ? Date.now() + min * 60000 : 0; }); return true; }
+    if (c === "lineup") { setSettings(s => { s.lineup = arg ? arg.split("|").map(x => x.trim()).filter(Boolean).slice(0, 12) : []; }); return true; }
+    if (c === "nextshow") { setSettings(s => { s.nextShow = arg.slice(0, 120); }); return true; }
+    return false;
+  }
+
+  /* what the pages call */
+  const T = window.HLKT = {
+    night, settings, setSettings, low, isBot, DEMO,
+    // a parsed Twitch chat line (from the overlay's chat, or this page's own)
+    irc(msg) {
+      const t = msg.tags || {}, user = t["display-name"] || (msg.prefix || "").split("!")[0], l = low(t.login || user), badges = t.badges || "";
+      const boss = /broadcaster|moderator/.test(badges), id = t.id ? "m" + t.id : null;
+      if (msg.cmd === "PRIVMSG") {
+        if (boss && msg.text.startsWith("!") && command(msg.text, user)) return;
+        change(n => {
+          if (!/broadcaster/.test(badges) && !isBot(l) && !msg.text.startsWith("!")) { n.chat[l] = (n.chat[l] || 0) + 1; n.names[l] = user; }
+          if (+t.bits > 0) { n.bits[l] = (n.bits[l] || 0) + +t.bits; n.names[l] = user; }
+          const rid = t["custom-reward-id"]; if (rid && !T.sbUp) { const e = (C.redeems || {})[rid] || binds()[rid]; if (e) effect(n, user, e); }
+        }, id);
+      }
+      if (msg.cmd === "USERNOTICE") {
+        const k = t["msg-id"];
+        change(n => {
+          if (k === "sub" || k === "resub") n.subs.push({ u: user, m: +t["msg-param-cumulative-months"] || 1 });
+          else if (k === "subgift") { if (!t["msg-param-community-gift-id"]) { n.gifts[l] = (n.gifts[l] || 0) + 1; n.names[l] = user; } }
+          else if (k === "submysterygift") { n.gifts[l] = (n.gifts[l] || 0) + (+t["msg-param-mass-gift-count"] || 1); n.names[l] = user; }
+          else if (k === "raid") n.raids.push({ u: t["msg-param-displayName"] || t["msg-param-login"] || user, n: +t["msg-param-viewerCount"] || 0 });
+        }, id);
+      }
+    },
+    // Streamer.bot events (follows, and channel-point rewards that ask for no text)
+    follow(user) { const l = low(user); change(n => { if (!n.follows.some(f => low(f) === l)) n.follows.push(user); }, "f" + l); },
+    redeem(user, title, rid, redemptionId) {
+      const e = titleMap[String(title || "").toLowerCase().replace(/[^a-z0-9]/g, "")] || (C.redeems || {})[rid] || binds()[rid]; if (!e) return;
+      change(n => effect(n, user, e), redemptionId ? "r" + redemptionId : null);
+    },
+    doodle(user, text) { change(n => n.doodles.push({ u: user, t: text }), "d" + low(user) + ":" + text); },
+    game(title) { change(n => { if (!n.games.includes(title)) n.games.push(title); }); },
+    sbUp: false,
+
+    // for the screens: listen to chat (read-only, anonymous) and to Streamer.bot on this page
+    listen(onChat) {
+      if (DEMO || !chan) return;
+      let ws, tries = 0;
+      const parse = raw => {
+        const out = { tags: {} }; let s = raw;
+        if (s[0] === "@") { const i = s.indexOf(" "); s.slice(1, i).split(";").forEach(kv => { const j = kv.indexOf("="); out.tags[kv.slice(0, j)] = kv.slice(j + 1).replace(/\\s/g, " ").replace(/\\:/g, ";"); }); s = s.slice(i + 1); }
+        const m = s.match(/^:(\S+) (\S+) (\S+)(?: :(.*))?$/); if (!m) return null; out.prefix = m[1]; out.cmd = m[2]; out.text = m[4] || ""; return out;
+      };
+      const go = () => {
+        try { ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443"); } catch (e) { return again(); }
+        ws.onopen = () => { tries = 0; ws.send("CAP REQ :twitch.tv/tags twitch.tv/commands"); ws.send("PASS SCHMOOPIIE"); ws.send("NICK justinfan" + (10000 + Math.floor(Math.random() * 80000))); ws.send("JOIN #" + chan); };
+        ws.onmessage = e => e.data.split("\r\n").forEach(l => { if (!l) return; if (l.startsWith("PING")) return ws.send("PONG :tmi.twitch.tv"); const m = parse(l); if (!m) return; T.irc(m); if (onChat) onChat(m); });
+        ws.onclose = again;
+      };
+      const again = () => setTimeout(go, Math.min(30000, 2000 * ++tries));
+      go();
+      const SB = C.streamerbot || {}; if (!SB.on) return;
+      let sb, sbTries = 0;
+      const auth = async info => {
+        const enc = s => new TextEncoder().encode(s), b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+        const secret = b64(await crypto.subtle.digest("SHA-256", enc((SB.password || "") + info.salt)));
+        return b64(await crypto.subtle.digest("SHA-256", enc(secret + info.challenge)));
+      };
+      const sbGo = () => {
+        try { sb = new WebSocket(SB.url || "ws://127.0.0.1:8080/"); } catch (e) { return sbAgain(); }
+        const sub = () => sb.send(JSON.stringify({ request: "Subscribe", id: "hlkt-sub", events: { Twitch: ["RewardRedemption", "Follow"] } }));
+        sb.onopen = () => setTimeout(() => { if (sb.readyState === 1 && !T.sbUp) { sub(); T.sbUp = true; } }, 1500);
+        sb.onmessage = async e => {
+          let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+          if (m.request === "Hello") { if (m.authentication) sb.send(JSON.stringify({ request: "Authenticate", id: "hlkt-auth", authentication: await auth(m.authentication) })); sub(); T.sbUp = true; sbTries = 0; return; }
+          const ev = m.event; if (!ev || ev.source !== "Twitch") return; const d = m.data || {};
+          const user = d.user_name || d.userName || (d.user && (d.user.name || d.user.display_name)) || d.displayName || "someone";
+          if (ev.type === "Follow") T.follow(user);
+          if (ev.type === "RewardRedemption") T.redeem(user, (d.reward && d.reward.title) || d.rewardTitle || d.title || "", (d.reward && d.reward.id) || d.rewardId, d.id || d.redemptionId);
+        };
+        sb.onclose = () => { T.sbUp = false; sbAgain(); };
+      };
+      const sbAgain = () => setTimeout(sbGo, Math.min(60000, 3000 * ++sbTries));
+      sbGo();
+    }
+  };
+})();
