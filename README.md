@@ -16,7 +16,7 @@ OBS uses one small file on your PC, `heyladyk-stream.html`, with a `clips` folde
 Overlay updates reach OBS with a refresh: right-click the source and choose **Refresh**.
 
 ## 3. Streamer.bot (you already have it)
-1. In Streamer.bot: **Servers/Clients > WebSocket Server**, tick **Auto Start**, press **Start**. The address should be 127.0.0.1, port 8080. If you set a password, copy it into `config.js` under `streamerbot.password`.
+1. In Streamer.bot: **Servers/Clients > WebSocket Server**, tick **Auto Start**, press **Start**. The address should be 127.0.0.1, port 8080. Leave its password off: this overlay lives online, so a password in `config.js` would be public.
 2. Optional, so the overlay can talk in chat: make an action called **HLK Say** with one sub-action, **Twitch > Chat > Send Message to Channel**, message `%message%`. Then put `sayAction: "HLK Say"` in `config.js`.
 
 Without Streamer.bot, chat commands, votes and games still work. Rewards then need **Require viewer to enter text** ticked.
