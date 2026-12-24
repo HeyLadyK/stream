@@ -246,7 +246,7 @@ html:not(.desk) #board { left: 1240px; top: 988px; width: 660px; height: 46px; }
 html:not(.desk) #notes { position: absolute; left: 214px; top: 826px; width: 836px; height: 168px; z-index: 3; display: flex; gap: 16px; align-items: flex-start; justify-content: center; }
 html:not(.desk) #notes .note { width: 190px; min-height: 0; max-height: 160px; font-size: 23px; line-height: .92; overflow: hidden; }
 html:not(.desk) #notes .note:nth-last-child(n+5) { display: none; }   /* four at a time */
-.tvdark #tape, .tvdark #tapeStill { opacity: 0; }
+.tvdark #tape, .tvdark #tapeB, .tvdark #tapeStill { opacity: 0; }
 html:not(.desk) #badges { height: 146px; gap: 6px; padding: 4px 4px; }
 html:not(.desk) .badge { width: 54px; font-size: 13px; }
 html:not(.desk) .badge .face { width: 44px; height: 44px; }

@@ -31,7 +31,8 @@
   var CLIP = "https://archive.org/download/1964CommercialForClorox/Clorox1964.mp4";   // TEST COPY: a public-domain stand-in for the clip
   if (location.hash === "#demo") ov.src = ov.src + "#demo";   // heyladyk-stream.html#demo in Chrome: the demo buttons, with the real clip
   function post(m) { try { ov.contentWindow.postMessage(m, "*"); } catch (e) {} }
-  function fit() { stage.style.transform = "scale(" + Math.min(innerWidth / 1920, innerHeight / 1080) + ")"; }
+  var DEMO = location.hash === "#demo";   // the demo leaves room at the bottom for its buttons, the same as the overlay does
+  function fit() { stage.style.transform = "scale(" + Math.min(innerWidth / 1920, innerHeight * (DEMO ? 0.7 : 1) / 1080) + ")"; }
   addEventListener("resize", fit); fit();
 
   /* Do It, Lady!: the overlay fades everything out, then the clip plays here, then everything comes back */

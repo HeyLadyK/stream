@@ -160,8 +160,13 @@ const TVD = window.LADYK_TV || { stations: [] };
 const EPOCH = Date.parse(TVD.epoch || "2026-12-24T00:00:00Z"), LEVEL = TVD.level || -21.3;
 const stations = (TVD.stations || []).filter(st => st.episodes && st.episodes.length);
 stations.forEach(st => { let t = 0; st._cum = st.episodes.map(e => { const a = t; t += +e.length || 0; return a; }); st._total = t || 1; });
-const tape = $("tape"), tapeStill = $("tapeStill"), scr = document.querySelector("#vcr .screen");
-tape.crossOrigin = "anonymous";   // the Archive allows this, and it lets the TV's sound be levelled
+const tapeStill = $("tapeStill"), scr = document.querySelector("#vcr .screen");
+// Two players: tapeA asks the Archive for permission to level its sound (most of its servers say yes); a show whose
+// server doesn't answer plays in tapeB instead, where it can only be turned down when it's loud, not up when it's quiet
+const tapeA = $("tape"), tapeB = tapeA.cloneNode(); tapeB.id = "tapeB"; tapeA.after(tapeB); tapeB.hidden = true;
+tapeA.crossOrigin = "anonymous";
+let tape = tapeA;
+const noCors = new Set();
 let nowSt = stations.find(st => st.name === C.tvStart || st.id === C.tvStart) || stations[0] || null;
 if (nowSt && nowSt.risky) nowSt = stations.find(st => !st.risky) || nowSt;   // the TV never opens on Dial-Up Dreams
 let nowEp = null, replayUntil = 0;
@@ -189,6 +194,8 @@ function stationCard(st, e) {   // the station's name and group over the picture
 }
 function showOn(now) {   // put a show on the screen, at the right second
   nowEp = now.ep; levelTV(now.ep);
+  const want = noCors.has(now.ep.src) || !actx ? tapeB : tapeA;
+  if (tape !== want) { tape.pause(); tape.removeAttribute("src"); tape.dataset.src = ""; tape.hidden = true; tape = want; tape.hidden = false; applyLevels(); }
   $("tapeInfo").textContent = `${nowSt.name} · ${epName(now.ep)}${yearOf(now.ep) ? " · " + yearOf(now.ep) : ""}`;
   osdDate.textContent = camDate(now.ep);
   if (PREVIEW) { tape.removeAttribute("src"); tapeStill.src = (window.HLK_STILLS || {}).vhs || ""; return; }
@@ -205,8 +212,12 @@ async function tuneTV(st, how = "surf") {
   await wait(500); scr.classList.remove("rew", "surf"); osdMode.textContent = "PLAY ▶";
   ticker();
 }
-tape.onended = () => { if (nowSt) showOn(playable(nowSt)); };
-tape.onerror = () => { const bad = tape.dataset.src; if (!bad || !tape.getAttribute("src")) return; broken.add(bad); tape.dataset.src = ""; setTimeout(() => nowSt && showOn(playable(nowSt)), 1200); };
+[tapeA, tapeB].forEach(v => {
+  v.onended = () => { if (v === tape && nowSt) showOn(playable(nowSt)); };
+  v.onerror = () => { const bad = v.dataset.src; if (v !== tape || !bad || !v.getAttribute("src")) return;
+    if (v === tapeA) noCors.add(bad); else broken.add(bad);   // try the plain player first, then give up on that show
+    v.dataset.src = ""; setTimeout(() => nowSt && showOn(playable(nowSt)), v === tapeA ? 100 : 1200); };
+});
 // stay on the shared clock (after a rewind it replays a little, then catches back up)
 setInterval(() => {
   if (!nowSt || PREVIEW || DESK || Date.now() < replayUntil) return;
@@ -276,7 +287,8 @@ try { Object.assign(VOL, JSON.parse(localStorage.getItem("hlk-volumes") || "{}")
 const radios = (C.radio || []).filter(ok).filter(r => r.type !== "off");
 let nowRadio = radios.find(r => r.name === C.radioStart) || radios[0];
 let soundMode = "radio", hushed = false, ducked = 0, duckTimer = null;
-const radioAudio = new Audio(); radioAudio.loop = true; radioAudio.crossOrigin = "anonymous";
+const radioA = new Audio(), radioB = new Audio(); radioA.crossOrigin = "anonymous";   // the same two-player idea as the TV
+let radioAudio = radioA;
 const clamp01 = v => Math.max(0, Math.min(1, v));
 // Even loudness: the TV and the radio albums go through the same leveller, so every show and song comes out near the
 // same level (about -14.5 LUFS, the same as Lofi Girl and the Do It, Lady! clip). Each show's measured loudness is in
@@ -295,7 +307,7 @@ function audioChain() {
       comp.threshold.value = -30; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.01; comp.release.value = 0.4;
       src.connect(hp); hp.connect(pre); pre.connect(shelf); shelf.connect(comp); comp.connect(mix); return { pre, shelf };
     };
-    legTV = leg(tape); legRadio = leg(radioAudio);
+    legTV = leg(tapeA); legRadio = leg(radioA);
     if (nowEp) levelTV(nowEp); levelRadio(nowRadio);
   } catch (e) { actx = null; }
 }
@@ -307,6 +319,7 @@ function setPre(leg, lufs) {
 }
 function levelTV(e) { if (actx) setPre(legTV, e && e.lufs); }
 function levelRadio(r) { if (actx) setPre(legRadio, r && r.lufs != null ? r.lufs : -14); }
+const plainGain = lufs => Math.min(1, Math.pow(10, (-14.5 - (lufs == null ? -14 : lufs)) / 20));   // turned down when loud, never up
 let ytNow = null, ytFade = null;
 function ytVolume(v) {   // Lofi Girl's player only takes a volume, so fades are done in small steps
   const fr = $("radioFrame"), from = ytNow == null ? v : ytNow; clearInterval(ytFade); let k = 0;
@@ -315,8 +328,10 @@ function ytVolume(v) {   // Lofi Girl's player only takes a volume, so fades are
 function radioLevel() { return hushed || soundMode !== "radio" ? 0 : VOL.radio * (ducked ? 0.55 : 1); }
 function applyLevels() {
   const k = hushed ? 0 : ducked ? 0.55 : 1;   // the Do It, Lady! clip fades everything out; an alert sound dips it a little
-  if (actx) { mix.gain.setTargetAtTime(k, actx.currentTime, 0.12); radioAudio.volume = clamp01(VOL.radio); tape.volume = clamp01(VOL.tv); }
-  else { radioAudio.volume = clamp01(radioLevel() * 0.8); tape.volume = clamp01(VOL.tv * 0.8 * k); }
+  if (actx) mix.gain.setTargetAtTime(k, actx.currentTime, 0.12);
+  const rOn = soundMode === "radio" ? VOL.radio : 0;
+  if (actx && radioAudio === radioA) radioA.volume = clamp01(rOn); else fadeEl(radioAudio, clamp01(rOn * k * plainGain(nowRadio && nowRadio.lufs)));
+  if (actx && tape === tapeA) tapeA.volume = clamp01(VOL.tv); else fadeEl(tape, clamp01(VOL.tv * k * plainGain(nowEp && nowEp.lufs)));
   ytVolume(soundMode === "radio" ? Math.round(Math.min(100, (C.lofiGirlVolume || 95) * VOL.radio * k)) : 0);   // YouTube plays near -14 LUFS at full volume
   const tvOn = !DESK && soundMode === "tv";
   tape.muted = !tvOn;
@@ -336,7 +351,7 @@ async function tuneRadio(r) {
   if (!r || DESK) return; nowRadio = r; label(); levelRadio(r); const fr = $("radioFrame");
   if (soundMode !== "radio") return;   // remembered for when the radio comes back on
   if (PREVIEW) return;
-  radioAudio.pause(); radioAudio.onended = radioAudio.onerror = null;
+  radioA.pause(); radioB.pause(); radioA.onended = radioA.onerror = radioB.onended = radioB.onerror = null; radioAudio = actx ? radioA : radioB;
   if (r.type === "youtube") { radioAudio.removeAttribute("src"); ytNow = null; fr.src = "radio.html#" + (r.station || "lofigirl"); fr.onload = () => applyLevels(); return; }
   fr.removeAttribute("src");
   if (r.type === "page" && r.url) { fr.src = r.url; return; }
@@ -347,10 +362,13 @@ async function tuneRadio(r) {
   } catch (e) { return; } }
   if (r.type === "files") list = (r.files || []).slice();
   if (!list.length || nowRadio !== r || soundMode !== "radio") return;
-  let i = rand(list.length); radioAudio.loop = list.length === 1;
-  const next = () => { if (nowRadio !== r) return; i = (i + 1) % list.length; radioAudio.src = list[i]; radioAudio.play().catch(() => {}); };
-  radioAudio.onended = next; radioAudio.onerror = () => { if (list.length > 1) setTimeout(next, 1500); };
-  radioAudio.src = list[i]; applyLevels(); radioAudio.play().catch(() => {});
+  let i = rand(list.length);
+  const play = () => { radioAudio.loop = list.length === 1; radioAudio.onended = next; radioAudio.onerror = err; radioAudio.src = list[i]; applyLevels(); radioAudio.play().catch(() => {}); };
+  const next = () => { if (nowRadio !== r) return; i = (i + 1) % list.length; play(); };
+  const err = () => { if (nowRadio !== r) return;
+    if (radioAudio === radioA) { radioA.onerror = null; radioA.pause(); radioA.removeAttribute("src"); radioAudio = radioB; return play(); }   // that server won't allow levelling: play it plain
+    if (list.length > 1) setTimeout(next, 1500); };
+  play();
 }
 // Lofi Girl's page reports back; if YouTube won't play it, the radio falls back to the CC0 lofi album
 addEventListener("message", e => {
@@ -371,12 +389,12 @@ function setSound(mode, user) {
   if (DESK) return toDesk(user || "chat", mode === "tv" ? "!tv" : "!radio");
   soundMode = mode;
   if (mode === "radio") { tuneRadio(nowRadio); if (user) addLine("", `${user} turned the radio on`, null, null, true); }
-  else { radioAudio.pause(); $("radioFrame").removeAttribute("src"); if (user) addLine("", `${user} turned the TV on`, null, null, true); }
+  else { radioA.pause(); radioB.pause(); $("radioFrame").removeAttribute("src"); if (user) addLine("", `${user} turned the TV on`, null, null, true); }
   label(); applyLevels(); ticker();
 }
 // everything goes quiet (the Do It, Lady! clip), and alerts wait their turn until it's over
 const sounds = new Set();
-function fadeEl(m, to) { const from = m.volume; let k = 0; const t = setInterval(() => { k++; try { m.volume = clamp01(from + (to - from) * k / 5); } catch (e) {} if (k >= 5) clearInterval(t); }, 100); }
+function fadeEl(m, to) { clearInterval(m._fade); const from = m.volume; if (Math.abs(from - to) < 0.01) { m.volume = to; return; } let k = 0; m._fade = setInterval(() => { k++; try { m.volume = clamp01(from + (to - from) * k / 5); } catch (e) {} if (k >= 5) clearInterval(m._fade); }, 100); }
 function hush(on) {
   if (hushed === on) return; hushed = on; applyLevels();
   document.querySelectorAll(".pop video, .pop audio").forEach(m => { if (on) { m._vol = m.volume; fadeEl(m, 0); } else if (m._vol != null) fadeEl(m, m._vol); });
