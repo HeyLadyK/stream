@@ -20,9 +20,10 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const clean = s => String(s || "").replace(/\s+/g, " ").trim().slice(0, 140);
 const ok = item => item && (item.rights !== "unclear" || C.allowUnclear);
 /* ---------- speeds (config.js "speed"): everything slow and calm, alerts one at a time ---------- */
-const SP = Object.assign({ alertSeconds: 18, inOutSeconds: 1.2, flybySeconds: 14, tickerSeconds: 90, gapSeconds: 2, chatInSeconds: 0.8, demoChatSeconds: 9 }, C.speed || {});
+const SP = Object.assign({ alertSeconds: 12, readSeconds: 20, inOutSeconds: 1.2, flybySeconds: 14, tickerSeconds: 90, gapSeconds: 2, chatInSeconds: 0.8, demoChatSeconds: 9 }, C.speed || {});
 const ALERT = SP.alertSeconds / 9, FLY = SP.flybySeconds / 6.5, GAP = SP.gapSeconds * 1000, INOUT = SP.inOutSeconds * 1000;
-const hold = ms => Math.round(ms * ALERT);   // the old times were written for a 9-second alert
+const hold = ms => ms === "read" ? READ : Math.round(ms * ALERT);   // the old times were written for a 9-second alert
+const READ = (SP.readSeconds || 20) * 1000;   // cards with something to read: magazine pages, recipes, ads, classifieds, horoscopes
 document.documentElement.style.setProperty("--in", SP.inOutSeconds + "s");
 document.documentElement.style.setProperty("--out", SP.inOutSeconds + "s");
 document.documentElement.style.setProperty("--chatIn", SP.chatInSeconds + "s");
@@ -607,17 +608,17 @@ const FX = {
     const fig = el("figure", "adcard pop clip"); fig.style.margin = 0; const img = el("img"); img.src = asset(a.file); img.alt = a.title; img.onerror = () => fig.remove();
     fig.append(el("div", "tape"), img, el("figcaption", "", `${C.classifiedsFrom || "From an old magazine"} · for ${user}`));
     fig.style.cssText += `;left:${P.x + P.w / 2 - 260 + rand(120)}px;top:${120 + rand(80)}px;transform:rotate(${rand(9) - 4}deg)`;
-    popups.appendChild(fig); setTimeout(() => close(fig), hold(14000)); busy(hold(14000) + INOUT);
+    popups.appendChild(fig); setTimeout(() => close(fig), hold("read")); busy(hold("read") + INOUT);
   },
-  printad(user) { const a = pick(C.printAds || []); if (!a) return; showPage(a.file, `${a.title}, ${a.year} · asked for by ${user}`, 12000); },
+  printad(user) { const a = pick(C.printAds || []); if (!a) return; showPage(a.file, `${a.title}, ${a.year} · asked for by ${user}`, "read"); },
   async page(user, text, list) {
     const pool = (C.pages || []).filter(p => !list || p.kind === list); const pg = pick(pool); if (!pg) return;
-    if (PREVIEW) { const s = (window.HLK_STILLS || {})[pg.kind]; if (s) showPage(s, `${pg.from} · for ${user}`, 14000); return; }
+    if (PREVIEW) { const s = (window.HLK_STILLS || {})[pg.kind]; if (s) showPage(s, `${pg.from} · for ${user}`, "read"); return; }
     let url = pg.file, n = 0;
     if (pg.range) n = pg.range[0] + rand(pg.range[1] - pg.range[0] + 1);
     if (pg.fromEnd) { try { const m = await meta(pg.id); const count = +(m.metadata && m.metadata.imagecount) || 0; if (!count) return; n = count - pg.fromEnd[1] + rand(pg.fromEnd[1] - pg.fromEnd[0] + 1); } catch (e) { return; } }
     if (!url && pg.id) url = `https://archive.org/download/${encodeURIComponent(pg.id)}/page/n${n}_w900.jpg`;
-    showPage(url, `${pg.from} · for ${user}`, 14000, pg.crop);
+    showPage(url, `${pg.from} · for ${user}`, "read", pg.crop);
   },
   commercial(user) {
     const a = pick((C.ads || []).filter(ok)); if (!a) return;
@@ -673,7 +674,7 @@ const FX = {
     s.lines.forEach(x => card.appendChild(line("p", x)));
     card.append(line("div", `for ${user}`, "for"), line("div", H.from || "", "src"));
     card.style.left = P.x + P.w / 2 - 220 + rand(80) + "px"; card.style.top = 80 + rand(60) + "px"; card.style.transform = `rotate(${rand(7) - 3}deg)`;
-    popups.appendChild(card); setTimeout(() => close(card), hold(15000)); busy(hold(15000) + INOUT);
+    popups.appendChild(card); setTimeout(() => close(card), hold("read")); busy(hold("read") + INOUT);
   }
 };
 // alerts and redeems wait their turn: each one starts after the one before has finished, plus a short gap

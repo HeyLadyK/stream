@@ -121,7 +121,8 @@ window.HLK = {
   // ---------- SPEEDS (all in seconds) ----------
   // Bigger numbers are slower. Alerts and redeems wait their turn, so two never sit on top of each other.
   speed: {
-    alertSeconds: 18,     // how long an alert or redeem card stays up (was 9); bigger cards like pages and horoscopes stay about twice as long
+    alertSeconds: 12,     // how long an alert or redeem card stays up (smaller thank-yous, like bits and follows, a little less)
+    readSeconds: 20,      // cards with something to read: magazine pages, recipes, print ads, classifieds and horoscopes
     inOutSeconds: 1.2,    // how long a card takes to slide in or fade out (was about 0.3)
     gapSeconds: 2,        // the pause between one alert leaving and the next arriving
     flybySeconds: 14,     // how long a UFO or rocket takes to cross the screen (was 6.5)
