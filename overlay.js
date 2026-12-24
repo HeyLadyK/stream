@@ -82,6 +82,13 @@ const COVER = {
   saucer: "art/covers/galaxy-1952-05.jpg", zeppelin: "art/covers/galaxy-1951-10.jpg", taxi: "art/covers/galaxy-1952-06.jpg",
   city: "art/covers/galaxy-1951-04.jpg", camera: "art/covers/galaxy-1952-08.jpg", alien: "art/covers/galaxy-1952-08.jpg"
 };
+// a real magazine picture for an alert (config.js alertPictures), with its source in small print
+function pic(key) {
+  const a = (C.alertPictures || {})[key]; if (!a || !a.file) return null;
+  const f = el("figure", "apic"); const img = el("img"); img.src = asset(a.file); img.alt = a.what || ""; img.onerror = () => f.remove();
+  f.append(img); if (a.source) f.appendChild(el("figcaption", "", a.source)); return f;
+}
+function withPic(key, nodes) { const f = pic(key); return f ? [f, ...nodes] : nodes; }
 function cutout(name, w) {   // a whole cover, taped, w pixels wide
   const d = el("div", "cut page"); d.style.width = w + "px";
   const img = el("img"); img.alt = ""; img.src = asset(COVER[name] || name || COVER.ship);
@@ -229,7 +236,7 @@ function ticker() {
     "MIC OFF · SAY HI IN CHAT", "!tape changes the VCR", "!tape 50s  !tape 80s  !tape 90s",
     games.length ? "!game swaps the cartridge" : "", radios.length > 1 ? "!radio picks the music · !radio list" : "",
     soundMode === "tv" ? "!sound radio brings the music back" : "!sound tv to hear the VCR",
-    "!ufo  !rocket  !static", "!year 1986 when Guess the Year is on", `!top for the ${SEASON} leaderboard`, "!commands for the whole list",
+    "!ufo  !rocket  !static", "!commands for the whole list",
     nowTape ? `NOW ON THE VCR: ${nowTape.title} (${nowTape.year})` : "",
     nowGame ? `ON THE COMPUTER: ${nowGame.title} (${nowGame.sys}, ${nowGame.year})` : ""
   ].filter(Boolean);
@@ -282,12 +289,13 @@ const FX = {
   },
   async transmission(user, text) {
     const msg = `INCOMING TRANSMISSION FROM ${user.toUpperCase()}:\n`; const body = clean(text) || "...beep...";
-    banner.textContent = ""; const b = el("b", "", msg); banner.appendChild(b); banner.classList.add("on");
+    banner.textContent = ""; const tp = pic("transmission"); if (tp) banner.appendChild(tp); const b = el("b", "", msg); banner.appendChild(b); banner.classList.add("on");
     busy(body.length * 80 + hold(9000) + INOUT);
     for (const ch of body) { banner.append(ch); await wait(80); }
     await wait(hold(9000)); banner.classList.remove("on");
   },
-  channel(user, text) { if (DESK) { toDesk(user, clean(text) ? "!tv " + clean(text) : "!nextchannel"); return addLine("", `${user} changed the channel`, null, null, true); } const t = clean(text).toLowerCase(); const cat = (t.match(/50s|80s|90s|nasa|space/) || [])[0]; nextTape(cat === "nasa" || cat === "space" ? "90s" : cat); addLine("", `${user} changed the channel`, null, null, true); },
+  channel(user, text) { popup({ title: "CHANNEL.EXE", w: 420, y: 160, ms: 6000, html: withPic("channel", [line("h3", "Click!"), line("div", `${user} changed the channel`, "big")]) });
+    if (DESK) { toDesk(user, clean(text) ? "!tv " + clean(text) : "!nextchannel"); return addLine("", `${user} changed the channel`, null, null, true); } const t = clean(text).toLowerCase(); const cat = (t.match(/50s|80s|90s|nasa|space/) || [])[0]; nextTape(cat === "nasa" || cat === "space" ? "90s" : cat); addLine("", `${user} changed the channel`, null, null, true); },
   rewind(user) { const t = pick(tapes.filter(x => x !== nowTape)); playTape(t, "rew"); },
   async fly(name, user, dir = "lr", w = 300) {
     const f = el("div", "flyer"); const c = cutout(name, w); f.appendChild(c); if (user) f.appendChild(el("div", "tag", user)); fx.appendChild(f);
@@ -301,12 +309,12 @@ const FX = {
   rocket(user, text) { FX.fly("rocket", clean(text) || user, "up", 200); },
   async static(user) {
     const cv = el("canvas", "static"); cv.width = 192; cv.height = 108; const g = cv.getContext("2d"), im = g.createImageData(192, 108); fx.appendChild(cv);
-    const card = el("div", "standby", "PLEASE STAND BY"); card.appendChild(el("small", "", `${user} touched the antenna`)); fx.appendChild(card);
+    const card = el("div", "standby"); const sp = pic("standby"); if (sp) card.appendChild(sp); card.append("PLEASE STAND BY"); card.appendChild(el("small", "", `${user} touched the antenna`)); fx.appendChild(card);
     const end = Date.now() + hold(3500); while (Date.now() < end) { const d = im.data; for (let i = 0; i < d.length; i += 4) { const v = rand(255); d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 235; } g.putImageData(im, 0, 0); await wait(60); }
     cv.remove(); card.remove();
   },
-  crew(user) { addCrew(user, "joined"); popup({ title: "CREW.LOG", w: 420, y: 300, html: [line("h3", "Welcome aboard"), line("div", `${user} joined the crew`, "big")] }); },
-  hydrate(user) { const d = cutout("kids", 240); popup({ title: "REMINDER.TXT", w: 360, y: 120, x: P.x + P.w - 400, node: (() => { const n = el("div"); n.append(line("h3", "Drink some water, Lady K!"), d, line("div", `asks ${user}`)); return n; })() }); },
+  crew(user) { addCrew(user, "joined"); popup({ title: "CREW.LOG", w: 460, y: 180, html: withPic("crew", [line("h3", "Welcome aboard"), line("div", `${user} joined the crew`, "big")]) }); },
+  hydrate(user) { popup({ title: "REMINDER.TXT", w: 420, y: 120, x: P.x + P.w - 460, html: withPic("hydrate", [line("h3", "Drink some water, Lady K!"), line("div", `asks ${user}`)]) }); },
   doitlady(user) {
     const v = el("video"); v.src = C.doItLadyClip || "clips/do-it-lady.mp4"; v.autoplay = true; v.playsInline = true;
     const p = popup({ title: "DO-IT-LADY.EXE", w: 560, y: 160, node: v, ms: 0 });
@@ -344,22 +352,22 @@ const FX = {
   },
   meltdown() {
     document.querySelectorAll("#collage .cut").forEach(c => { c.classList.remove("wobble"); void c.offsetWidth; c.classList.add("wobble"); });
-    popup({ title: "REACTOR.SYS", w: 640, y: 260, html: [line("h3", "Chat reactor critical!"), line("div", "You lot typed enough to launch the fleet.", "big")], ms: 7000 });
+    popup({ title: "REACTOR.SYS", w: 520, y: 160, html: withPic("reactor", [line("h3", "Chat reactor critical!"), line("div", "You lot typed enough to launch the fleet.", "big")]), ms: 7000 });
     const colors = ["#e2382c", "#ffcf3a", "#9fd8c8", "#f2a7b5", "#2a8bd1", "#fff"];
     for (let i = 0; i < 90; i++) { const c = el("div", "confetti"); c.style.background = pick(colors); fx.appendChild(c);
       const x = rand(1920); c.animate([{ transform: `translate(${x}px,-30px) rotate(0)` }, { transform: `translate(${x + rand(300) - 150}px,1100px) rotate(${rand(900)}deg)` }], { duration: (3000 + rand(2500)) * FLY, delay: rand(1200) * FLY }).onfinish = () => c.remove(); }
   },
   raid(user, n) {
-    popup({ title: "INCOMING FLEET", w: 640, y: 220, html: [line("h3", `${user} is landing`), line("div", `with ${n} passengers. Welcome, travellers!`, "big")], ms: 10000 });
+    popup({ title: "INCOMING FLEET", w: 560, y: 160, html: withPic("raid", [line("h3", `${user} is landing`), line("div", `with ${n} passengers. Welcome, travellers!`, "big")]), ms: 10000 });
     FX.fly("ship", user, "lr", 240);
   },
   sub(user, what) {
     addCrew(user, what);
-    popup({ title: "NEW CREW MEMBER", w: 560, y: 240, html: [line("h3", user), line("div", what, "big")], ms: 9000 });
+    popup({ title: "NEW CREW MEMBER", w: 500, y: 160, html: withPic("sub", [line("h3", user), line("div", what, "big")]), ms: 9000 });
   },
   fart(user) {
     // a shocked face from a 1952 cover, a halftone green cloud, and a comic burst. Lady K's own sound plays from Streamer.bot.
-    const who = pick(["shocked", "shocked", "camera"]); const c = cutout(who, 230);
+    const c = pic("fart") || cutout("shocked", 230); c.classList.add("fartpic");
     const x = P.x + 80 + rand(P.w - 420), y = P.y + 120 + rand(P.h - 420);
     c.style.cssText += `;position:absolute;left:${x}px;top:${y}px;transform:rotate(${rand(14) - 7}deg)`; fx.appendChild(c);
     c.animate([{ transform: "scale(.2) rotate(-20deg)" }, { transform: "scale(1.08) rotate(4deg)" }, { transform: "scale(1) rotate(-3deg)" }], { duration: INOUT, easing: "ease-out" });
@@ -378,13 +386,13 @@ const FX = {
     const tag = el("div", "tag", `${user} did it`); tag.style.cssText = `position:absolute;left:${x}px;top:${y + 300}px;background:#111;color:#fff;font:28px/1 VT323,monospace;padding:4px 10px`; fx.appendChild(tag);
     busy(hold(5200)); setTimeout(() => [c, burst, tag, ...puffs].forEach(n => n.remove()), hold(5200));
   },
-  bits(user, n) { charge(Math.ceil(n / 10)); popup({ title: "BITS.DAT", w: 420, y: 260, ms: 6000, html: [line("h3", `${n} bits`), line("div", `from ${user}. Thank you!`, "big")] }); },
+  bits(user, n) { charge(Math.ceil(n / 10)); popup({ title: "BITS.DAT", w: 440, y: 180, ms: 6000, html: withPic("bits", [line("h3", `${n} bits`), line("div", `from ${user}. Thank you!`, "big")]) }); },
   horoscope(user, text) {
     const H = C.horoscope || {}; const signs = H.signs || []; if (!signs.length) return;
     const t = clean(text).toLowerCase();
     const s = signs.find(s => t.includes(s.sign.toLowerCase()) || (s.months || []).some(m => t.includes(m))) || pick(signs);
     const card = el("div", "horo pop");
-    card.append(line("h4", "YOUR STARS"), line("h3", s.sign), line("div", s.dates, "dates"));
+    const hp = pic("horoscope"); if (hp) card.appendChild(hp); card.append(line("h4", "YOUR STARS"), line("h3", s.sign), line("div", s.dates, "dates"));
     s.lines.forEach(x => card.appendChild(line("p", x)));
     card.append(line("div", `for ${user}`, "for"), line("div", H.from || "", "src"));
     card.style.left = P.x + P.w / 2 - 220 + rand(80) + "px"; card.style.top = 80 + rand(60) + "px"; card.style.transform = `rotate(${rand(7) - 3}deg)`;
@@ -392,7 +400,7 @@ const FX = {
   }
 };
 // alerts and redeems wait their turn: each one starts after the one before has finished, plus a short gap
-["transmission", "rocket", "ufo", "static", "crew", "hydrate", "doitlady", "meme", "printad", "page", "classified", "horoscope", "commercial",
+["transmission", "channel", "rocket", "ufo", "static", "crew", "hydrate", "doitlady", "meme", "printad", "page", "classified", "horoscope", "commercial",
  "meltdown", "raid", "sub", "fart", "bits"].forEach(k => { const f = FX[k]; if (f) FX[k] = (...a) => { jobs.push(() => f(...a)); pump(); }; });
 function showPage(url, caption, ms, crop) {
   if (!url) return; const fig = el("figure", "adcard pop"); fig.style.margin = 0;
@@ -411,19 +419,10 @@ const REDEEMS = {
   sound: (u, t) => DESK ? toDesk(u, "!sound " + (t || "")) : setSound(/radio|music/i.test(t || "") ? "radio" : /tv|vcr/i.test(t || "") ? "tv" : "", u)
 };
 
-/* ---------- polls and Guess the Year ---------- */
-let poll = null, guess = null;
-// the Guess the Year season: one per three months, kept between streams in this browser source's storage
-const SEASON = (() => { const d = new Date(), q = Math.floor(d.getMonth() / 3); return ["Winter", "Spring", "Summer", "Autumn"][q] + " " + d.getFullYear(); })();
-const SKEY = "hlk-scores-" + SEASON.replace(" ", "-");
+/* ---------- polls ---------- */
+let poll = null;
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
-const scores = load(SKEY, {});
-function showTop() {
-  const top = Object.entries(scores).sort((a, b) => b[1] - a[1]).slice(0, 5); const ol = el("ol");
-  (top.length ? top : [["nobody yet", 0]]).forEach(([u, s]) => ol.appendChild(el("li", "", `${u} · ${s}`)));
-  popup({ title: "LEADERBOARD.TXT", w: 520, x: 1200, y: 40, ms: 12000, html: [line("h3", `Guess the Year · ${SEASON}`), ol] });
-}
 function startPoll() {
   if (poll || tapes.length < 2) return;
   const opts = []; while (opts.length < Math.min(3, tapes.length)) { const t = pick(tapes); if (!opts.includes(t) && t !== nowTape) opts.push(t); }
@@ -437,21 +436,8 @@ function startPoll() {
     if (counts.some(Boolean)) playTape(opts[win], "surf");   // nobody voted: nothing changes by itself poll = null; setTimeout(() => close(p), 4000);
   }, (C.pollSeconds || 60) * 1000);
 }
-function startGuess() {
-  if (guess || !nowTape || !nowTape.year) return;
-  guess = { year: nowTape.year, picks: new Map() };
-  const p = popup({ title: "GUESS-THE-YEAR.EXE", w: 520, x: 1200, y: 40, html: [line("h3", "Guess the year!"), line("div", "What year is the tape on the VCR? Type !year 1987", "big")], ms: 0 });
-  setTimeout(() => {
-    let best = null, bestD = 1e9; for (const [u, y] of guess.picks) { const d = Math.abs(y - guess.year); if (d < bestD) { best = u; bestD = d; } }
-    const b = p.querySelector(".body"); b.replaceChildren(line("h3", `It was ${guess.year}`));
-    if (best) { scores[best] = (scores[best] || 0) + (bestD === 0 ? 3 : 1); store(SKEY, scores);
-      b.appendChild(line("div", `${best} was ${bestD === 0 ? "spot on" : "closest"} (+${bestD === 0 ? 3 : 1})`, "big")); }
-    const top = Object.entries(scores).sort((a, b) => b[1] - a[1]).slice(0, 3); if (top.length) { const ol = el("ol"); top.forEach(([u, s]) => ol.appendChild(el("li", "", `${u} · ${s}`))); b.appendChild(ol); }
-    guess = null; setTimeout(() => close(p), 9000);
-  }, 60000);
-}
+
 if (C.pollEveryMinutes && !DESK) setInterval(startPoll, C.pollEveryMinutes * 60000);
-if (C.guessTheYearEveryMinutes && !DESK) setTimeout(() => setInterval(startGuess, C.guessTheYearEveryMinutes * 60000), 7 * 60000);
 
 /* ---------- chat commands ---------- */
 const last = {}, lastUser = {};
@@ -465,11 +451,10 @@ let pendingBind = null;
 const binds = (() => { try { return JSON.parse(localStorage.getItem("hlk-binds") || "{}"); } catch (e) { return {}; } })();
 function handle(m) {
   const { user, text, boss } = m; const t = text.trim();
-  // poll votes and guesses
+  // poll votes
   if (poll && /^[1-3]$/.test(t)) { const i = +t - 1; if (i < poll.opts.length) { poll.votes.set(user, i); const n = poll.votes.size; poll.tally.textContent = `${n} vote${n === 1 ? "" : "s"} in`; } return; }
   const cmd = t.match(/^!(\w+)\s*(.*)$/); if (!cmd) return;
   const [, c, arg] = [cmd[0], cmd[1].toLowerCase(), cmd[2]];
-  if (c === "year" && guess) { const y = parseInt(arg, 10); if (y > 1900 && y < 2030) guess.picks.set(user, y); return; }
   if (c === "commands" || c === "help") return showHelp();
   if (DESK && /^(sound|tv|vcr|tape|rewind|radio|whatson|nowplaying)$/.test(c)) return;
   if (c === "sound" || ((c === "tv" || c === "vcr") && /sound|audio|on/i.test(arg))) { if (!cool("sound", user, boss)) return; const a = arg.toLowerCase(); return setSound(/radio|music|off/.test(a) && c === "sound" ? "radio" : /tv|vcr|on|sound/.test(a) || c !== "sound" ? "tv" : "", user); }
@@ -482,17 +467,14 @@ function handle(m) {
   if (c === "rocket" && cool("rocket", user, boss)) return FX.rocket(user, "");
   if (c === "static" && cool("static", user, boss)) return FX.static(user);
   if (c === "lurk") return addLine("", `${user} is lurking in the radar room`, null, null, true);
-  if (c === "top" || c === "leaderboard") return showTop();
-  if (c === "score") { const s = scores[user] || 0; return addLine("", `${user} has ${s} Guess the Year point${s === 1 ? "" : "s"}`, null, null, true); }
   // you and your mods only
   if (boss && c === "bind") { const name = arg.toLowerCase().trim(); if (REDEEMS[name]) { pendingBind = name; addLine("", `Redeem any text reward now to link it to "${name}"`, null, null, true); } else addLine("", `Effects: ${Object.keys(REDEEMS).join(", ")}`, null, null, true); return; }
   if (boss && c === "unbind") { for (const k in binds) delete binds[k]; try { localStorage.setItem("hlk-binds", "{}"); } catch (e) {} return addLine("", "All redeem links cleared", null, null, true); }
   if (boss && c === "poll") return startPoll();
-  if (boss && c === "guess") return startGuess();
   if (boss && c === "fx" && REDEEMS[arg.split(" ")[0]]) return REDEEMS[arg.split(" ")[0]](user, arg.split(" ").slice(1).join(" "));
 }
 function showHelp() {
-  const ol = el("ol"); (DESK ? ["!tv · !radio · !stations (the TV on the desk)", "!sound tv · !sound radio", "!game"] : ["!tape · !tape 50s / 80s / 90s · !rewind", "!game · !radio list", "!sound tv · !sound radio"]).concat([ "!ufo · !rocket · !static", (DESK ? "!lurk · !top" : "!whatson · !lurk · !score · !top"), "Channel points do even more"]).forEach(s => ol.appendChild(el("li", "", s)));
+  const ol = el("ol"); (DESK ? ["!tv · !radio · !stations (the TV on the desk)", "!sound tv · !sound radio", "!game"] : ["!tape · !tape 50s / 80s / 90s · !rewind", "!game · !radio list", "!sound tv · !sound radio"]).concat([ "!ufo · !rocket · !static", (DESK ? "!lurk" : "!whatson · !lurk"), "Channel points do even more"]).forEach(s => ol.appendChild(el("li", "", s)));
   popup({ title: "COMMANDS.TXT", w: 560, x: 1200, y: 40, ms: 12000, html: [line("h3", "Things you can do"), ol] });
 }
 function showTapes() { const ol = el("ol"); ["50s", "80s", "90s"].forEach(k => ol.appendChild(el("li", "", `!tape ${k} · ${tapes.filter(t => t.cat === k).length} tapes`))); popup({ title: "TAPES.TXT", w: 480, x: 1200, y: 40, ms: 9000, html: [line("h3", "The tape shelf"), ol] }); }
@@ -526,7 +508,7 @@ function onIrc(msg) {
     const id = t["msg-id"], login = t["msg-param-login"] || "";
     if (id === "sub" || id === "resub") FX.sub(user, id === "resub" ? `${t["msg-param-cumulative-months"] || ""} months aboard` : "just subscribed");
     else if (id === "subgift") FX.sub(t["msg-param-recipient-display-name"] || "someone", `gift from ${user}`);
-    else if (id === "submysterygift") popup({ title: "GIFT DROP", w: 520, y: 240, ms: 8000, html: [line("h3", `${user} is gifting`), line("div", `${t["msg-param-mass-gift-count"]} subs to the crew`, "big")] });
+    else if (id === "submysterygift") popup({ title: "GIFT DROP", w: 480, y: 160, ms: 8000, html: withPic("gift", [line("h3", `${user} is gifting`), line("div", `${t["msg-param-mass-gift-count"]} subs to the crew`, "big")]) });
     else if (id === "raid") FX.raid(t["msg-param-displayName"] || login || user, +t["msg-param-viewerCount"] || 0);
     if (msg.text) addLine(user, msg.text, t.color, t.emotes);
   }
@@ -538,9 +520,9 @@ function greetNow(user, firstEver) {
   const key = user.toLowerCase(); if (greeted.has(key)) return; greeted.add(key);
   const s = seen[key] || { visits: 0, last: "" };
   if (s.last && s.last !== today) {
-    s.visits++; popup({ title: "WELCOME-BACK.TXT", w: 480, x: 1200, y: 40, ms: 7000, html: [line("h3", `Welcome back, ${user}!`), line("div", `Visit number ${s.visits + 1}. Your seat is warm.`, "big")] });
+    s.visits++; popup({ title: "WELCOME-BACK.TXT", w: 480, x: 1200, y: 40, ms: 7000, html: withPic("welcome-back", [line("h3", `Welcome back, ${user}!`), line("div", `Visit number ${s.visits + 1}. Your seat is warm.`, "big")]) });
   } else if (!s.last && firstEver) {
-    popup({ title: "HELLO.TXT", w: 460, x: 1200, y: 40, ms: 7000, html: [line("h3", "First transmission!"), line("div", `Welcome ${user}. Type !commands`, "big")] });
+    popup({ title: "HELLO.TXT", w: 460, x: 1200, y: 40, ms: 7000, html: withPic("hello", [line("h3", "First transmission!"), line("div", `Welcome ${user}. Type !commands`, "big")]) });
   }
   if (s.last !== today) { s.last = today; seen[key] = s; store("hlk-seen", seen); }
 }
@@ -596,7 +578,7 @@ function sbConnect() {
   const again = () => setTimeout(go, Math.min(60000, 3000 * ++tries));
   go();
 }
-function followed(user) { jobs.push(() => popup({ title: "NEW SIGNAL", w: 460, x: 1200, y: 40, ms: 7000, html: [line("h3", "New follower"), line("div", `${user} tuned in. Thank you!`, "big")] })); pump(); }
+function followed(user) { jobs.push(() => popup({ title: "NEW SIGNAL", w: 440, y: 160, ms: 7000, html: withPic("follow", [line("h3", "New follower"), line("div", `${user} tuned in. Thank you!`, "big")]) })); pump(); }
 if (SB.on && !PREVIEW && !DEMO) sbConnect();
 
 /* ---------- start ---------- */
@@ -631,8 +613,8 @@ function demo() {
     "Static": () => FX.static(pick(people)), "Join the crew": () => FX.crew(pick(people)), "Hydrate": () => FX.hydrate(pick(people)), "Do it lady": () => FX.doitlady(pick(people)),
     "Funny old ad": () => FX.printad(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
     "Recipe": () => FX.page(pick(people), "", "recipe"), "Horoscope": () => FX.horoscope(pick(people), pick(["", "", "I'm a Leo", "gemini", "born in march"])),
-    "Vote": () => startPoll(), "Guess the year": () => startGuess(), "New sub": () => FX.sub(pick(people), "just subscribed"),
-    "Raid": () => FX.raid("SpaceAgeSally", 23), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV sound": () => setSound("tv", "you"), "Radio sound": () => { if (!nowRadio || nowRadio.type === "off") nowRadio = radios.find(r => r.type !== "off") || nowRadio; setSound("radio", "you"); }, "Radio off": () => tuneRadio(radios.find(r => r.type === "off")), "Lady K types": () => ladySays("thanks for the raid!! this ghost is getting a hat"), "Leaderboard": () => showTop(), "!game": () => playGame(pick(games)), "!commands": () => showHelp()
+    "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"),
+    "Raid": () => FX.raid("SpaceAgeSally", 23), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV sound": () => setSound("tv", "you"), "Radio sound": () => { if (!nowRadio || nowRadio.type === "off") nowRadio = radios.find(r => r.type !== "off") || nowRadio; setSound("radio", "you"); }, "Radio off": () => tuneRadio(radios.find(r => r.type === "off")), "Lady K types": () => ladySays("thanks for the raid!! this ghost is getting a hat"), "!game": () => playGame(pick(games)), "!commands": () => showHelp()
   };
   for (const [label, fn] of Object.entries(btns)) { const b = el("button", "", label); b.type = "button"; b.onclick = fn; panel.appendChild(b); }
 }

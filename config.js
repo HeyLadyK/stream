@@ -18,7 +18,6 @@ window.HLK = {
   },
   pollEveryMinutes: 15,         // a "pick the next tape" vote pops up this often (0 turns it off)
   pollSeconds: 60,
-  guessTheYearEveryMinutes: 20, // Guess the Year game (0 turns it off)
   reactorGoal: 120,             // chat messages (bits count extra) to fill the Atomic Reactor
 
   // Channel point rewards. Make each reward in Twitch with "Require viewer to enter text" ticked:
@@ -45,6 +44,27 @@ window.HLK = {
   },
   // TV sound: viewers type !sound tv (the radio pauses) or !sound radio (the TV goes quiet).
   tvVolume: 0.8,   // 0 to 1
+
+  // ---------- ALERT PICTURES ----------
+  // One real magazine picture per alert. Swap a file for its second choice (for example "art/alerts/raid-2.jpg"),
+  // or point it at any picture of your own in the art folder.
+  alertPictures: {
+    "sub": { file: "art/alerts/sub.jpg", source: "Red Cross Magazine, November 1918", what: "A Red Cross nurse welcoming a new recruit" },
+    "gift": { file: "art/alerts/gift.jpg", source: "The Literary Digest, December 25 1915", what: "Santa Claus portrait in a holly crown" },
+    "bits": { file: "art/alerts/bits.jpg", source: "Red Cross Magazine, November 1917", what: "A child dropping a coin into a donation box" },
+    "raid": { file: "art/alerts/raid.jpg", source: "Ladies' Home Journal, July 1916", what: "A marching brass band in white and red uniforms" },
+    "follow": { file: "art/alerts/follow.jpg", source: "Popular Science Monthly, November 1922", what: "A man in headphones listening to a football game on the radio" },
+    "welcome-back": { file: "art/alerts/welcome-back.jpg", source: "Woman's Home Companion, December 1927", what: "Grandmother welcoming children at a snowy front door" },
+    "hello": { file: "art/alerts/hello.jpg", source: "Good Housekeeping, October 1911", what: "A smiling woman talking on a candlestick telephone" },
+    "hydrate": { file: "art/alerts/hydrate.jpg", source: "The American Magazine, July 1927", what: "A farm boy drinking water from a jug" },
+    "transmission": { file: "art/alerts/transmission.jpg", source: "The Experimenter, April 1925", what: "A radio operator in headphones tapping a telegraph key" },
+    "channel": { file: "art/alerts/channel.jpg", source: "Radio News, June 1923", what: "A smiling woman in headphones turning a radio dial" },
+    "standby": { file: "art/alerts/standby.jpg", source: "Radio News, December 1923", what: "'Local Interference': a radio fan's listening ruined by a parrot, a child and a phone call" },
+    "reactor": { file: "art/alerts/reactor.jpg", source: "Ladies' Home Journal, July 1930", what: "Evening-dressed partygoers watching fireworks" },
+    "crew": { file: "art/alerts/crew.jpg", source: "Boys' Life, February 1928", what: "Boy Scouts marching with flag, drum and fife" },
+    "fart": { file: "art/alerts/fart.jpg", source: "Liberty, April 17 1926", what: "'The Loud Speaker': a couple wincing as a man barges in with a radio horn" },
+    "horoscope": { file: "art/alerts/horoscope.jpg", source: "Collier's, January 1 1910", what: "Wheel of the zodiac signs" }
+  },
 
   // ---------- SPEEDS (all in seconds) ----------
   // Bigger numbers are slower. Alerts and redeems wait their turn, so two never sit on top of each other.

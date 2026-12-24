@@ -54,11 +54,11 @@ Make these in Twitch (Creator Dashboard > Viewer Rewards > Channel Points). With
 In OBS, use it like your current desk source: Browser source, Local file, 1920 × 1080, Control audio via OBS, iPad capture underneath.
 
 ## 5. Chat commands (anyone)
-`!commands` · `!sound tv` / `!sound radio` (only one plays at a time) · `!tape` / `!tape 50s` / `!tape 80s` / `!tape 90s` · `!rewind` · `!game` · `!radio list` / `!radio chills` · `!whatson` · `!ufo` · `!rocket` · `!static` · `!lurk` · `!score` · `!top`
+`!commands` · `!sound tv` / `!sound radio` (only one plays at a time) · `!tape` / `!tape 50s` / `!tape 80s` / `!tape 90s` · `!rewind` · `!game` · `!radio list` / `!radio chills` · `!whatson` · `!ufo` · `!rocket` · `!static` · `!lurk`
 
-Every 15 minutes a vote picks the next tape (chat types 1, 2 or 3). Every 20 minutes Guess the Year runs (`!year 1987`); points add up on a leaderboard that resets each season.
+Every 15 minutes a vote picks the next tape (chat types 1, 2 or 3). If nobody votes, the tape keeps playing.
 
-You and your mods only: `!poll`, `!guess`, `!fx sticky hello` (fires any effect), `!bind sticky` then redeem a reward (links a reward that doesn't match a title), `!unbind`.
+You and your mods only: `!poll`, `!fx sticky hello` (fires any effect), `!bind sticky` then redeem a reward (links a reward that doesn't match a title), `!unbind`.
 
 ## 6. Things that happen by themselves
 - **Your typing shows on screen:** anything you type in chat that isn't a command pops up in LADYK.TXT by the drawing.
@@ -80,6 +80,23 @@ Internet radio stations like SomaFM or Nightride FM aren't licensed for Twitch, 
 Open `overlay.html` in Chrome on your PC with `#demo` on the end of the address (for example `file:///C:/Users/you/Documents/HeyLadyK%20overlay/overlay.html#demo`). The VCR and the little computer play the real archive.org videos there, fake chat runs, and a button row fires every effect. The fake chat is only chatter, so nothing changes unless you press a button. Click once anywhere for sound: the demo then plays the Lofi station. The claude.ai preview can't play outside video, so it shows stills.
 
 ## Where everything comes from
+- **Alert pictures** (`art/alerts`, chosen under `alertPictures` in `config.js`): US magazine covers and ads from 1908 to 1930, public domain in the US, from restored scans in archive.org's magazineart collection:
+  - sub: A Red Cross nurse welcoming a new recruit (Red Cross Magazine, November 1918)
+  - gift: Santa Claus portrait in a holly crown (The Literary Digest, December 25 1915)
+  - bits: A child dropping a coin into a donation box (Red Cross Magazine, November 1917)
+  - raid: A marching brass band in white and red uniforms (Ladies' Home Journal, July 1916)
+  - follow: A man in headphones listening to a football game on the radio (Popular Science Monthly, November 1922)
+  - welcome-back: Grandmother welcoming children at a snowy front door (Woman's Home Companion, December 1927)
+  - hello: A smiling woman talking on a candlestick telephone (Good Housekeeping, October 1911)
+  - hydrate: A farm boy drinking water from a jug (The American Magazine, July 1927)
+  - transmission: A radio operator in headphones tapping a telegraph key (The Experimenter, April 1925)
+  - channel: A smiling woman in headphones turning a radio dial (Radio News, June 1923)
+  - standby: 'Local Interference': a radio fan's listening ruined by a parrot, a child and a phone call (Radio News, December 1923)
+  - reactor: Evening-dressed partygoers watching fireworks (Ladies' Home Journal, July 1930)
+  - sticky: A woman seated on a bench writing in a book (Holland's Magazine, September 1908)
+  - crew: Boy Scouts marching with flag, drum and fife (Boys' Life, February 1928)
+  - fart: 'The Loud Speaker': a couple wincing as a man barges in with a radio horn (Liberty, April 17 1926)
+  - horoscope: Wheel of the zodiac signs (Collier's, January 1 1910)
 - **Magazine covers (round the edges, and in the UFO, rocket, raid, hydrate and fart effects):** whole Galaxy Science Fiction covers, 1951 to 1952. The publisher didn't renew the copyrights, and Wikimedia Commons lists the covers as public domain.
 - **Walls:** newsprint; Westinghouse Micarta "Fancy-Free" laminate, 1956; Garrison-Wagner Christmas catalog stars, 1941. Vintage laminate and catalog scans.
 - **Vintage Horoscope:** *Heavenly Planets and the Future Revealed*, translated by George S. Wolf, Cleveland, 1892 (public domain). The book skips Aries, so that card uses its March paragraph.
