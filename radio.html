@@ -13,19 +13,20 @@
 /* Lady K radio: a hidden page that plays a YouTube live music stream (Lofi Girl and friends).
    It sits on this https site because YouTube only plays embeds on a real web page.
    The desk page or the overlay steers it with messages: {hlk:"radio", cmd:"play"|"pause"|"volume"|"station", v}. */
-var STATIONS = {
-  lofigirl:  { name: "Lofi Girl",          channel: "UCSJ4gkVC6NrvII8umztf0Ow", video: "jfKfPfyJRdk" },   // lofi hip hop radio, beats to relax/study to
-  synthwave: { name: "Lofi Girl Synthwave", video: "4xDzrJKXOOY" },                                      // synthwave radio, beats to chill/game to
-  sleep:     { name: "Lofi Girl Sleep",     video: "rUxyKA_-grg" }                                       // sleepy lofi radio
+var STATIONS = {   // Lofi Girl's 24/7 live radios (youtube.com/@LofiGirl/streams). If an id stops working, the next one in its list plays.
+  lofigirl: { name: "Lofi Girl",        videos: ["rFZHOHl-L8A", "4t4AQ15yj1M", "VAlMDl00mYY"] },   // lofi hip hop radio, beats to relax/study to
+  rainy:    { name: "Lofi Girl Rainy",  videos: ["CwPCy1GLS38", "rFZHOHl-L8A"] },                  // sad lofi radio, beats for rainy days
+  synth:    { name: "Lofi Girl Synth",  videos: ["GSfT7H87zq4", "rFZHOHl-L8A"] },                  // synth ambient radio, deep space music
+  house:    { name: "Lofi Girl House",  videos: ["3PFJ9SETS4M", "rFZHOHl-L8A"] }                   // lofi house radio, lounge music
 };
 var key = (location.hash || "#lofigirl").slice(1), st = STATIONS[key] || STATIONS.lofigirl;
 var vol = 60, want = true, player = null, tried = 0, okTimer = null;
 function tell(state, extra) { try { parent.postMessage(Object.assign({ hlk: "radio-status", state: state, station: key, name: st.name }, extra || {}), "*"); } catch (e) {} }
 function load() {
-  // by channel first, so it follows Lofi Girl's current live stream even when its video id changes; the known id is the backup
+  // the first id in the station's list, then the next if that one is gone
   var opts = { width: "100%", height: "100%", playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, origin: location.origin },
     events: { onReady: ready, onStateChange: change, onError: fail } };
-  if (tried === 0 && st.channel) { opts.playerVars.channel = st.channel; opts.videoId = "live_stream"; } else opts.videoId = st.video;
+  opts.videoId = st.videos[tried];
   player = new YT.Player("p", opts);
   clearTimeout(okTimer); okTimer = setTimeout(function () { if (!playing) fail(); }, 20000);
 }
@@ -37,7 +38,7 @@ function change(e) {
 }
 function fail() {
   if (playing) return;
-  if (tried === 0 && st.video) { tried = 1; try { player.destroy(); } catch (e) {} var d = document.createElement("div"); d.id = "p"; document.body.appendChild(d); load(); return; }
+  if (tried + 1 < st.videos.length) { tried++; try { player.destroy(); } catch (e) {} var d = document.createElement("div"); d.id = "p"; document.body.appendChild(d); load(); return; }
   tell("error");
 }
 addEventListener("message", function (e) {
