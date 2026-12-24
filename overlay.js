@@ -96,6 +96,7 @@ if (LOOK) {
   C.printAds = [{ file: `samples/ad-${LOOK}-1.png`, title: "Lady K prints" }, { file: `samples/ad-${LOOK}-2.png`, title: "Request a doodle" }];
 }
 stage.style.setProperty("--paper", `url("${asset("art/wall/newsprint.jpg")}")`);
+if (LOOK) stage.style.setProperty("--paper", `linear-gradient(${LOOK === "a" ? "#ebe4d7, #ebe4d7" : "#f7e2a3, #f7e2a3"})`);
 const hole = `polygon(evenodd, 0 0, 1920px 0, 1920px 1080px, 0 1080px, 0 0, ${P.x}px ${P.y}px, ${P.x}px ${P.y + P.h}px, ${P.x + P.w}px ${P.y + P.h}px, ${P.x + P.w}px ${P.y}px, ${P.x}px ${P.y}px)`;
 // the chrome bezel round the iPad, see-through in the middle
 const bez = $("bezel");
