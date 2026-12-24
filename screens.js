@@ -15,7 +15,7 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const qs = new URLSearchParams(location.search);
-  if ((qs.get("look") || C.look || "paper") !== "paper") document.body.classList.add("look-dark");   // config.js look
+  { const lk = qs.get("look") || C.look || "paper"; if (lk !== "paper") document.body.classList.add("look-dark", "look-" + lk); }   // config.js look
   const clock = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const ART = (C.wallArt || []).filter(Boolean);
   let onAir = true;

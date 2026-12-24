@@ -109,3 +109,9 @@ body.look-dark.credits .grain { background: url("art/afterdark/wall.png") 0 0 / 
 #break .cap span { font-size: 26px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #break .cap i { font-size: 19px; letter-spacing: .1em; margin-left: 4px; flex: none; }
 body.look-dark #tv header { background: linear-gradient(90deg, #1d2226, #bf749a); }
+/* Gold Paint look (config.js look "paint") */
+body.look-paint .wall, body.look-paint .wall.mint { background: url("art/paint/wall.jpg") center / cover no-repeat, #2a1a0e; }
+body.look-paint .wall::after { background: none; }
+body.look-paint #tv header { background: linear-gradient(90deg, #2a1a0e, #b0432d); }
+body.look-paint.credits #stage { background: url("art/paint/wall.jpg") center / cover no-repeat, #2a1a0e; }
+body.look-paint.credits .grain { background: rgba(20,12,6,.55); opacity: 1; mix-blend-mode: normal; }

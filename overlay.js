@@ -96,15 +96,17 @@ const LOOKS = {
        ads: [{ file: "samples/ad-b-1.png", title: "Lady K prints" }, { file: "samples/ad-b-2.png", title: "Request a doodle" }] }
 };
 LOOKS.a = LOOKS.afterdark;
+// "paint": a gold and olive painted wall (a piece of a 1996 magazine painting, not public domain) with rusty red and cream
+LOOKS.paint = { wall: "art/paint/wall.jpg", size: "1920px", color: "#2a1a0e", t1: "#2a1a0e", t2: "#b0432d", paper: "#efe3c4", ads: C.paintAds, name: "Gold Paint" };
 const LOOKNAME = (location.search.match(/[?&]look=(\w+)/) || [])[1] || C.look || "paper";
 const LOOK = LOOKS[LOOKNAME];
 stage.style.setProperty("--paper", `url("${asset("art/wall/newsprint.jpg")}")`);
 if (LOOK) {
-  WALLS.look = { file: LOOK.wall, size: "640px", color: LOOK.color, name: "After Dark", credit: "drawn for Lady K, colors from Mondo 2000" }; setWall("look");
+  WALLS.look = { file: LOOK.wall, size: LOOK.size || "640px", color: LOOK.color, name: LOOK.name || "After Dark", credit: LOOK.name ? "painted wall" : "drawn for Lady K, colors from Mondo 2000" }; setWall("look");
   document.documentElement.style.setProperty("--title1", LOOK.t1); document.documentElement.style.setProperty("--title2", LOOK.t2);
   if (LOOK.ads && LOOK.ads.length) C.printAds = LOOK.ads;
   stage.style.setProperty("--paper", `linear-gradient(${LOOK.paper}, ${LOOK.paper})`);
-  document.documentElement.classList.add("look-dark");
+  document.documentElement.classList.add("look-dark", "look-" + LOOKNAME);
 }
 const hole = `polygon(evenodd, 0 0, 1920px 0, 1920px 1080px, 0 1080px, 0 0, ${P.x}px ${P.y}px, ${P.x}px ${P.y + P.h}px, ${P.x + P.w}px ${P.y + P.h}px, ${P.x + P.w}px ${P.y}px, ${P.x}px ${P.y}px)`;
 // the chrome bezel round the iPad, see-through in the middle

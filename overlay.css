@@ -282,3 +282,5 @@ html.gamer #holeNote { background: #0b0d0c; color: #9fd9a8; font: 30px/1.4 VT323
 #collage .cut.art img { position: absolute; left: 7px; top: 7px; width: calc(100% - 14px); height: calc(100% - 14px); object-fit: cover; transition: opacity 2.5s ease; }
 /* After Dark look (config.js look): the game caption under the monitor gets a cream strip so it reads on the dark wall */
 html.look-dark #computer .gamecap { width: fit-content; max-width: 290px; margin: 4px auto 0; padding: 3px 10px; background: #ebe4d7; color: #1d2226; text-shadow: none; box-shadow: 2px 3px 0 rgba(0,0,0,.35); }
+/* Gold Paint look (config.js look "paint"): umber and rusty red window bars come from --title1/--title2; the game caption keeps its cream strip */
+html.look-paint #computer .gamecap { background: #efe3c4; color: #2a1a0e; }

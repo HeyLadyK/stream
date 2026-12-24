@@ -288,9 +288,17 @@ window.HLK = {
   commercialSoundInGame: 0.5,
 
   // ---------- THE LOOK ----------
-  // "afterdark" (dark wall in Mondo 2000 colors, drawn for Lady K, with Lady K's own ads) or "paper" (the old look:
+  // "afterdark" (dark wall in Mondo 2000 colors, drawn for Lady K, with Lady K's own ads), "paint" (a gold and olive
+  // painted wall with rusty red and cream, with Lady K's own ads in those colors) or "paper" (the old look:
   // the background below and the 1920s print ads). The Starting Soon, Be Right Back and credits screens follow it too.
   look: "afterdark",
+  // Lady K's ads in the "paint" colors
+  paintAds: [
+    { file: "art/paint/ad-prints.png", title: "Lady K prints" },
+    { file: "art/paint/ad-doodle.png", title: "Request a doodle" },
+    { file: "art/paint/ad-mornings.png", title: "Early mornings" },
+    { file: "art/paint/ad-sayhi.png", title: "Say hi in chat" }
+  ],
   // Lady K's own ads, shown by the "Word From Our Sponsor" reward when look is "afterdark"
   houseAds: [
     { file: "art/afterdark/ad-prints.png", title: "Lady K prints" },
