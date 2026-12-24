@@ -115,7 +115,7 @@ const FACES = [ // portraits for crew badges: x0, y0, size (fractions of cover w
 ];
 function face(i) {
   const [file, x0, y0, s] = FACES[i % FACES.length]; const d = el("div", "face"), img = el("img");
-  img.onload = () => { const iw = 62 / s, ih = iw * img.naturalHeight / img.naturalWidth; Object.assign(img.style, { width: iw + "px", height: ih + "px", left: -x0 * iw + "px", top: -y0 * ih + "px" }); };
+  img.onload = () => { const iw = (DESK ? 62 : 44) / s, ih = iw * img.naturalHeight / img.naturalWidth; Object.assign(img.style, { width: iw + "px", height: ih + "px", left: -x0 * iw + "px", top: -y0 * ih + "px" }); };
   img.src = asset(file); d.appendChild(img); return d;
 }
 
@@ -335,7 +335,7 @@ const crew = [];
 function addCrew(name, note) {
   if (crew.includes(name)) return; crew.push(name);
   const b = el("div", "badge"); b.append(face(crew.length - 1), el("span", "", name)); b.title = note || "";
-  const box = $("badges"); box.appendChild(b); while (box.children.length > (DESK ? 8 : 16)) box.firstChild.remove();
+  const box = $("badges"); box.appendChild(b); while (box.children.length > (DESK ? 8 : 10)) box.firstChild.remove();
 }
 
 /* ---------- the effects (commands, redeems, alerts) ---------- */
@@ -479,7 +479,7 @@ const REDEEMS = {
   sticky: FX.sticky, transmission: FX.transmission, channel: FX.channel, rocket: FX.rocket, crew: FX.crew, hydrate: FX.hydrate,
   static: FX.static, doitlady: FX.doitlady, meme: FX.meme, ad: FX.printad, commercial: FX.commercial, magazine: (u, t) => FX.page(u, t, "magazine"),
   classified: FX.classified, recipe: (u, t) => FX.page(u, t, "recipe"), horoscope: FX.horoscope,
-  surf: FX.channel, ufo: FX.ufo, fart: FX.fart,
+  surf: FX.channel, ufo: FX.ufo, fart: FX.fart, vote: () => { if (!DESK) startPoll(); },
   sound: (u, t) => setSound(/radio|music/i.test(t || "") ? "radio" : /tv|vcr/i.test(t || "") ? "tv" : "", u)   // "TV or Radio": one press swaps to the other
 };
 
@@ -497,7 +497,8 @@ function startPoll() {
   setTimeout(() => {
     const counts = opts.map((_, i) => [...votes.values()].filter(v => v === i).length);
     const win = counts.indexOf(Math.max(...counts)); tally.textContent = counts.some(Boolean) ? `Winner: ${opts[win].title}` : "No votes, so this tape keeps playing";
-    if (counts.some(Boolean)) playTape(opts[win], "surf");   // nobody voted: nothing changes by itself poll = null; setTimeout(() => close(p), 4000);
+    if (counts.some(Boolean)) playTape(opts[win], "surf");   // nobody voted: nothing changes by itself
+    poll = null; setTimeout(() => close(p), 4000);
   }, (C.pollSeconds || 60) * 1000);
 }
 
@@ -536,7 +537,7 @@ function handle(m) {
   // you and your mods only
   if (boss && c === "bind") { const name = arg.toLowerCase().trim(); if (REDEEMS[name]) { pendingBind = name; addLine("", `Redeem any text reward now to link it to "${name}"`, null, null, true); } else addLine("", `Effects: ${Object.keys(REDEEMS).join(", ")}`, null, null, true); return; }
   if (boss && c === "unbind") { for (const k in binds) delete binds[k]; try { localStorage.setItem("hlk-binds", "{}"); } catch (e) {} return addLine("", "All redeem links cleared", null, null, true); }
-  if (boss && c === "poll") return startPoll();
+  if ((c === "poll" || c === "vote") && !DESK && (boss || cool("vote", user, boss))) return startPoll();
   if (boss && c === "fx" && REDEEMS[arg.split(" ")[0]]) return REDEEMS[arg.split(" ")[0]](user, arg.split(" ").slice(1).join(" "));
 }
 function showHelp() {

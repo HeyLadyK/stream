@@ -56,9 +56,9 @@ In OBS, use it like your current desk source: Browser source, Local file, 1920 �
 ## 5. Chat commands (anyone)
 `!commands` · `!tv` turns the TV on, `!radio` turns the radio on (one turns the other off) · `!tape` / `!tape 50s` / `!tape 80s` / `!tape 90s` · `!rewind` · `!game` · `!radio list` / `!radio rainy` · `!whatson` · `!ufo` · `!rocket` · `!static` · `!lurk`
 
-Every 15 minutes a vote picks the next tape (chat types 1, 2 or 3). If nobody votes, the tape keeps playing.
+A vote for the next tape starts only when someone asks: anyone can type `!vote` (it has a cooldown), or redeem **Vote on the Next Tape**. Chat then types 1, 2 or 3. If nobody votes, the tape keeps playing. To have votes start on a timer instead, set `pollEveryMinutes` in config.js.
 
-You and your mods only: `!poll`, `!fx sticky hello` (fires any effect), `!bind sticky` then redeem a reward (links a reward that doesn't match a title), `!unbind`.
+You and your mods only: `!poll` (a vote with no cooldown), `!fx sticky hello` (fires any effect), `!bind sticky` then redeem a reward (links a reward that doesn't match a title), `!unbind`.
 
 ## 6. Things that happen by themselves
 - **Your typing shows on screen:** anything you type in chat that isn't a command pops up in LADYK.TXT by the drawing.

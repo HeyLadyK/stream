@@ -14,9 +14,9 @@ window.HLK = {
   allowUnclear: false,          // true lets "unclear" tapes and games play. Your call, not mine.
 
   cooldowns: {                  // seconds. You and your mods skip all of these.
-    tape: 45, game: 60, radio: 60, ufo: 20, static: 120, rocket: 30, everyone: 4
+    tape: 45, game: 60, radio: 60, ufo: 20, static: 120, rocket: 30, vote: 300, everyone: 4
   },
-  pollEveryMinutes: 15,         // a "pick the next tape" vote pops up this often (0 turns it off)
+  pollEveryMinutes: 0,          // 0 = votes only start when someone asks (!vote) or redeems; a number starts one that often
   pollSeconds: 60,
   reactorGoal: 120,             // chat messages (bits count extra) to fill the Atomic Reactor
 
@@ -35,7 +35,7 @@ window.HLK = {
 
   // Name your Twitch rewards exactly like this and they work with no extra step (matched by title):
   redeemTitles: {
-    "Sticky Note": "sticky", "Incoming Transmission": "transmission", "Change the Channel": "channel",
+    "Sticky Note": "sticky", "Vote on the Next Tape": "vote", "Incoming Transmission": "transmission", "Change the Channel": "channel",
     "Launch a Rocket": "rocket", "Join the Crew": "crew", "Hydrate Lady K": "hydrate", "Please Stand By": "static",
     "Do It, Lady!": "doitlady", "Funny Old Ad": "ad", "Commercial Break": "commercial", "Flying Saucer": "ufo",
     "Random Magazine Page": "magazine", "Vintage Classified": "classified", "Vintage Recipe": "recipe",

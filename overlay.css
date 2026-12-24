@@ -223,8 +223,8 @@ html.desk, html.desk body { background: transparent !important; }
 /* the overlay's own page: the Etch A Sketch on the left (it ends near x 1214), everything else in a column from x 1240 to 1900 */
 html:not(.desk) #vcr { left: 1240px; top: 20px; width: 500px; }
 html:not(.desk) #computer { left: 1240px; top: 498px; width: 318px; }
-html:not(.desk) #chat { left: 1572px; top: 494px; width: 328px; height: 404px; }
-html:not(.desk) #crew { left: 1240px; top: 806px; width: 660px; height: 172px; overflow: hidden; }
+html:not(.desk) #chat { left: 1572px; top: 494px; width: 328px; height: 484px; }
+html:not(.desk) #crew { left: 1240px; top: 806px; width: 318px; height: 172px; overflow: hidden; }
 html:not(.desk) #board { left: 1240px; top: 988px; width: 660px; height: 46px; }
 #etch { position: absolute; pointer-events: none; filter: drop-shadow(8px 10px 0 rgba(0,0,0,.4)); }
 #holeNote { position: absolute; display: grid; place-items: center; text-align: center; white-space: pre-line;
@@ -247,4 +247,6 @@ html:not(.desk) #notes { position: absolute; left: 214px; top: 826px; width: 836
 html:not(.desk) #notes .note { width: 190px; min-height: 0; max-height: 160px; font-size: 23px; line-height: .92; overflow: hidden; }
 html:not(.desk) #notes .note:nth-last-child(n+5) { display: none; }   /* four at a time */
 .tvdark #tape, .tvdark #tapeStill { opacity: 0; }
-html:not(.desk) #badges { height: 128px; }
+html:not(.desk) #badges { height: 146px; gap: 6px; padding: 4px 4px; }
+html:not(.desk) .badge { width: 54px; font-size: 13px; }
+html:not(.desk) .badge .face { width: 44px; height: 44px; }
