@@ -532,7 +532,7 @@ const FX = {
     f.animate([{ transform: from }, { transform: to }], { duration: dur, easing: up ? "ease-in" : "ease-in-out" }).onfinish = () => f.remove();
   },
   ufo(user) {   // the family saucer flies in large, then bobs gently away into the distance, shrinking until it's gone
-    const f = el("div", "flyer saucer"), img = el("img"); img.alt = ""; img.src = asset(C.saucerArt || "art/saucer.webp"); f.appendChild(img);
+    const f = el("div", "flyer saucer"), img = el("img"); img.alt = ""; img.src = asset(C.saucerArt || "art/saucer.webp?v=2"); f.appendChild(img);
     if (user) f.appendChild(el("div", "tag", user)); fx.appendChild(f);
     const dur = Math.round(6500 * FLY), W0 = 520, sy = 460 + rand(180), vx = 1300 + rand(350), vy = 150 + rand(200), sx = -W0 / 2 - 80;
     const frames = []; for (let i = 0; i <= 80; i++) {
