@@ -12,7 +12,7 @@
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atomic+Age&family=VT323&family=Reenie+Beanie&family=Special+Elite&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="overlay.css?v=15">
+<link rel="stylesheet" href="overlay.css?v=16">
 </head>
 <body>
 <div id="stage">
@@ -43,16 +43,17 @@
     <footer id="tapeInfo">Loading tape…</footer>
   </section>
 
-  <!-- the little computer -->
-  <!-- the little computer -->
+  <!-- the computer: a late-1990s monitor from a magazine ad, with the game longplay warped into its screen -->
   <section id="computer">
-    <div class="crt"><div class="glass">
-      <video id="game" muted playsinline></video>
-      <img id="gameStill" alt="">
-      <div class="scan"></div>
-    </div></div>
-    <div class="chin"><span id="gameName">LONGPLAY</span><i class="led"></i></div>
-    <div class="base"><span id="gameCredit"></span></div>
+    <div class="mon">
+      <div class="glass" id="glass">
+        <video id="game" muted playsinline></video>
+        <img id="gameStill" alt="">
+        <div class="scan"></div>
+      </div>
+      <img class="monitor" src="art/monitor.png" alt="">
+    </div>
+    <div class="gamecap"><span id="gameName">LONGPLAY</span><span id="gameCredit"></span></div>
   </section>
 
   <!-- chat, since the mic is off -->
@@ -89,7 +90,7 @@
 
 <div id="demoPanel" hidden></div>
 
-<script src="config.js?v=15"></script>
-<script src="overlay.js?v=15"></script>
+<script src="config.js?v=16"></script>
+<script src="overlay.js?v=16"></script>
 </body>
 </html>

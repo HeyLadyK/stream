@@ -80,6 +80,7 @@ Internet radio stations like SomaFM or Nightride FM aren't licensed for Twitch, 
 Open `overlay.html` in Chrome on your PC with `#demo` on the end of the address (for example `file:///C:/Users/you/Documents/HeyLadyK%20overlay/overlay.html#demo`). The VCR and the little computer play the real archive.org videos there, fake chat runs, and a button row fires every effect. The fake chat is only chatter, so nothing changes unless you press a button. Click once anywhere for sound: the demo then plays the Lofi station. The claude.ai preview can't play outside video, so it shows stills.
 
 ## Where everything comes from
+- **Game monitor** (`art/monitor.png`): a ViewSonic monitor cut out of a late-1990s magazine ad, with its screen cut out for the game. Not public domain; used as a cut-out picture.
 - **Etch A Sketch frame** (`art/etch.webp`): photo by Etcha, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), with the screen cut out.
 - **Alert pictures** (`art/alerts`, chosen under `alertPictures` in `config.js`): US magazine covers and ads from 1908 to 1930, public domain in the US, from restored scans in archive.org's magazineart collection:
   - sub: A boy watching fans buy grandstand tickets at a ballpark (The Country Gentleman, July 1930)

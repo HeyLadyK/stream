@@ -229,3 +229,15 @@ html:not(.desk) #board { left: 1240px; top: 906px; width: 660px; height: 128px; 
 #etch { position: absolute; pointer-events: none; filter: drop-shadow(8px 10px 0 rgba(0,0,0,.4)); }
 #holeNote { position: absolute; display: grid; place-items: center; text-align: center; white-space: pre-line;
   background: #2a2622; color: #cfc6b3; font: 28px/1.4 "Special Elite", monospace; border-radius: 30px; }
+
+/* the game monitor: the screen hole in art/monitor.png (375 x 384) has its corners at
+   (85,47) (336,54) (336,257) (85,260); overlay.js warps the game to fit them */
+#computer { width: 300px; }
+#computer .mon { position: relative; width: 300px; height: 307px; }
+#computer .monitor { position: absolute; left: 0; top: 0; width: 300px; height: auto; pointer-events: none; filter: drop-shadow(4px 6px 0 rgba(0,0,0,.25)); }
+#computer .glass { position: absolute; left: 0; top: 0; width: 400px; height: 300px; transform-origin: 0 0; border-radius: 0; overflow: hidden; background: #0c1410; box-shadow: none; }
+#computer .glass video, #computer .glass img { inset: 0; width: 100%; height: 100%; border-radius: 0; object-fit: cover; }
+#computer .glass::after { border-radius: 0; }
+#computer .gamecap { margin-top: 2px; text-align: center; font: 17px/1.15 VT323, monospace; color: #3a3428; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+#computer .gamecap span { display: block; }
+#computer #gameCredit { font-size: 14px; opacity: .8; }

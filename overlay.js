@@ -190,8 +190,23 @@ const game = $("game"), gameStill = $("gameStill");
 let nowGame = null;
 $("gameCredit").textContent = games.length ? (C.gameCredit || "") : "";
 if (!games.length) $("computer").style.display = "none";
+// warp the game into the monitor's screen: map the glass box onto the four screen corners (a CSS perspective transform)
+(function fitGlass() {
+  const g = $("glass"); if (!g) return; const k = 300 / 375;   // the monitor is shown at 300 px wide
+  const Q = [[85, 47], [336, 54], [336, 257], [85, 260]].map(([x, y]) => [x * k, y * k]);
+  const w = 400, h = 300;
+  // solve the homography that sends (0,0) (w,0) (w,h) (0,h) to the four corners
+  const src = [[0, 0], [w, 0], [w, h], [0, h]], A = [], b = [];
+  for (let i = 0; i < 4; i++) { const [x, y] = src[i], [u, v] = Q[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); }
+  for (let i = 0; i < 8; i++) { let m = i; for (let r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r;
+    [A[i], A[m]] = [A[m], A[i]]; [b[i], b[m]] = [b[m], b[i]];
+    for (let r = 0; r < 8; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let c = i; c < 8; c++) A[r][c] -= f * A[i][c]; b[r] -= f * b[i]; } }
+  const [a1, a2, a3, b1, b2, b3, c1, c2] = b.map((v, i) => v / A[i][i]);
+  g.style.transform = `matrix3d(${a1},${b1},0,${c1},${a2},${b2},0,${c2},0,0,1,0,${a3},${b3},0,1)`;
+})();
 async function playGame(g) {
-  if (!g) return; nowGame = g; $("gameName").textContent = `${g.sys} · ${g.title}`.toUpperCase().slice(0, 30);
+  if (!g) return; nowGame = g; $("gameName").textContent = `${g.sys} · ${g.title}`.toUpperCase().slice(0, 34);
   try {
     if (PREVIEW) throw new Error("preview");
     const f = await fileFor(g); game.src = f.url; gameStill.src = "";
