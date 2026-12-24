@@ -1051,7 +1051,7 @@ function demo() {
     "Transmission": () => FX.transmission(pick(people), "greetings from the moon base, keep drawing"),
     "Change channel": () => FX.channel(pick(people), ""), "Rewind": () => FX.rewind(), "Launch rocket": () => FX.rocket(pick(people), ""), "UFO": () => FX.ufo(pick(people)),
     "Static": () => FX.static(pick(people)), "Hydrate": () => FX.hydrate(pick(people)), "Do it lady": () => FX.doitlady(pick(people)),
-    "Ad break": () => FX.printad(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
+    "Ad break": () => FX.printad(pick(people)), "Commercial": () => FX.commercial(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
     "Recipe": () => FX.page(pick(people), "", "recipe"), "Horoscope": () => FX.horoscope(pick(people), pick(["", "", "I'm a Leo", "gemini", "born in march"])),
     "Space": () => FX.channel(pick(people), "space"), "Spooky": () => FX.channel(pick(people), "spooky"), "Cozy": () => FX.channel(pick(people), "cozy"),
     "Computing": () => FX.channel(pick(people), "computing"), "!stations": () => showStations(), "Mod types !game": () => swapGame("you", ""),
