@@ -42,7 +42,7 @@ Make these in Twitch (Creator Dashboard > Viewer Rewards > Channel Points). With
 | Vintage Classified | one small ad cut out of Popular Mechanics, December 1928 (nine so far) |
 | Vintage Recipe | a page from A Jell-O Year (1924) or the USDA's Family Fare (1950) |
 | Vintage Horoscope | a real reading from an 1892 fortune book, as a newspaper clipping. Tick "Require viewer to enter text" so they can type their sign or birth month |
-| TV or Radio Sound | flips the sound between the VCR and the radio; they can type tv or radio |
+| TV or Radio | one press swaps between the TV sound and the radio (the old title "TV or Radio Sound" works too) |
 | Fart | your Streamer.bot sound plays as now; the overlay adds a shocked face, a green cloud and a PHEW! (rename "Fart" in `config.js` to your reward's exact title) |
 
 ## Desk Plus: the overlay on your Etch A Sketch desk
@@ -50,11 +50,11 @@ Make these in Twitch (Creator Dashboard > Viewer Rewards > Channel Points). With
 - Chat shows as label-maker strips along the bottom of the Etch A Sketch, and the newest sticky note sits beside them.
 - The little game computer sits in the gap between the Etch A Sketch and the TV.
 - Every redeem and alert pops up over the drawing as usual.
-- The desk page's own TV and radio stay in charge of the sound. Chat types `!tv`, `!radio` or `!sound tv` / `!sound radio` (same vote and wait as `!tune`). The "TV or Radio Sound" and "Change the Channel" rewards switch it straight away.
+- The desk page's own TV and radio stay in charge of the sound. Chat types `!tv` or `!radio` (same vote and wait as `!tune`). The "TV or Radio" and "Change the Channel" rewards switch it straight away.
 In OBS, use it like your current desk source: Browser source, Local file, 1920 × 1080, Control audio via OBS, iPad capture underneath.
 
 ## 5. Chat commands (anyone)
-`!commands` · `!sound tv` / `!sound radio` (only one plays at a time) · `!tape` / `!tape 50s` / `!tape 80s` / `!tape 90s` · `!rewind` · `!game` · `!radio list` / `!radio chills` · `!whatson` · `!ufo` · `!rocket` · `!static` · `!lurk`
+`!commands` · `!tv` turns the TV on, `!radio` turns the radio on (one turns the other off) · `!tape` / `!tape 50s` / `!tape 80s` / `!tape 90s` · `!rewind` · `!game` · `!radio list` / `!radio rainy` · `!whatson` · `!ufo` · `!rocket` · `!static` · `!lurk`
 
 Every 15 minutes a vote picks the next tape (chat types 1, 2 or 3). If nobody votes, the tape keeps playing.
 
@@ -69,17 +69,43 @@ You and your mods only: `!poll`, `!fx sticky hello` (fires any effect), `!bind s
 - **Nothing changes the tape by itself:** a vote with no votes leaves the tape playing. A tape that ends moves on to the next one.
 
 ## 7. The radio
-`!radio list` shows the dial. Everything on it is cleared to play on stream:
-- **Lofi:** *Lofi Ambient Songs* by Loyalty Freak Music, released as CC0 (public domain).
-- **Podcast Beats:** *Music for Podcasts 4* by Lee Rosevere, CC BY 3.0 (the credit shows when you hover the radio in the taskbar).
-- **My Music:** your own files. Make a `music` folder next to `overlay.html`, put tracks in it and list them in `config.js` under the My Music station, like `"music/rainy-window.mp3"`. StreamBeats by Harris Heller is free lofi made for streams: download the albums from its Bandcamp for $0, and check streambeats.com/licensing first.
+The radio is on when the overlay starts, on **Lofi Girl** (provided by Lofi Girl, youtube.com/@LofiGirl). `!tv` turns the TV sound on and the radio off; `!radio` turns the radio back on, and `!radio rainy` picks a station. `!radio list` shows the dial:
+- **Lofi Girl**, **Lofi Girl Rainy**, **Lofi Girl Synth:** Lofi Girl's 24/7 live radios on YouTube, played by `radio.html`. If YouTube won't play one, the radio switches to Lofi Album.
+- **Lofi Album:** *Lofi Ambient Songs* by Loyalty Freak Music, released as CC0 (public domain).
+- **Podcast Beats:** *Music for Podcasts 4* by Lee Rosevere, CC BY 3.0.
+- **My Music:** your own files. Make a `music` folder next to `overlay.html`, put tracks in it and list them in `config.js` under the My Music station.
 
-Internet radio stations like SomaFM or Nightride FM aren't licensed for Twitch, so they aren't on the dial. Real vaporwave is almost all built from copyrighted samples, so there's no safe station for it yet.
+Volumes for the TV, the radio and the alert sounds are under `volumes` in `config.js`.
 
 ## 8. Try it without going live
 Open `overlay.html` in Chrome on your PC with `#demo` on the end of the address (for example `file:///C:/Users/you/Documents/HeyLadyK%20overlay/overlay.html#demo`). The VCR and the little computer play the real archive.org videos there, fake chat runs, and a button row fires every effect. The fake chat is only chatter, so nothing changes unless you press a button. Click once anywhere for sound: the demo then plays the Lofi station. The claude.ai preview can't play outside video, so it shows stills.
 
 ## Where everything comes from
+- **Alert sounds** (`sounds`, chosen under `alertSounds` in `config.js`), from archive.org:
+  - hydrate: water poured into a cup (Water Pouring, Into Cup, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - sticky: pencil scribbling on paper (Pencil, Writing, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - transmission: Morse code beeps (Morse Code, Transmission, Beeps, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - channel: ratchet dial clicking round (Dryer, Ratchet Dial, Turning, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - rewind: VCR rewinding a VHS tape (VCR, Rewinding VHS Tape, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - rocket: slow low whoosh (Slow, Low Whoosh, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - ufo: retro 1950s theremin warble (Ethereal Space Sounds, Retro 50's Theremin, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - static: burst of static then a 1 kHz test tone (White Noise + 1khz Tone, TV Sign Off, Heart Monitor Failure, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - crew: ship's bell ring (Ship, Ringing, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - page: magazine page flip (Magazine, Page Flip, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - classified: typewriter typing then a bell ding (Typewriter + Ding, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - recipe: kitchen timer ding (Timer Ding, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - horoscope: harp glissando up (Harp, Gliss Up, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - ad: cash drawer clunk and desk bell (Cash Register, Drawer, Open, Close, Bell + Desk, Ring 01, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - sub: two-note tubular bell chime (ding-dong) (Tubular, Down The Scale, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - gift: sleigh bells jingle (Sleigh Bells Jingle, Single, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - bits: coins dropping and spinning (Penny, Drop, Spin 01 + Nickel, Drop, Spin 01 + Quarter, Drop, Spin 03, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - raid: snare roll into a trumpet ta-da (Drum, Snare, Roll + 'Ta Da!', Duo Trumpet, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - follow: AM radio tuning whistles (Tuning, AM Radio, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - welcome-back: shop door opening with bells (Shop, Open, Close, Bells Jingle, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - hello: vintage rotary phone ringing (one ring) (Automatic Electric (AE) Telephone Ringing (Red_AE80), Cloud16 Films, CC BY 4.0 (credit: "Automatic Electric (AE) Telephone Ringing" by Cloud16 Films, archive.org, CC BY 4.0))
+  - reactor: firework pop and crowd cheering (Fireworks, Pop, Whistle + Crowd Applause, Cheering, Yelling, Whooping, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+  - poll: soft department-store chime (Department Store Paging, Door Sample, Nicholas A. Judy (The Designer's Choice), CC0 (public domain dedication))
+- **Lofi Girl** radio: provided by Lofi Girl (youtube.com/@LofiGirl), played through YouTube's own player.
 - **Game monitor** (`art/monitor.png`): a ViewSonic monitor cut out of a late-1990s magazine ad, with its screen cut out for the game. Not public domain; used as a cut-out picture.
 - **Etch A Sketch frame** (`art/etch.webp`): photo by Etcha, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), with the screen cut out.
 - **Alert pictures** (`art/alerts`, chosen under `alertPictures` in `config.js`): US magazine covers and ads from 1908 to 1930, public domain in the US, from restored scans in archive.org's magazineart collection:

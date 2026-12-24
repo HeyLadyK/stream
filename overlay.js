@@ -51,6 +51,7 @@ if (!DESK) {   // on its own page, the overlay brings its own Etch A Sketch (pho
   const EW = 1180, ES = EW / 969, ex = P.x - Math.round(136 * ES), ey = P.y - Math.round(142 * ES);
   const etch = el("img"); etch.id = "etch"; etch.alt = ""; etch.src = asset("art/etch.webp");
   Object.assign(etch.style, { left: ex + "px", top: ey + "px", width: EW + "px" }); stage.insertBefore(etch, $("collage"));   // under every window and pop-up
+  stage.appendChild($("notes"));   // sticky notes sit on the Etch A Sketch's red bottom edge, between the knobs
   if (DEMO) { const h = el("div", "", `Your iPad mirroring shows here\nOBS: x ${P.x}, y ${P.y}, ${P.w} × ${P.h}`); h.id = "holeNote"; Object.assign(h.style, { left: P.x + "px", top: P.y + "px", width: P.w + "px", height: P.h + "px" }); stage.insertBefore(h, etch); }
 }
 const wall = $("wall");
@@ -216,49 +217,84 @@ async function playGame(g) {
   ticker();
 }
 
-/* ---------- radio ---------- */
-const radios = (C.radio || []).filter(ok);
+/* ---------- sound: TV on or Radio on, one turns the other off ---------- */
+// Volumes (config.js "volumes"), the radio stations and Lofi Girl. On the desk page this overlay stays silent apart from
+// its alert sounds: the desk plays the TV and the radio itself.
+const VOL = Object.assign({ tv: 1, radio: 1, alerts: 0.6 }, C.volumes || {});
+const radios = (C.radio || []).filter(ok).filter(r => r.type !== "off");
 let nowRadio = radios.find(r => r.name === C.radioStart) || radios[0];
+let soundMode = "radio", hushed = false, ducked = 0, duckTimer = null;
+const radioAudio = new Audio(); radioAudio.loop = true;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+function radioLevel() { return hushed || soundMode !== "radio" ? 0 : VOL.radio * (ducked ? 0.55 : 1); }
+function applyLevels() {
+  radioAudio.volume = clamp01(radioLevel() * 0.8);
+  const fr = $("radioFrame"); try { fr.contentWindow.postMessage({ hlk: "radio", cmd: "volume", v: Math.round(radioLevel() * 55) }, "*"); } catch (e) {}
+  const tvOn = !DESK && !hushed && soundMode === "tv";
+  tape.muted = !tvOn; tape.volume = clamp01(VOL.tv * (C.tvVolume == null ? 0.8 : C.tvVolume) * (ducked ? 0.55 : 1));
+  if (tvOn) tape.play().catch(() => { tape.muted = true; tape.play().catch(() => {}); });
+  document.documentElement.classList.toggle("tvdark", soundMode === "radio" && C.tvPictureWhenRadio === "dark");
+}
+function duck(ms) {   // music dips a little under an alert sound
+  if (DESK) { try { parent.postMessage({ hlk: "duck", ms }, "*"); } catch (e) {} return; }
+  ducked++; applyLevels(); clearTimeout(duckTimer); duckTimer = setTimeout(() => { ducked = 0; applyLevels(); }, ms);
+}
+function label() {
+  const t = $("taskRadio"); if (!t) return;
+  t.textContent = soundMode === "tv" ? "📺 TV on" : "📻 Radio on: " + (nowRadio ? nowRadio.name : "");
+  t.title = soundMode === "radio" && nowRadio ? nowRadio.credit || "" : "";
+}
 async function tuneRadio(r) {
-  if (!r) return; nowRadio = r; const fr = $("radioFrame");
-  soundMode = "radio"; tape.muted = true;
-  $("taskRadio").textContent = "📻 Radio: " + r.name;
-  if (PREVIEW || r.type === "off") { fr.removeAttribute("src"); return; }
-  if (r.type === "page" && r.url) fr.src = r.url;   // any web page that plays music, in a hidden frame
+  if (!r || DESK) return; nowRadio = r; label(); const fr = $("radioFrame");
+  if (soundMode !== "radio") return;   // remembered for when the radio comes back on
+  if (PREVIEW) return;
+  radioAudio.pause(); radioAudio.onended = radioAudio.onerror = null;
+  if (r.type === "youtube") { radioAudio.removeAttribute("src"); fr.src = "radio.html#" + (r.station || "lofigirl"); fr.onload = () => applyLevels(); return; }
+  fr.removeAttribute("src");
+  if (r.type === "page" && r.url) { fr.src = r.url; return; }
+  let list = [];
   if (r.type === "archive") { try {   // every song in the album, one after another, starting at a random one
     const m = await meta(r.id); const fs = (m.files || []).filter(f => /VBR MP3|^MP3$/i.test(f.format || "")).sort((a, b) => a.name.localeCompare(b.name));
-    const list = fs.length ? fs.map(f => `https://archive.org/download/${encodeURIComponent(r.id)}/${f.name.split("/").map(encodeURIComponent).join("/")}`) : [(await fileFor(r, "audio")).url];
-    if (nowRadio !== r) return; fr.removeAttribute("src"); let i = rand(list.length); radioAudio.loop = list.length === 1;
-    radioAudio.onended = () => { if (nowRadio !== r) return; i = (i + 1) % list.length; radioAudio.src = list[i]; radioAudio.play().catch(() => {}); };
-    radioAudio.onerror = () => { if (nowRadio !== r || list.length < 2) return; i = (i + 1) % list.length; setTimeout(() => { radioAudio.src = list[i]; radioAudio.play().catch(() => {}); }, 1500); };
-    radioAudio.src = list[i]; radioAudio.play().catch(() => {}); } catch (e) {} }
-  if (r.type === "files") { fr.removeAttribute("src"); const list = (r.files || []).slice(); if (!list.length) return;
-    let i = rand(list.length); radioAudio.loop = false; radioAudio.onended = () => { if (nowRadio !== r) return; i = (i + 1) % list.length; radioAudio.src = list[i]; radioAudio.play().catch(() => {}); };
-    radioAudio.src = list[i]; radioAudio.play().catch(() => {}); }
-  if (r.type !== "archive" && r.type !== "files") radioAudio.pause();
-  $("taskRadio").title = r.credit || "";
+    list = fs.length ? fs.map(f => `https://archive.org/download/${encodeURIComponent(r.id)}/${f.name.split("/").map(encodeURIComponent).join("/")}`) : [(await fileFor(r, "audio")).url];
+  } catch (e) { return; } }
+  if (r.type === "files") list = (r.files || []).slice();
+  if (!list.length || nowRadio !== r || soundMode !== "radio") return;
+  let i = rand(list.length); radioAudio.loop = list.length === 1;
+  const next = () => { if (nowRadio !== r) return; i = (i + 1) % list.length; radioAudio.src = list[i]; radioAudio.play().catch(() => {}); };
+  radioAudio.onended = next; radioAudio.onerror = () => { if (list.length > 1) setTimeout(next, 1500); };
+  radioAudio.src = list[i]; applyLevels(); radioAudio.play().catch(() => {});
 }
-const radioAudio = new Audio(); radioAudio.loop = true;
-
-/* ---------- sound: the TV or the radio, never both ---------- */
-let soundMode = "radio";
+// Lofi Girl's page reports back; if YouTube won't play it, the radio falls back to the CC0 lofi album
+addEventListener("message", e => {
+  const d = e.data || {};
+  if (d.hlk === "radio-status") { if (d.state === "playing") applyLevels(); if (d.state === "error" && nowRadio && nowRadio.type === "youtube") { const fb = radios.find(r => r.name === nowRadio.fallback) || radios.find(r => r.type !== "youtube"); if (fb) { addLine("", `${nowRadio.name} isn't playing, so the radio switched to ${fb.name}`, null, null, true); tuneRadio(fb); } } }
+  if (d.hlk === "hush" && e.source === parent) hush(!!d.on);
+});
 function setSound(mode, user) {
   if (mode !== "tv" && mode !== "radio") mode = soundMode === "tv" ? "radio" : "tv";
-  if (mode === "radio") { tuneRadio(nowRadio); if (user) addLine("", `${user} switched the sound to the radio`, null, null, true); ticker(); return; }
-  soundMode = "tv"; radioAudio.pause(); $("radioFrame").removeAttribute("src");
-  tape.volume = Math.min(1, Math.max(0, C.tvVolume == null ? 0.8 : C.tvVolume)); tape.muted = false;
-  tape.play().catch(() => { tape.muted = true; tape.play().catch(() => {}); });
-  $("taskRadio").textContent = "🔊 Sound: TV"; $("taskRadio").title = "";
-  if (user) addLine("", `${user} turned the TV sound on`, null, null, true);
-  ticker();
+  if (DESK) return toDesk(user || "chat", mode === "tv" ? "!tv" : "!radio");
+  soundMode = mode;
+  if (mode === "radio") { tuneRadio(nowRadio); if (user) addLine("", `${user} turned the radio on`, null, null, true); }
+  else { radioAudio.pause(); $("radioFrame").removeAttribute("src"); if (user) addLine("", `${user} turned the TV on`, null, null, true); }
+  label(); applyLevels(); ticker();
+}
+// everything goes quiet (the Do It, Lady! clip), and alerts wait their turn until it's over
+function hush(on) {
+  hushed = on; applyLevels();
+  if (on) busyUntil = Infinity; else { busyUntil = Date.now() + GAP; pump(); }
+}
+// one short sound per alert (config.js alertSounds), a little under the music, never over the clip
+function sfx(key) {
+  const f = (C.alertSounds || {})[key]; if (!f || hushed || PREVIEW) return;
+  const a = new Audio(asset(f)); a.volume = clamp01(VOL.alerts); a.play().then(() => duck(Math.max(1500, (a.duration || 2) * 1000 + 300))).catch(() => {});
 }
 
 /* ---------- ticker ---------- */
 function ticker() {
   const bits = [
     "MIC OFF · SAY HI IN CHAT", "!tape changes the VCR", "!tape 50s  !tape 80s  !tape 90s",
-    games.length ? "!game swaps the cartridge" : "", radios.length > 1 ? "!radio picks the music · !radio list" : "",
-    soundMode === "tv" ? "!sound radio brings the music back" : "!sound tv to hear the VCR",
+    games.length ? "!game swaps the cartridge" : "", radios.length > 1 ? "!radio list for the stations" : "",
+    soundMode === "tv" ? "!radio turns the music back on" : "!tv turns the TV sound on",
     "!ufo  !rocket  !static", "!commands for the whole list",
     nowTape ? `NOW ON THE VCR: ${nowTape.title} (${nowTape.year})` : "",
     nowGame ? `ON THE COMPUTER: ${nowGame.title} (${nowGame.sys}, ${nowGame.year})` : ""
@@ -299,14 +335,14 @@ const crew = [];
 function addCrew(name, note) {
   if (crew.includes(name)) return; crew.push(name);
   const b = el("div", "badge"); b.append(face(crew.length - 1), el("span", "", name)); b.title = note || "";
-  const box = $("badges"); box.appendChild(b); while (box.children.length > 8) box.firstChild.remove();
+  const box = $("badges"); box.appendChild(b); while (box.children.length > (DESK ? 8 : 16)) box.firstChild.remove();
 }
 
 /* ---------- the effects (commands, redeems, alerts) ---------- */
 const NOTES = [];
 const FX = {
   sticky(user, text) {
-    const n = el("div", "note", clean(text) || "hi!"); n.style.setProperty("--r", (rand(9) - 4) + "deg"); n.appendChild(el("small", "", "— " + user));
+    sfx("sticky"); const n = el("div", "note", clean(text) || "hi!"); n.style.setProperty("--r", (rand(9) - 4) + "deg"); n.appendChild(el("small", "", "— " + user));
     const box = $("notes"); box.appendChild(n); NOTES.push(n); if (NOTES.length > 6) NOTES.shift().remove();
     setTimeout(() => { n.remove(); }, 10 * 60 * 1000);
   },
@@ -319,7 +355,7 @@ const FX = {
   },
   channel(user, text) { popup({ title: "CHANNEL.EXE", w: 420, y: 160, ms: 6000, html: withPic("channel", [line("h3", "Click!"), line("div", `${user} changed the channel`, "big")]) });
     if (DESK) { toDesk(user, clean(text) ? "!tv " + clean(text) : "!nextchannel"); return addLine("", `${user} changed the channel`, null, null, true); } const t = clean(text).toLowerCase(); const cat = (t.match(/50s|80s|90s|nasa|space/) || [])[0]; nextTape(cat === "nasa" || cat === "space" ? "90s" : cat); addLine("", `${user} changed the channel`, null, null, true); },
-  rewind(user) { const t = pick(tapes.filter(x => x !== nowTape)); playTape(t, "rew"); },
+  rewind(user) { sfx("rewind"); const t = pick(tapes.filter(x => x !== nowTape)); playTape(t, "rew"); },
   async fly(name, user, dir = "lr", w = 300) {
     const f = el("div", "flyer"); const c = cutout(name, w); f.appendChild(c); if (user) f.appendChild(el("div", "tag", user)); fx.appendChild(f);
     const y = 120 + rand(600), up = dir === "up";
@@ -339,9 +375,11 @@ const FX = {
   crew(user) { addCrew(user, "joined"); popup({ title: "CREW.LOG", w: 460, y: 180, html: withPic("crew", [line("h3", "Welcome aboard"), line("div", `${user} joined the crew`, "big")]) }); },
   hydrate(user) { popup({ title: "REMINDER.TXT", w: 420, y: 120, x: P.x + P.w - 460, html: withPic("hydrate", [line("h3", "Drink some water, Lady K!"), line("div", `asks ${user}`)]) }); },
   doitlady(user) {
+    if (DESK) { toDesk(user, "!doitlady"); busy(4000); return; }   // the desk page plays the clip from Lady K's PC and hushes everything
+    hush(true); busyUntil = 0; busy(25000);
     const v = el("video"); v.src = C.doItLadyClip || "clips/do-it-lady.mp4"; v.autoplay = true; v.playsInline = true;
     const p = popup({ title: "DO-IT-LADY.EXE", w: 560, y: 160, node: v, ms: 0 });
-    const done = () => close(p); v.onended = done; v.onerror = () => { v.replaceWith(line("div", "DO IT, LADY!", "big")); setTimeout(done, 4000); }; setTimeout(done, 20000);
+    let over = false; const done = () => { if (over) return; over = true; close(p); hush(false); }; v.onended = done; v.onerror = () => { v.replaceWith(line("div", "DO IT, LADY!", "big")); setTimeout(done, 4000); }; setTimeout(done, 120000);
   },
   meme(user, text) {
     const list = C.memes || []; if (!list.length) return FX.doitlady(user);
@@ -423,8 +461,11 @@ const FX = {
   }
 };
 // alerts and redeems wait their turn: each one starts after the one before has finished, plus a short gap
+// each one's sound starts with its picture (config.js alertSounds); the fart, memes, commercials and Do It, Lady! bring their own
+const SFX = { transmission: "transmission", channel: "channel", rocket: "rocket", ufo: "ufo", static: "static", crew: "crew", hydrate: "hydrate",
+  printad: "ad", page: a => a[2] === "recipe" ? "recipe" : "page", classified: "classified", horoscope: "horoscope", meltdown: "reactor", raid: "raid", sub: "sub", bits: "bits" };
 ["transmission", "channel", "rocket", "ufo", "static", "crew", "hydrate", "doitlady", "meme", "printad", "page", "classified", "horoscope", "commercial",
- "meltdown", "raid", "sub", "fart", "bits"].forEach(k => { const f = FX[k]; if (f) FX[k] = (...a) => { jobs.push(() => f(...a)); pump(); }; });
+ "meltdown", "raid", "sub", "fart", "bits"].forEach(k => { const f = FX[k]; if (f) FX[k] = (...a) => { jobs.push(() => { const sk = typeof SFX[k] === "function" ? SFX[k](a) : SFX[k]; if (sk) sfx(sk); return f(...a); }); pump(); }; });
 function showPage(url, caption, ms, crop) {
   if (!url) return; const fig = el("figure", "adcard pop"); fig.style.margin = 0;
   const img = el("img"); img.src = asset(url); img.alt = caption; img.onerror = () => fig.remove();
@@ -439,7 +480,7 @@ const REDEEMS = {
   static: FX.static, doitlady: FX.doitlady, meme: FX.meme, ad: FX.printad, commercial: FX.commercial, magazine: (u, t) => FX.page(u, t, "magazine"),
   classified: FX.classified, recipe: (u, t) => FX.page(u, t, "recipe"), horoscope: FX.horoscope,
   surf: FX.channel, ufo: FX.ufo, fart: FX.fart,
-  sound: (u, t) => DESK ? toDesk(u, "!sound " + (t || "")) : setSound(/radio|music/i.test(t || "") ? "radio" : /tv|vcr/i.test(t || "") ? "tv" : "", u)
+  sound: (u, t) => setSound(/radio|music/i.test(t || "") ? "radio" : /tv|vcr/i.test(t || "") ? "tv" : "", u)   // "TV or Radio": one press swaps to the other
 };
 
 /* ---------- polls ---------- */
@@ -447,7 +488,7 @@ let poll = null;
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 function startPoll() {
-  if (poll || tapes.length < 2) return;
+  if (poll || tapes.length < 2) return; sfx("poll");
   const opts = []; while (opts.length < Math.min(3, tapes.length)) { const t = pick(tapes); if (!opts.includes(t) && t !== nowTape) opts.push(t); }
   const votes = new Map(); const list = el("ol"); opts.forEach(t => list.appendChild(el("li", "", `${t.title} (${t.year})`)));
   const tally = el("div", "big", "Type 1, 2 or 3 in chat");
@@ -480,12 +521,14 @@ function handle(m) {
   const [, c, arg] = [cmd[0], cmd[1].toLowerCase(), cmd[2]];
   if (c === "commands" || c === "help") return showHelp();
   if (DESK && /^(sound|tv|vcr|tape|rewind|radio|whatson|nowplaying)$/.test(c)) return;
-  if (c === "sound" || ((c === "tv" || c === "vcr") && /sound|audio|on/i.test(arg))) { if (!cool("sound", user, boss)) return; const a = arg.toLowerCase(); return setSound(/radio|music|off/.test(a) && c === "sound" ? "radio" : /tv|vcr|on|sound/.test(a) || c !== "sound" ? "tv" : "", user); }
-  if ((c === "tape" || c === "tv" || c === "vcr") && cool("tape", user, boss)) { const a = arg.toLowerCase(); if (a === "list") return showTapes(); return nextTape((a.match(/50s|80s|90s/) || [])[0]); }
+  // !tv turns the TV on (and the radio off); !radio turns the radio on (and the TV off). !sound still works, quietly.
+  if (c === "sound") { if (!cool("sound", user, boss)) return; const a = arg.toLowerCase(); return setSound(/radio|music|off/.test(a) ? "radio" : /tv|vcr|on/.test(a) ? "tv" : "", user); }
+  if (c === "tv" || c === "vcr") { if (!cool("sound", user, boss)) return; const cat = (arg.toLowerCase().match(/50s|80s|90s/) || [])[0]; if (cat && cool("tape", user, boss)) nextTape(cat); return setSound("tv", user); }
+  if (c === "tape" && cool("tape", user, boss)) { const a = arg.toLowerCase(); if (a === "list") return showTapes(); return nextTape((a.match(/50s|80s|90s/) || [])[0]); }
   if (c === "rewind" && cool("tape", user, boss)) return FX.rewind(user);
   if (c === "game" && games.length && cool("game", user, boss)) return playGame(pick(games.filter(g => g !== nowGame)));
-  if (c === "radio") { if (!arg || arg === "list") return showRadio(); if (!cool("radio", user, boss)) return; const r = radios.find(r => r.name.toLowerCase().startsWith(arg.toLowerCase())); if (r) { tuneRadio(r); addLine("", `${user} tuned the radio to ${r.name}`, null, null, true); } return; }
-  if (c === "whatson" || c === "nowplaying") return popup({ title: "WHATSON.TXT", w: 560, x: 1200, y: 40, ms: 9000, html: [line("div", `VCR: ${nowTape ? nowTape.title + " (" + nowTape.year + ")" : "-"}`, "big"), line("div", `Computer: ${nowGame ? nowGame.title : "-"}`, "big"), line("div", `Radio: ${nowRadio ? nowRadio.name : "Off"}`, "big")] });
+  if (c === "radio") { if (arg === "list") return showRadio(); if (!cool("radio", user, boss)) return; const q = arg.toLowerCase().replace(/^lofi girl\s*/, ""); const r = arg ? radios.find(r => r.name.toLowerCase().startsWith(arg.toLowerCase())) || radios.find(r => r.name.toLowerCase().includes(q)) : null; if (r) nowRadio = r; setSound("radio", user); if (r) addLine("", `${user} tuned the radio to ${r.name}`, null, null, true); return; }
+  if (c === "whatson" || c === "nowplaying") return popup({ title: "WHATSON.TXT", w: 560, x: 1200, y: 40, ms: 9000, html: [line("div", `VCR: ${nowTape ? nowTape.title + " (" + nowTape.year + ")" : "-"}`, "big"), line("div", `Computer: ${nowGame ? nowGame.title : "-"}`, "big"), line("div", soundMode === "tv" ? "Sound: the TV" : `Radio: ${nowRadio ? nowRadio.name : ""}`, "big")] });
   if (c === "ufo" && cool("ufo", user, boss)) return FX.ufo(user);
   if (c === "rocket" && cool("rocket", user, boss)) return FX.rocket(user, "");
   if (c === "static" && cool("static", user, boss)) return FX.static(user);
@@ -497,7 +540,7 @@ function handle(m) {
   if (boss && c === "fx" && REDEEMS[arg.split(" ")[0]]) return REDEEMS[arg.split(" ")[0]](user, arg.split(" ").slice(1).join(" "));
 }
 function showHelp() {
-  const ol = el("ol"); (DESK ? ["!tv · !radio · !stations (the TV on the desk)", "!sound tv · !sound radio", "!game"] : ["!tape · !tape 50s / 80s / 90s · !rewind", "!game · !radio list", "!sound tv · !sound radio"]).concat([ "!ufo · !rocket · !static", (DESK ? "!lurk" : "!whatson · !lurk"), "Channel points do even more"]).forEach(s => ol.appendChild(el("li", "", s)));
+  const ol = el("ol"); (DESK ? ["!tv turns the TV on · !radio turns the radio on", "!tv space · !tv spooky · !stations", "!game"] : ["!tv turns the TV on · !radio turns the radio on", "!radio list · !tape 50s / 80s / 90s · !rewind", "!game"]).concat([ "!ufo · !rocket · !static", (DESK ? "!lurk" : "!whatson · !lurk"), "Channel points do even more"]).forEach(s => ol.appendChild(el("li", "", s)));
   popup({ title: "COMMANDS.TXT", w: 560, x: 1200, y: 40, ms: 12000, html: [line("h3", "Things you can do"), ol] });
 }
 function showTapes() { const ol = el("ol"); ["50s", "80s", "90s"].forEach(k => ol.appendChild(el("li", "", `!tape ${k} · ${tapes.filter(t => t.cat === k).length} tapes`))); popup({ title: "TAPES.TXT", w: 480, x: 1200, y: 40, ms: 9000, html: [line("h3", "The tape shelf"), ol] }); }
@@ -531,7 +574,7 @@ function onIrc(msg) {
     const id = t["msg-id"], login = t["msg-param-login"] || "";
     if (id === "sub" || id === "resub") FX.sub(user, id === "resub" ? `${t["msg-param-cumulative-months"] || ""} months aboard` : "just subscribed");
     else if (id === "subgift") FX.sub(t["msg-param-recipient-display-name"] || "someone", `gift from ${user}`);
-    else if (id === "submysterygift") popup({ title: "GIFT DROP", w: 480, y: 160, ms: 8000, html: withPic("gift", [line("h3", `${user} is gifting`), line("div", `${t["msg-param-mass-gift-count"]} subs to the crew`, "big")]) });
+    else if (id === "submysterygift") gift(user, t["msg-param-mass-gift-count"]);
     else if (id === "raid") FX.raid(t["msg-param-displayName"] || login || user, +t["msg-param-viewerCount"] || 0);
     if (msg.text) addLine(user, msg.text, t.color, t.emotes);
   }
@@ -543,9 +586,9 @@ function greetNow(user, firstEver) {
   const key = user.toLowerCase(); if (greeted.has(key)) return; greeted.add(key);
   const s = seen[key] || { visits: 0, last: "" };
   if (s.last && s.last !== today) {
-    s.visits++; popup({ title: "WELCOME-BACK.TXT", w: 480, x: 1200, y: 40, ms: 7000, html: withPic("welcome-back", [line("h3", `Welcome back, ${user}!`), line("div", `Visit number ${s.visits + 1}. Your seat is warm.`, "big")]) });
+    s.visits++; sfx("welcome-back"); popup({ title: "WELCOME-BACK.TXT", w: 480, x: 1200, y: 40, ms: 7000, html: withPic("welcome-back", [line("h3", `Welcome back, ${user}!`), line("div", `Visit number ${s.visits + 1}. Your seat is warm.`, "big")]) });
   } else if (!s.last && firstEver) {
-    popup({ title: "HELLO.TXT", w: 460, x: 1200, y: 40, ms: 7000, html: withPic("hello", [line("h3", "First transmission!"), line("div", `Welcome ${user}. Type !commands`, "big")]) });
+    sfx("hello"); popup({ title: "HELLO.TXT", w: 460, x: 1200, y: 40, ms: 7000, html: withPic("hello", [line("h3", "First transmission!"), line("div", `Welcome ${user}. Type !commands`, "big")]) });
   }
   if (s.last !== today) { s.last = today; seen[key] = s; store("hlk-seen", seen); }
 }
@@ -601,13 +644,14 @@ function sbConnect() {
   const again = () => setTimeout(go, Math.min(60000, 3000 * ++tries));
   go();
 }
-function followed(user) { jobs.push(() => popup({ title: "NEW SIGNAL", w: 440, y: 160, ms: 7000, html: withPic("follow", [line("h3", "New follower"), line("div", `${user} tuned in. Thank you!`, "big")]) })); pump(); }
+function gift(user, count) { jobs.push(() => { sfx("gift"); popup({ title: "GIFT DROP", w: 480, y: 160, ms: 8000, html: withPic("gift", [line("h3", `${user} is gifting`), line("div", `${count} subs to the crew`, "big")]) }); }); pump(); }
+function followed(user) { jobs.push(() => sfx("follow") || popup({ title: "NEW SIGNAL", w: 440, y: 160, ms: 7000, html: withPic("follow", [line("h3", "New follower"), line("div", `${user} tuned in. Thank you!`, "big")]) })); pump(); }
 if (SB.on && !PREVIEW && !DEMO) sbConnect();
 
 /* ---------- start ---------- */
 setInterval(() => { const d = new Date(); $("clock").textContent = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }, 1000);
 if (DESK) { tape.muted = true; ticker(); playGame(pick(games)); }
-else { ticker(); nextTape(); playGame(pick(games)); tuneRadio(nowRadio); }
+else { ticker(); nextTape(); playGame(pick(games)); label(); tuneRadio(nowRadio); }
 const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, "");
 if (chan && !PREVIEW && !DEMO) connect(chan);
 if (!chan || PREVIEW || DEMO) { addLine("", "Demo mode: fake chat below", null, null, true); demo(); }
@@ -621,10 +665,9 @@ function demo() {
   setInterval(() => fake(pick(people), pick(say)), SP.demoChatSeconds * 1000);
   const panel = $("demoPanel"); if (!panel) return; panel.hidden = false;
   // browsers only play sound after a click, so the demo waits for one, then puts the lofi station on
-  const music = radios.find(r => r.name === (C.demoRadio || "Lofi")) || radios.find(r => r.type !== "off");
-  const note = el("div", "soundnote", "🔈 Click anywhere for sound (the demo plays the " + (music ? music.name : "radio") + " station)");
+  const note = el("div", "soundnote", "🔈 Click anywhere for sound (the radio starts on " + (nowRadio ? nowRadio.name : "the radio") + ")");
   panel.appendChild(note);
-  const firstClick = () => { removeEventListener("pointerdown", firstClick, true); if (music && soundMode === "radio" && (!nowRadio || nowRadio.type === "off")) tuneRadio(music); note.textContent = "🔊 Sound on: " + (music ? music.name : "radio") + ". Try !radio off, !sound tv or the Sound buttons below."; };
+  const firstClick = () => { removeEventListener("pointerdown", firstClick, true); if (soundMode === "radio") tuneRadio(nowRadio); applyLevels(); note.textContent = "🔊 Sound on. TV on and Radio on below swap between them, like !tv and !radio in chat."; };
   addEventListener("pointerdown", firstClick, true);
   const wrow = el("div", "walls"); wrow.appendChild(el("b", "", "Wall: "));
   Object.entries(WALLS).forEach(([k, w]) => { const b = el("button", "", w.name); b.title = w.credit; b.onclick = () => { setWall(k); wrow.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }; if (k === (stage.dataset.wall || "pasteup")) b.classList.add("on"); wrow.appendChild(b); });
@@ -637,7 +680,7 @@ function demo() {
     "Funny old ad": () => FX.printad(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
     "Recipe": () => FX.page(pick(people), "", "recipe"), "Horoscope": () => FX.horoscope(pick(people), pick(["", "", "I'm a Leo", "gemini", "born in march"])),
     "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"),
-    "Raid": () => FX.raid("SpaceAgeSally", 23), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV sound": () => setSound("tv", "you"), "Radio sound": () => { if (!nowRadio || nowRadio.type === "off") nowRadio = radios.find(r => r.type !== "off") || nowRadio; setSound("radio", "you"); }, "Radio off": () => tuneRadio(radios.find(r => r.type === "off")), "Lady K types": () => ladySays("thanks for the raid!! this ghost is getting a hat"), "!game": () => playGame(pick(games)), "!commands": () => showHelp()
+    "Raid": () => FX.raid("SpaceAgeSally", 23), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => ladySays("thanks for the raid!! this ghost is getting a hat"), "!game": () => playGame(pick(games)), "!commands": () => showHelp()
   };
   for (const [label, fn] of Object.entries(btns)) { const b = el("button", "", label); b.type = "button"; b.onclick = fn; panel.appendChild(b); }
 }

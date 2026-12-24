@@ -39,11 +39,43 @@ window.HLK = {
     "Launch a Rocket": "rocket", "Join the Crew": "crew", "Hydrate Lady K": "hydrate", "Please Stand By": "static",
     "Do It, Lady!": "doitlady", "Funny Old Ad": "ad", "Commercial Break": "commercial", "Flying Saucer": "ufo",
     "Random Magazine Page": "magazine", "Vintage Classified": "classified", "Vintage Recipe": "recipe",
-    "Vintage Horoscope": "horoscope", "Meme Machine": "meme", "TV or Radio Sound": "sound",
+    "Vintage Horoscope": "horoscope", "Meme Machine": "meme", "TV or Radio": "sound", "TV or Radio Sound": "sound",
     "Fart": "fart"   // change "Fart" to your fart reward's exact title in Twitch; your Streamer.bot sound stays as it is
   },
-  // TV sound: viewers type !sound tv (the radio pauses) or !sound radio (the TV goes quiet).
-  tvVolume: 0.8,   // 0 to 1
+  // ---------- SOUND ----------
+  // TV on or Radio on: !tv turns the TV sound on and the radio off, !radio the other way round.
+  // The "TV or Radio" reward swaps between them. Volumes go from 0 to 1.
+  volumes: { tv: 1, radio: 1, alerts: 0.6 },
+  tvVolume: 0.8,
+  tvPictureWhenRadio: "play",   // "play": the TV picture keeps going with no sound while the radio is on; "dark": the screen goes dark
+
+  // One short sound per alert, a little under the music. Swap a file, or put "" to silence one.
+  // The fart stays silent here, since your own sound plays from Streamer.bot.
+  alertSounds: {
+    "hydrate": "sounds/hydrate.mp3",
+    "sticky": "sounds/sticky.mp3",
+    "transmission": "sounds/transmission.mp3",
+    "channel": "sounds/channel.mp3",
+    "rewind": "sounds/rewind.mp3",
+    "rocket": "sounds/rocket.mp3",
+    "ufo": "sounds/ufo.mp3",
+    "static": "sounds/static.mp3",
+    "crew": "sounds/crew.mp3",
+    "page": "sounds/page.mp3",
+    "classified": "sounds/classified.mp3",
+    "recipe": "sounds/recipe.mp3",
+    "horoscope": "sounds/horoscope.mp3",
+    "ad": "sounds/ad.mp3",
+    "sub": "sounds/sub.mp3",
+    "gift": "sounds/gift.mp3",
+    "bits": "sounds/bits.mp3",
+    "raid": "sounds/raid.mp3",
+    "follow": "sounds/follow.mp3",
+    "welcome-back": "sounds/welcome-back.mp3",
+    "hello": "sounds/hello.mp3",
+    "reactor": "sounds/reactor.mp3",
+    "poll": "sounds/poll.mp3"
+  },
 
   // ---------- ALERT PICTURES ----------
   // One real magazine picture per alert. Swap a file for its second choice (for example "art/alerts/raid-2.jpg"),
@@ -225,20 +257,20 @@ window.HLK = {
   ],
   gameCredit: "Longplay by MontyMole · CC BY-NC-ND",
 
-  // ---------- THE RADIO (chat picks with !radio) ----------
-  // Only music that's cleared to play on stream:
-  //  "page"      = any web page that plays music (url: its address), kept in a hidden frame.
+  // ---------- THE RADIO (!radio turns it on; !radio rainy picks a station) ----------
+  //  "youtube"   = one of Lofi Girl's 24/7 live radios, played by radio.html (station: lofigirl, rainy, synth or house).
+  //                If YouTube won't play it, the radio switches to the station named in "fallback".
   //  "archive"   = an archive.org album with a license checked by hand (credit shows on hover in the taskbar).
   //  "files"     = your own files in the music folder, such as free StreamBeats tracks. List them by name.
-  // Internet radio stations (SomaFM, Nightride FM and the like) aren't cleared for Twitch, so they're left out.
   radio: [
-    { name: "Off", type: "off" },
-    { name: "Lofi", type: "archive", id: "loyalty-freak-music-lofi-ambient-songs", credit: "Lofi Ambient Songs by Loyalty Freak Music (CC0, public domain)" },
+    { name: "Lofi Girl", type: "youtube", station: "lofigirl", fallback: "Lofi Album", credit: "Provided by Lofi Girl (youtube.com/@LofiGirl)" },
+    { name: "Lofi Girl Rainy", type: "youtube", station: "rainy", fallback: "Lofi Album", credit: "Provided by Lofi Girl" },
+    { name: "Lofi Girl Synth", type: "youtube", station: "synth", fallback: "Lofi Album", credit: "Provided by Lofi Girl" },
+    { name: "Lofi Album", type: "archive", id: "loyalty-freak-music-lofi-ambient-songs", credit: "Lofi Ambient Songs by Loyalty Freak Music (CC0, public domain)" },
     { name: "Podcast Beats", type: "archive", id: "MusicForPodcasts04", credit: "Music for Podcasts 4 by Lee Rosevere (CC BY 3.0)" },
     { name: "My Music", type: "files", files: [ /* "music/your-track.mp3", */ ], credit: "Your own music folder" }
   ],
-  radioStart: "Off",            // your own music stays the default; chat can switch
-  demoRadio: "Lofi",            // the #demo page only: what plays after your first click (the live overlay stays on radioStart)
+  radioStart: "Lofi Girl",       // the radio is on when the overlay starts
 
   // ---------- THE LOOK ----------
   // The wall: "pasteup" (old newsprint), "fancyfree" (1956 Westinghouse laminate, dark) or "stars" (1941 catalog stars).
