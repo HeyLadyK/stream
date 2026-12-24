@@ -44,6 +44,11 @@ window.HLK = {
   // in OBS's Interact window). Anyone can type !doodles to see the line.
   doodleBits: 300,
 
+  // Hydrate Lady K plays one of these short looping clips (muted; the pouring sound still plays), on rotation:
+  // every clip once before any repeats. Add more by putting an mp4 in art/hydrate and listing it here.
+  // They're GIFs from old films and TV that Lady K picked; their sources and rights aren't confirmed.
+  hydrateClips: ["art/hydrate/hydrate-1.mp4", "art/hydrate/hydrate-2.mp4", "art/hydrate/hydrate-3.mp4", "art/hydrate/hydrate-4.mp4", "art/hydrate/hydrate-5.mp4"],
+
   redeemTitles: {
     "Vote on the Next Tape": "vote", "Incoming Transmission": "transmission", "Change the Channel": "channel",
     "Launch a Rocket": "rocket", "Join the Crew": "crew", "Hydrate Lady K": "hydrate", "Please Stand By": "static",

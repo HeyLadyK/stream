@@ -31,7 +31,7 @@ Channel points run the show: viewers use these rewards, and chat commands are a 
 | Launch a Rocket | a Galaxy cover with a rocket on it launches with their name |
 | Flying Saucer | a family flying saucer swoops in large, then bobs gently away into the distance until it's gone, with a theremin that fades as it goes |
 | Join the Crew | they get a badge in CREW.LOG |
-| Hydrate Lady K | a water reminder pops up |
+| Hydrate Lady K | a water reminder pops up with one of five drinking clips from old films and TV, taking turns (every clip once before any repeats); add more under `hydrateClips` in config.js |
 | Please Stand By | TV static and a stand-by card |
 | Do It, Lady! | everything fades out, the clip plays over the drawing (`clips/do-it-lady.mp4`, from 0:20 to the end), then everything comes back |
 | Meme Machine | plays one of your clips listed under `memes` |
@@ -136,6 +136,7 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
   - crew: Boy Scouts marching with flag, drum and fife (Boys' Life, February 1928)
   - fart: A painted face with puffed-out cheeks (ad for the 2000 AD and Judge Dredd Yearbooks, 1993; probably still under copyright)
   - horoscope: Wheel of the zodiac signs (Collier's, January 1 1910)
+- **Hydrate clips:** five short GIFs from old films and TV that Lady K picked, turned into small looping videos; their sources and rights aren't confirmed.
 - **The flying saucer:** a cut-out of an old photo of a family in a bubble-top saucer car, from a picture Lady K supplied; its original source and rights aren't known.
 - **Magazine covers (round the edges, and in the rocket, raid and hydrate effects):** whole Galaxy Science Fiction covers, 1951 to 1952. The publisher didn't renew the copyrights, and Wikimedia Commons lists the covers as public domain.
 - **Walls:** newsprint; Westinghouse Micarta "Fancy-Free" laminate, 1956; Garrison-Wagner Christmas catalog stars, 1941. Vintage laminate and catalog scans.

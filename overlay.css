@@ -209,6 +209,9 @@ html.desk, html.desk body { background: transparent !important; }
 .lay #notes .note { width: 210px; transform: rotate(2deg); }
 .lay #computer { left: 1228px; top: 640px; transform: scale(.66); transform-origin: 0 0; }
 
+/* the Hydrate clips: each at its own shape, never cropped */
+.hydclip { display: block; width: 100%; height: auto; border: 2px solid #222; box-shadow: 3px 3px 0 rgba(0,0,0,.25); background: #000; margin-bottom: 6px; }
+
 /* real magazine pictures in the alerts (config.js alertPictures) */
 .apic { margin: 0 0 10px; }
 .apic img { display: block; width: 100%; max-height: 300px; object-fit: cover; border: 2px solid #222; box-shadow: 3px 3px 0 rgba(0,0,0,.25); }

@@ -558,7 +558,21 @@ const FX = {
     cv.remove(); card.remove();
   },
   crew(user) { addCrew(user, "joined"); popup({ title: "CREW.LOG", w: 460, y: 180, html: withPic("crew", [line("h3", "Welcome aboard"), line("div", `${user} joined the crew`, "big")]) }); },
-  hydrate(user) { popup({ title: "REMINDER.TXT", w: 420, y: 120, x: P.x + P.w - 460, html: withPic("hydrate", [line("h3", "Drink some water, Lady K!"), line("div", `asks ${user}`)]) }); },
+  hydrate(user) {   // one of the hydrateClips on rotation: every clip plays once before any repeats, and the order survives a refresh
+    const clips = C.hydrateClips || []; let media = null;
+    if (clips.length) {
+      let r = load("hlk-hydrate", null);
+      if (!r || !Array.isArray(r.order) || r.order.length !== clips.length || r.i >= clips.length) {
+        const last = r && r.order ? r.order[r.order.length - 1] : -1, order = clips.map((_, i) => i);
+        for (let i = order.length - 1; i > 0; i--) { const j = rand(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+        if (order.length > 1 && order[0] === last) [order[0], order[1]] = [order[1], order[0]];
+        r = { order, i: 0 };
+      }
+      const v = el("video", "hydclip"); v.src = asset(clips[r.order[r.i]]); v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.play().catch(() => {});
+      media = v; store("hlk-hydrate", { order: r.order, i: r.i + 1 });
+    }
+    popup({ title: "REMINDER.TXT", w: media ? 476 : 420, y: 120, x: P.x + P.w - (media ? 516 : 460), html: (media ? [media] : withPic("hydrate", [])).concat([line("h3", "Drink some water, Lady K!"), line("div", `asks ${user}`)]) });
+  },
   doitlady(user) {
     if (DESK) { toDesk(user, "!doitlady"); busy(4000); return; }   // the desk page plays the clip from Lady K's PC and hushes everything
     hush(true);   // everything fades out over about half a second; alerts wait until it's over
