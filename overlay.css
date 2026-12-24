@@ -248,6 +248,16 @@ html:not(.desk) #board { left: 1240px; top: 988px; width: 660px; height: 46px; }
 html:not(.desk) #notes { position: absolute; left: 214px; top: 826px; width: 836px; height: 168px; z-index: 3; display: flex; gap: 16px; align-items: flex-start; justify-content: center; }
 html:not(.desk) #notes .note { width: 190px; min-height: 0; max-height: 160px; font-size: 23px; line-height: .92; overflow: hidden; }
 html:not(.desk) #notes .note:nth-last-child(n+5) { display: none; }   /* four at a time */
+/* doodle requests: the first is being drawn; ✓ and × show only under a mouse (OBS's Interact window) */
+#notes .note.doodle { position: relative; }
+#notes .note.doodle b { display: block; font: 15px/1 VT323, monospace; letter-spacing: .04em; color: #7a3b00; margin-bottom: 3px; }
+#notes .note.doodle.now { background: #ffd0e4; }
+#notes .note.doodle.now b { color: #a0103c; }
+#notes .note.doodle span.long { font-size: 18px; line-height: .95; }
+#notes .note.doodle button { display: none; position: absolute; top: 2px; width: 26px; height: 26px; border: 2px solid #222; border-radius: 4px; font: bold 16px/1 sans-serif; cursor: pointer; }
+#notes .note.doodle button.ok { right: 32px; background: #8fe38f; }
+#notes .note.doodle button.no { right: 3px; background: #ff9b8f; }
+#notes .note.doodle:hover button { display: block; }
 .tvdark #tape, .tvdark #tapeB, .tvdark #tapeStill { opacity: 0; }
 html:not(.desk) #badges { height: 146px; gap: 6px; padding: 4px 4px; }
 html:not(.desk) .badge { width: 54px; font-size: 13px; }

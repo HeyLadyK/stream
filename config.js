@@ -39,8 +39,13 @@ window.HLK = {
   // Channel", message %message%. Leave it "" and the overlay only answers on screen.
 
   // Name your Twitch rewards exactly like this and they work with no extra step (matched by title):
+  // Doodle requests: a cheer of this many bits or more whose message says "doodle" puts the idea in line as a
+  // sticky note on the Etch A Sketch. You or a mod: !done when it's drawn, !skip, !remove 3 (or ✓ and × on the note
+  // in OBS's Interact window). Anyone can type !doodles to see the line.
+  doodleBits: 300,
+
   redeemTitles: {
-    "Sticky Note": "sticky", "Vote on the Next Tape": "vote", "Incoming Transmission": "transmission", "Change the Channel": "channel",
+    "Vote on the Next Tape": "vote", "Incoming Transmission": "transmission", "Change the Channel": "channel",
     "Launch a Rocket": "rocket", "Join the Crew": "crew", "Hydrate Lady K": "hydrate", "Please Stand By": "static",
     "Do It, Lady!": "doitlady", "Funny Old Ad": "ad", "Commercial Break": "commercial", "Flying Saucer": "ufo",
     "Random Magazine Page": "magazine", "Vintage Classified": "classified", "Vintage Recipe": "recipe",
@@ -239,14 +244,12 @@ window.HLK = {
     { id: "Gamecube_Longplay_-_Pikmin_-_US", title: "Pikmin", sys: "GameCube", year: 2001, src: "https://archive.org/download/Gamecube_Longplay_-_Pikmin_-_US/Gamecube_Longplay_-_Pikmin_-_US.mp4", credit: "Longplay by DiggerandIndy" },
     { id: "GameCube_Longplay-006-The_Legend_of_Zelda-The_Wind_Waker", title: "The Wind Waker", sys: "GameCube", year: 2003, src: "https://archive.org/download/GameCube_Longplay-006-The_Legend_of_Zelda-The_Wind_Waker/GameCube_Longplay-006-The_Legend_of_Zelda-The_Wind_Waker-Part8_512kb.mp4", credit: "Longplay by Longplays.net" },
     { id: "Gamecube_Longplay_020_Viewtiful_Joe", title: "Viewtiful Joe", sys: "GameCube", year: 2003, src: "https://archive.org/download/Gamecube_Longplay_020_Viewtiful_Joe/Gamecube_Longplay_020_Viewtiful_Joe.mp4", credit: "Longplay by ScHlAuChi" },
-    { id: "gamecube-longplay-beyond-good-evil-us", title: "Beyond Good & Evil", sys: "GameCube", year: 2003, src: "https://archive.org/download/gamecube-longplay-beyond-good-evil-us/GAMECUBE_Longplay_-_Beyond_Good_%26_Evil_-_US.mp4", credit: "Longplay by Ravenlord" },
     { id: "DreamcastLongplay002JetSetRadio", title: "Jet Set Radio", sys: "Dreamcast", year: 2000, src: "https://archive.org/download/DreamcastLongplay002JetSetRadio/Dreamcast%20Longplay%20%5B002%5D%20Jet%20Set%20Radio.mp4", credit: "Longplay by RickyC" },
     { id: "DreamcastLongplay029SpaceChannel5", title: "Space Channel 5", sys: "Dreamcast", year: 2000, src: "https://archive.org/download/DreamcastLongplay029SpaceChannel5/Dreamcast%20Longplay%20%5B029%5D%20Space%20Channel%205.mp4", credit: "Longplay by RickyC" },
     { id: "DreamcastLongplay022SonicAdventure2", title: "Sonic Adventure 2", sys: "Dreamcast", year: 2001, src: "https://archive.org/download/DreamcastLongplay022SonicAdventure2/Dreamcast%20Longplay%20%5B022%5D%20Sonic%20Adventure%202.mp4", credit: "Longplay by RickyC" },
     { id: "ps-2-longplay-fantavision-us", title: "FantaVision", sys: "PS2", year: 2000, src: "https://archive.org/download/ps-2-longplay-fantavision-us/PS2_Longplay_-_Fantavision_-_US.mp4", credit: "Longplay by MadMatty" },
     { id: "PS2_Longplay_015_Okami", title: "Okami", sys: "PS2", year: 2006, src: "https://archive.org/download/PS2_Longplay_015_Okami/PS2_Longplay_015_Okami_Part_07_of_14.mp4", credit: "Longplay by PillsOfDeath" },
     { id: "PS2_Longplay_081_Sly_Cooper_and_the_Thievius_Raccoonus", title: "Sly Cooper", sys: "PS2", year: 2002, src: "https://archive.org/download/PS2_Longplay_081_Sly_Cooper_and_the_Thievius_Raccoonus/PS2_Longplay_082_Sly_Cooper_and_the_Thievius_Raccoonus.mp4", credit: "Longplay by Johtto" },
-    { id: "PS2_Longplay_Ratchet_and_Clank_EU", title: "Ratchet & Clank", sys: "PS2", year: 2002, src: "https://archive.org/download/PS2_Longplay_Ratchet_and_Clank_EU/PS2_Longplay_Ratchet_and_Clank_EU.mp4", credit: "Longplay by martanius" },
     { id: "Gameboy-Advance-Longplay-017-Chu-Chu-Rocket", title: "ChuChu Rocket!", sys: "GBA", year: 2001, src: "https://archive.org/download/Gameboy-Advance-Longplay-017-Chu-Chu-Rocket/Gameboy-Advance-Longplay-017-Chu-Chu-Rocket_512kb.mp4", credit: "Longplay by ScHlAuChi" },
     { id: "Game_Boy_Advance_Longplay_032_Kirby_Nightmare_in_Dream_Land", title: "Kirby Nightmare in Dreamland", sys: "GBA", year: 2002, src: "https://archive.org/download/Game_Boy_Advance_Longplay_032_Kirby_Nightmare_in_Dream_Land/GBALongplay032_KirbyNightmareInDreamLand.mp4", credit: "Longplay by Tsunao" },
     { id: "gameboyadvancelongplayharvestmoonfriendsofmineraltownus", title: "Harvest Moon: Mineral Town", sys: "GBA", year: 2003, src: "https://archive.org/download/gameboyadvancelongplayharvestmoonfriendsofmineraltownus/Game_Boy_Advance_Longplay_Harvest_Moon_-_Friends_of_Mineral_Town_-_US_-_03-04.mp4", credit: "Longplay by DiggerandIndy" },

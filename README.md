@@ -26,7 +26,6 @@ Channel points run the show: viewers use these rewards, and chat commands are a 
 
 | Reward title | What happens |
 |---|---|
-| Sticky Note | their note sticks under the drawing for 10 minutes (needs text) |
 | Incoming Transmission | their message types out across the top of the drawing (needs text) |
 | Change the Channel | the TV flips to the next station; they can type a station or a group (spooky, cozy) |
 | Launch a Rocket | a Galaxy cover with a rocket on it launches with their name |
@@ -48,8 +47,13 @@ Channel points run the show: viewers use these rewards, and chat commands are a 
 | Vote on the Next Station | chat votes 1, 2 or 3 on the next TV station (the old title "Vote on the Next Tape" works too) |
 | Fart | your Streamer.bot sound plays as now; the overlay adds a shocked face, a green cloud and a PHEW! (rename "Fart" in `config.js` to your reward's exact title) |
 
+## 4b. Doodle requests (bits)
+A viewer cheers **300 bits or more** with the word "doodle" and their idea, like `Cheer300 doodle a cat in a spacesuit`. The idea goes in line as a sticky note on the bottom of the Etch A Sketch with their name: the first note says NOW DRAWING, the next three say UP NEXT, and the line survives a refresh. A cheer under 300 that says "doodle" gets the usual bits thank-you and a line in chat with the price. Change the price with `doodleBits` in config.js.
+
+When you've drawn it, type `!done` in chat (or you or a mod: `!skip` sends the first to the back, `!remove 3` takes out request 3). In OBS you can also right-click the browser source, choose **Interact**, hover a note and click ✓ (drawn) or × (remove). Anyone can type `!doodles` to see the line.
+
 ## 5. Chat commands
-**Viewers:** `!commands` (lists the rewards) · `!stations` · `!whatson` · `!lurk` · typing 1, 2 or 3 in a vote. Any other command from a viewer does nothing apart from a "Channel points do that now" line, at most once a minute. To give viewers every command again, set `viewerCommands: true` in config.js.
+**Viewers:** `!commands` (lists the rewards) · `!doodles` · `!stations` · `!whatson` · `!lurk` · typing 1, 2 or 3 in a vote. Any other command from a viewer does nothing apart from a "Channel points do that now" line, at most once a minute. To give viewers every command again, set `viewerCommands: true` in config.js.
 
 **You and your mods** (every command works, with no cooldown): `!tv` turns the TV sound on, `!radio` turns the radio on (one turns the other off) · `!tv spooky` or `!tv rocket club` flips the TV to a group or a station · `!channel` (or `!tape`) flips to the next station without changing the sound · `!stations` · `!rewind` replays the last 20 seconds · `!game` (or `!game sly`) · `!radio list` / `!radio rainy` · `!whatson` · `!ufo` · `!rocket` · `!static` · `!lurk`
 
@@ -140,5 +144,5 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
 - **Commercial Break:** 1950s and 1960s TV commercials.
 - **Vintage Classified:** nine single ads cut from Popular Mechanics, December 1928 (US public domain).
 - **Recipe and magazine pages:** public-domain scans on archive.org: A Jell-O Year (1924), Family Fare (US Dept. of Agriculture, 1950), Popular Mechanics (December 1928), Galaxy (1951, 1952).
-- **Games on the little computer:** 24 longplays by MontyMole on archive.org (C64 and NES), licensed CC BY-NC-ND, plus 17 early-2000s longplays (GameCube, Dreamcast, PS2 and Game Boy Advance) recorded by archive.org uploaders Longplays.net, RickyC, ScHlAuChi, Ravenlord, DiggerandIndy, MadMatty, PillsOfDeath, Johtto, martanius, Tsunao and Tarosan; each game's uploader shows under the monitor. Most of the early-2000s recordings give no license, and the two that do (Animal Crossing, CC BY 4.0; Luigi's Mansion, public domain mark) carry the uploader's own label. The games themselves still belong to their publishers. The monitor is always muted, so no game music reaches the stream. Set `games: []` in `config.js` to switch it off.
+- **Games on the little computer:** 24 longplays by MontyMole on archive.org (C64 and NES), licensed CC BY-NC-ND, plus 15 early-2000s longplays (GameCube, Dreamcast, PS2 and Game Boy Advance) recorded by archive.org uploaders Longplays.net, RickyC, ScHlAuChi, DiggerandIndy, MadMatty, PillsOfDeath, Johtto, Tsunao and Tarosan; each game's uploader shows under the monitor. Most of the early-2000s recordings give no license, and the two that do (Animal Crossing, CC BY 4.0; Luigi's Mansion, public domain mark) carry the uploader's own label. The games themselves still belong to their publishers. The monitor is always muted, so no game music reaches the stream. Set `games: []` in `config.js` to switch it off.
 - **Do It, Lady!:** a short clip in `clips/`, not public domain. The original is Jay Renshaw's web series *Chit*, episode 11, "Do It Lady!" (June 18, 2025).
