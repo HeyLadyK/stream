@@ -191,19 +191,19 @@ body { font: 20px/1.3 Tahoma, "Segoe UI", Arial, sans-serif; color: var(--ink); 
    beside it, and the pop-ups over the drawing. Her page keeps its own room, TV, radio and now-playing card. */
 html.desk, html.desk body { background: transparent !important; }
 .desk #wall, .desk #collage, .desk #bezel, .desk #vcr, .desk #crew, .desk #taskbar, .desk #teletype, .desk #radioFrame { display: none !important; }
-.desk #chat { left: 236px; top: 832px; width: 540px; height: 156px; background: none; border: 0; box-shadow: none; padding: 0; }
-.desk #chat > header, .desk #reactor { display: none; }
-.desk #lines { background: none; padding: 0; margin: 0; overflow: hidden; box-shadow: none; }
-.desk #lines li { align-self: flex-start; max-width: 540px; margin: 3px 0; padding: 3px 12px 2px; background: #141110; color: #f4efe2;
+.lay #chat { left: 236px; top: 832px; width: 540px; height: 156px; background: none; border: 0; box-shadow: none; padding: 0; }
+.lay #chat > header, .lay #reactor { display: none; }
+.lay #lines { background: none; padding: 0; margin: 0; overflow: hidden; box-shadow: none; }
+.lay #lines li { align-self: flex-start; max-width: 540px; margin: 3px 0; padding: 3px 12px 2px; background: #141110; color: #f4efe2;
   font: 21px/1.3 "Special Elite", "Courier New", monospace; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   box-shadow: 2px 3px 0 rgba(0,0,0,.35); transform: rotate(-.5deg); }
-.desk #lines li:nth-child(even) { transform: rotate(.4deg); }
-.desk #lines li b { color: #ffd23f !important; }
-.desk #lines li.sys { background: #c7251b; color: #fff; }
-.desk #board { left: 800px; top: 832px; width: 220px; height: 150px; }
-.desk #notes .note:not(:last-child) { display: none; }
-.desk #notes .note { width: 210px; transform: rotate(2deg); }
-.desk #computer { left: 1228px; top: 640px; transform: scale(.66); transform-origin: 0 0; }
+.lay #lines li:nth-child(even) { transform: rotate(.4deg); }
+.lay #lines li b { color: #ffd23f !important; }
+.lay #lines li.sys { background: #c7251b; color: #fff; }
+.lay #board { left: 800px; top: 832px; width: 220px; height: 150px; }
+.lay #notes .note:not(:last-child) { display: none; }
+.lay #notes .note { width: 210px; transform: rotate(2deg); }
+.lay #computer { left: 1228px; top: 640px; transform: scale(.66); transform-origin: 0 0; }
 
 /* real magazine pictures in the alerts (config.js alertPictures) */
 .apic { margin: 0 0 10px; }
@@ -217,3 +217,12 @@ html.desk, html.desk body { background: transparent !important; }
 .horo .apic { width: 70%; margin: 0 auto 8px; }
 .horo .apic img { max-height: 180px; object-fit: contain; border: 0; box-shadow: none; }
 .apic.fartpic { width: 300px; background: #fff; padding: 8px; box-shadow: 4px 6px 0 rgba(0,0,0,.3); }
+
+/* the overlay's own page uses the desk layout: the Etch A Sketch frames the iPad, no chrome frame */
+#bezel, .lay #collage, .lay #crew { display: none !important; }
+#etch { position: absolute; z-index: 2; pointer-events: none; filter: drop-shadow(8px 10px 0 rgba(0,0,0,.4)); }
+#holeNote { position: absolute; z-index: 1; display: grid; place-items: center; text-align: center; white-space: pre-line;
+  background: #2a2622; color: #cfc6b3; font: 28px/1.4 "Special Elite", monospace; border-radius: 30px; }
+html:not(.desk) .lay #vcr { left: 1290px; top: 60px; width: 600px; z-index: 3; }
+html:not(.desk) #computer { z-index: 3; }
+html:not(.desk) #chat, html:not(.desk) #board { z-index: 3; }

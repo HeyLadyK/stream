@@ -44,7 +44,15 @@ function fit() { const s = Math.min(innerWidth / 1920, innerHeight * (DEMO ? .7 
 addEventListener("resize", fit); fit();
 
 /* ---------- the wall, with the iPad hole ---------- */
-const P = DESK ? (C.deskHole || { x: 200, y: 223, w: 844, h: 594 }) : (C.ipad || { x: 48, y: 44, w: 1104, h: 828 });
+// the iPad shows through the Etch A Sketch's screen, the same spot as on the desk page
+const P = C.deskHole || { x: 200, y: 223, w: 844, h: 594 };
+document.documentElement.classList.add("lay");   // the desk layout: chat strips on the Etch A Sketch, notes and computer beside it
+if (!DESK) {   // on its own page, the overlay brings its own Etch A Sketch (photo by Etcha, CC BY-SA 3.0); the desk page has its own
+  const EW = 1180, ES = EW / 969, ex = P.x - Math.round(136 * ES), ey = P.y - Math.round(142 * ES);
+  const etch = el("img"); etch.id = "etch"; etch.alt = ""; etch.src = asset("art/etch.webp");
+  Object.assign(etch.style, { left: ex + "px", top: ey + "px", width: EW + "px" }); stage.appendChild(etch);
+  if (DEMO) { const h = el("div", "", `Your iPad mirroring shows here\nOBS: x ${P.x}, y ${P.y}, ${P.w} × ${P.h}`); h.id = "holeNote"; Object.assign(h.style, { left: P.x + "px", top: P.y + "px", width: P.w + "px", height: P.h + "px" }); stage.appendChild(h); }
+}
 const wall = $("wall");
 // three wall choices; pick one in config.js (background: "pasteup", "fancyfree" or "stars")
 const WALLS = {

@@ -9,7 +9,7 @@ window.HLK = {
 
   // Where your iPad mirror shows through. Put the iPad capture UNDER this browser source in OBS
   // and line it up with this hole (pixels on a 1920 x 1080 canvas).
-  ipad: { x: 48, y: 44, w: 1104, h: 828 },
+  deskHole: { x: 200, y: 223, w: 844, h: 594 },   // the Etch A Sketch's screen, where the iPad shows through (same as the desk page)
 
   allowUnclear: false,          // true lets "unclear" tapes and games play. Your call, not mine.
 

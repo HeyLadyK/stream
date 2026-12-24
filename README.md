@@ -10,7 +10,7 @@ Download the `heyladyk-overlay` folder (or the zip) and keep it somewhere it won
 2. Tick **Local file** and pick `overlay.html` from the folder.
 3. Width **1920**, height **1080**. Tick **Control audio via OBS**.
 4. Drag it **above** your iPad mirror source in the Sources list.
-5. Line the iPad capture up with the hole in the chrome frame. The hole is set in `config.js` under `ipad` (x 48, y 44, 1104 × 828); change those numbers if you'd rather move the hole than the iPad.
+5. Line the iPad capture up with the Etch A Sketch's screen: in OBS put it at x 200, y 223, size 844 × 594, under this browser source. The numbers are in `config.js` under `deskHole`.
 6. Pick a wall in `config.js` under `background`: `"pasteup"` (old newsprint, the default), `"fancyfree"` (dark 1956 laminate) or `"stars"` (1941 catalog stars). The preview has buttons for all three.
 
 After any change to `config.js`, right-click the source and choose **Refresh**.
@@ -80,6 +80,7 @@ Internet radio stations like SomaFM or Nightride FM aren't licensed for Twitch, 
 Open `overlay.html` in Chrome on your PC with `#demo` on the end of the address (for example `file:///C:/Users/you/Documents/HeyLadyK%20overlay/overlay.html#demo`). The VCR and the little computer play the real archive.org videos there, fake chat runs, and a button row fires every effect. The fake chat is only chatter, so nothing changes unless you press a button. Click once anywhere for sound: the demo then plays the Lofi station. The claude.ai preview can't play outside video, so it shows stills.
 
 ## Where everything comes from
+- **Etch A Sketch frame** (`art/etch.webp`): photo by Etcha, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), with the screen cut out.
 - **Alert pictures** (`art/alerts`, chosen under `alertPictures` in `config.js`): US magazine covers and ads from 1908 to 1930, public domain in the US, from restored scans in archive.org's magazineart collection:
   - sub: A Red Cross nurse welcoming a new recruit (Red Cross Magazine, November 1918)
   - gift: Santa Claus portrait in a holly crown (The Literary Digest, December 25 1915)
