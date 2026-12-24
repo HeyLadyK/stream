@@ -59,7 +59,7 @@ window.HLK = {
     "Do It, Lady!": "doitlady", "Funny Old Ad": "ad", "Commercial Break": "commercial", "Flying Saucer": "ufo",
     "Random Magazine Page": "magazine", "Vintage Classified": "classified", "Vintage Recipe": "recipe",
     "Vintage Horoscope": "horoscope", "Meme Machine": "meme", "TV or Radio": "sound", "TV or Radio Sound": "sound",
-    "Swap the Game": "game", "Rewind the Tape": "rewind", "Vote on the Next Station": "vote",
+    "Rewind the Tape": "rewind", "Vote on the Next Station": "vote",
     "Fart": "fart"   // change "Fart" to your fart reward's exact title in Twitch; your Streamer.bot sound stays as it is
   },
   // ---------- SOUND ----------
@@ -292,6 +292,9 @@ window.HLK = {
   // Covers: ship, rocketship, robot, shocked, kids, zeppelin, taxi, city, camera.
   // The gaming scene (?game=1): where the big monitor frame sits. The game capture's spot follows from it:
   // x = x + 85 * scale, y = y + 47 * scale, size 252 * scale by 214 * scale (318, 166, 806 x 685 with these numbers).
+  // The longplays on the monitor change by themselves: a random game every this many minutes, every game once before
+  // any repeats. Viewers can't change them; you and your mods can type !game (or !game kirby, !game gba).
+  gameMinutes: 20,
   gameFrame: { x: 46, y: 16, scale: 3.2 },
   // The Flying Saucer reward flies art/saucer.webp (set saucerArt to use another cut-out picture).
   decorations: [["robot", 1786, 14, 120, 6], ["ship", 1790, 218, 114, -5]]

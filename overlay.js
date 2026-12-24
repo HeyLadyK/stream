@@ -281,20 +281,43 @@ function findGame(q) {   // "sly", "kirby", "gba" or a year: the closest match, 
   const f = g => `${g.title} ${g.sys} ${g.year}`.toLowerCase().replace(/[^a-z0-9 ]/g, "");
   const hits = games.filter(g => f(g).includes(w)); return hits.length ? pick(hits) : null;
 }
-function swapGame(user, q) {   // the "Swap the Game" reward, or !game from you and your mods
-  if (GAME) { if (user) addLine("", `Lady K is playing her own game on the big screen right now, ${user}. Swap the Game works on the drawing stream.`, null, null, true); return; }
-  if (!games.length) return; const g = findGame(q) || pick(games.filter(g => g !== nowGame));
+// The games change by themselves: a random one every gameMinutes (config.js), every game once before any repeats,
+// and the place in the order survives a refresh. Viewers can't change them; you and your mods can with !game.
+const GAME_MS = (+C.gameMinutes > 0 ? +C.gameMinutes : 20) * 60000;
+let gameTimer = null, gameWatch = null;
+function nextGame() {
+  if (!games.length) return null;
+  let r = load("hlk-games", null);
+  if (!r || !Array.isArray(r.order) || r.order.length !== games.length || r.i >= games.length) {
+    const last = r && r.order ? r.order[r.order.length - 1] : -1, order = games.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = rand(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+    if (order.length > 1 && order[0] === last) [order[0], order[1]] = [order[1], order[0]];
+    r = { order, i: 0 };
+  }
+  store("hlk-games", { order: r.order, i: r.i + 1 }); return games[r.order[r.i]];
+}
+function autoGame() {   // the next game on the timer; waits while an alert or redeem is on screen, so nothing jumps under it
+  clearTimeout(gameTimer); if (GAME || !games.length) return;
+  if (popups.children.length || busyUntil > Date.now()) { gameTimer = setTimeout(autoGame, 10000); return; }
+  playGame(nextGame());
+}
+function swapGame(user, q) {   // !game from you and your mods (there's no viewer reward for it)
+  if (GAME || !games.length) return; const g = findGame(q) || nextGame();
   playGame(g); if (user) addLine("", `${user} put ${g.title} (${g.sys}) in the computer`, null, null, true);
 }
 async function playGame(g) {
-  if (!g) return; nowGame = g; $("gameName").textContent = `${g.sys} · ${g.title}`.toUpperCase().slice(0, 34);
+  if (!g || GAME) return; nowGame = g;
+  clearTimeout(gameTimer); gameTimer = setTimeout(autoGame, GAME_MS);   // a new game, by hand or by the timer, gets the full time
+  clearTimeout(gameWatch); const skip = () => { if (nowGame === g) { clearTimeout(gameWatch); playGame(nextGame()); } }; $("gameName").textContent = `${g.sys} · ${g.title}`.toUpperCase().slice(0, 34);
   $("gameCredit").textContent = g.credit || C.gameCredit || "";
   try {
     if (PREVIEW) throw new Error("preview");
-    const f = await fileFor(g); game.src = f.url; gameStill.src = "";
+    const f = await fileFor(g); if (nowGame !== g) return; game.src = f.url; gameStill.src = "";
+    gameWatch = setTimeout(skip, 45000);   // a file that never starts playing: on to the next game
+    game.onplaying = () => clearTimeout(gameWatch);
     game.onloadedmetadata = () => { game.currentTime = (game.duration || 600) * Math.random() * .8; game.play().catch(() => {}); };
-    game.onended = () => playGame(pick(games)); game.onerror = () => setTimeout(() => playGame(pick(games)), 2000);
-  } catch (e) { game.removeAttribute("src"); gameStill.src = (window.HLK_STILLS || {}).game || ""; }
+    game.onended = skip; game.onerror = () => setTimeout(skip, 2000);
+  } catch (e) { game.removeAttribute("src"); gameStill.src = (window.HLK_STILLS || {}).game || ""; if (!PREVIEW) gameWatch = setTimeout(skip, 3000); }
   ticker();
 }
 
@@ -432,11 +455,11 @@ function ticker() {
   const bits = [
     "MIC OFF · SAY HI IN CHAT", `DOODLE REQUESTS: cheer ${DOODLE_BITS} bits with "doodle" and your idea${doodles.length ? ` (${doodles.length} in line)` : ""}`,
     ...(C.viewerCommands ? ["!tv space  !tv spooky  !tv cozy  !tv computing", "!stations lists the TV stations",
-      games.length ? "!game swaps the cartridge" : "", radios.length > 1 ? "!radio list for the stations" : "",
+radios.length > 1 ? "!radio list for the stations" : "",
       soundMode === "tv" ? "!radio turns the music back on" : "!tv turns the TV sound on", "!ufo  !rocket  !static"]
     : ["CHANNEL POINTS RUN THE SHOW", "Change the Channel: space, spooky, cozy or computing", "!stations lists the TV stations",
       GAME ? "GAME TIME: the TV plays quietly" : soundMode === "tv" ? "TV or Radio turns the music back on" : "TV or Radio turns the TV sound on",
-      games.length && !GAME ? "Swap the Game changes the computer" : "", "Flying Saucer  ✦  Launch a Rocket  ✦  Please Stand By"]),
+"Flying Saucer  ✦  Launch a Rocket  ✦  Please Stand By"]),
     "!commands for the whole list",
     nowSt ? `NOW ON TV: ${nowSt.name}${nowEp ? ", " + epName(nowEp) : ""}` : "",
     nowGame ? `ON THE COMPUTER: ${nowGame.title} (${nowGame.sys}, ${nowGame.year})` : ""
@@ -699,7 +722,7 @@ const REDEEMS = {
   sound: (u, t) => { if (GAME) return addLine("", `The TV and radio stay quiet while Lady K plays, ${u}. They come back on the drawing stream.`, null, null, true);
     const r = radioNamed(t); if (r) { nowRadio = r; setSound("radio", u); return addLine("", `${u} tuned the radio to ${r.name}`, null, null, true); }
     setSound(/radio|music/i.test(t || "") ? "radio" : /tv|vcr/i.test(t || "") ? "tv" : "", u); },
-  rewind: u => { if (!DESK) FX.rewind(u); }, game: (u, t) => swapGame(u, t)
+  rewind: u => { if (!DESK) FX.rewind(u); }   // (Swap the Game is gone: the games change by themselves)
 };
 function radioNamed(t) {   // a radio station from what someone typed, or null
   const a = clean(t || "").toLowerCase().trim(); if (!a || /^(radio|music|tv|vcr)$/.test(a)) return null; const q = a.replace(/^lofi girl\s*/, "");
@@ -751,7 +774,7 @@ function handle(m) {
   // Channel points run the show: viewers keep the commands that only list things; the rest are for you and your mods.
   // config.js "viewerCommands: true" gives viewers every command again.
   if (!boss && !C.viewerCommands && !/^(stations|channels|whatson|nowplaying|lurk|doodles?)$/.test(c) && !((c === "tv" || c === "radio" || c === "channel") && /^list$/i.test(arg.trim()))) {
-    if (/^(tv|vcr|radio|sound|channel|tape|rewind|game|ufo|rocket|static|poll|vote)$/.test(c) && cool("pointsHint", "", false))
+    if (/^(tv|vcr|radio|sound|channel|tape|rewind|ufo|rocket|static|poll|vote)$/.test(c) && cool("pointsHint", "", false))
       addLine("", "Channel points do that now. !commands shows the rewards", null, null, true);
     return;
   }
@@ -763,7 +786,7 @@ function handle(m) {
   if (c === "stations" || c === "channels") return showStations();
   if ((c === "channel" || c === "tape") && cool("tape", user, boss)) { if (/^list$/i.test(arg.trim())) return showStations(); return changeStation(user, arg); }
   if (c === "rewind" && cool("tape", user, boss)) return FX.rewind(user);
-  if (c === "game" && games.length && cool("game", user, boss)) return swapGame(user, arg);
+  if (c === "game" && boss && games.length) return swapGame(user, arg);
   if (c === "radio") { if (arg === "list") return showRadio(); if (!cool("radio", user, boss)) return; const r = radioNamed(arg); if (r) nowRadio = r; setSound("radio", user); if (r) addLine("", `${user} tuned the radio to ${r.name}`, null, null, true); return; }
   if (c === "whatson" || c === "nowplaying") return popup({ title: "WHATSON.TXT", w: 560, x: 1200, y: 40, ms: 9000, html: [line("div", `TV: ${nowSt ? nowSt.name + (nowEp ? ", " + epName(nowEp) : "") : "-"}`, "big"), line("div", `Computer: ${nowGame ? nowGame.title : "-"}`, "big"), line("div", soundMode === "tv" ? "Sound: the TV" : `Radio: ${nowRadio ? nowRadio.name : ""}`, "big")] });
   if (c === "ufo" && cool("ufo", user, boss)) return FX.ufo(user);
@@ -783,7 +806,7 @@ function showHelp() {
     const ol = el("ol"); [
       "Change the Channel: type a station, or space, spooky, cozy or computing",
       GAME ? "" : "TV or Radio: swaps the sound (type a radio station to tune it)",
-      games.length && !GAME ? "Swap the Game: type a game, or leave it blank" : "", DESK ? "" : "Rewind the Tape",
+      DESK ? "" : "Rewind the Tape",
       "Flying Saucer · Launch a Rocket · Please Stand By", DESK ? "" : "Vote on the Next Station, then type 1, 2 or 3",
       `Request a doodle: cheer ${DOODLE_BITS} bits with "doodle" and your idea`,
       "Incoming Transmission · Hydrate Lady K · and more", DESK ? "!stations · !lurk" : "!stations · !whatson · !lurk"
@@ -923,8 +946,8 @@ addEventListener("obsSourceActiveChanged", e => { const on = !!(e.detail && e.de
 /* ---------- start ---------- */
 setInterval(() => { const d = new Date(); $("clock").textContent = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }, 1000);
 renderDoodles();
-if (DESK) { tape.muted = true; ticker(); playGame(pick(games)); }
-else { audioChain(); ticker(); tuneTV(nowSt); if (!GAME) playGame(pick(games)); label(); tuneRadio(nowRadio);
+if (DESK) { tape.muted = true; ticker(); playGame(nextGame()); }
+else { audioChain(); ticker(); tuneTV(nowSt); if (!GAME) playGame(nextGame()); label(); tuneRadio(nowRadio);
   addEventListener("pointerdown", () => { audioChain(); if (actx && actx.state === "suspended") actx.resume(); }, true); }
 const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, "");
 if (chan && !PREVIEW && !DEMO) connect(chan);
@@ -958,7 +981,7 @@ function demo() {
     "Funny old ad": () => FX.printad(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
     "Recipe": () => FX.page(pick(people), "", "recipe"), "Horoscope": () => FX.horoscope(pick(people), pick(["", "", "I'm a Leo", "gemini", "born in march"])),
     "Space": () => FX.channel(pick(people), "space"), "Spooky": () => FX.channel(pick(people), "spooky"), "Cozy": () => FX.channel(pick(people), "cozy"),
-    "Computing": () => FX.channel(pick(people), "computing"), "!stations": () => showStations(), "Swap the game": () => swapGame(pick(people), ""),
+    "Computing": () => FX.channel(pick(people), "computing"), "!stations": () => showStations(), "Mod types !game": () => swapGame("you", ""),
     "Viewer types !ufo": () => { addLine("vhs_val", "!ufo"); handle({ user: "vhs_val", text: "!ufo", boss: false }); },
     "Mod types !ufo": () => { addLine("mod_mel", "!ufo"); handle({ user: "mod_mel", text: "!ufo", boss: true }); },
     "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"), "Follow": () => followed(pick(people)), "Gifted sub": () => FX.sub(pick(people), "gift from SpaceAgeSally", true),

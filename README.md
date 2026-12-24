@@ -21,7 +21,7 @@ For game streams there's a second layout at https://heyladyk.github.io/stream/?g
 2. Put your game capture **under** it. Right-click the capture, choose **Transform → Edit Transform**, and set Position x **318**, y **166**, Bounding Box Type **Scale to inner bounds**, Bounding Box Size **806 × 685**, Alignment in Bounding Box **Center**. The whole game shows, with black bars where its shape doesn't match the screen. For a filled screen with the edges trimmed, choose **Scale to outer bounds** and tick **Crop to bounding box**.
 3. In **both** browser sources (this one and the drawing one), tick **Shutdown source when not visible**, so only the scene on air shows alerts, answers chat and makes sound. The overlay also listens for OBS telling it which scene is on air, as a backup.
 
-In the gaming scene the TV pictures keep playing with no sound, and the radio stays off, so your game's own sound comes through. You and your mods can still type !tv or !radio. The TV or Radio reward and Swap the Game answer in chat that they work on the drawing stream. Doodle requests are still taken and wait in line for the next drawing stream. Everything else works the same. The frame's spot can be moved with `gameFrame` in `config.js` (x, y and scale; the screen numbers above move with it).
+In the gaming scene the TV pictures keep playing with no sound, and the radio stays off, so your game's own sound comes through. You and your mods can still type !tv or !radio. The TV or Radio reward answers in chat that it works on the drawing stream. The monitor's own longplays are off, since your game fills the screen. Doodle requests are still taken and wait in line for the next drawing stream. Everything else works the same. The frame's spot can be moved with `gameFrame` in `config.js` (x, y and scale; the screen numbers above move with it).
 
 ## 3. Streamer.bot (you already have it)
 1. In Streamer.bot: **Servers/Clients > WebSocket Server**, tick **Auto Start**, press **Start**. The address should be 127.0.0.1, port 8080. Leave its password off: this overlay lives online, so a password in `config.js` would be public.
@@ -49,7 +49,6 @@ Channel points run the show: viewers use these rewards, and chat commands are a 
 | Vintage Recipe | a page from A Jell-O Year (1924) or the USDA's Family Fare (1950) |
 | Vintage Horoscope | a real reading from an 1892 fortune book, as a newspaper clipping. Tick "Require viewer to enter text" so they can type their sign or birth month |
 | TV or Radio | one press swaps between the TV sound and the radio; they can type tv, radio or a radio station's name (the old title "TV or Radio Sound" works too) |
-| Swap the Game | the computer plays another game; they can type a game (sly, kirby) or a system (gba) |
 | Rewind the Tape | the TV replays the last 20 seconds |
 | Vote on the Next Station | chat votes 1, 2 or 3 on the next TV station (the old title "Vote on the Next Tape" works too) |
 | Fart | your Streamer.bot sound plays as now; the overlay adds a shocked face, a green cloud and a PHEW! (rename "Fart" in `config.js` to your reward's exact title) |
@@ -74,6 +73,7 @@ Also for you and your mods: `!vol tv 80`, `!vol radio 60`, `!vol alerts 40` (nud
 - **Reactor:** every chat message fills the Atomic Chat Reactor; when it's full, the fleet launches.
 - **Alerts:** New subs, resubs and follows show one of four dancing clips, taking turns (add more under `crewClips` in config.js); gifted subs show the Santa picture. Raids send one ship across with the raider's name. Follows (through Streamer.bot) and bits get a thank-you window. Only the UFO, rocket and raid fly across the screen.
 - **One at a time:** alerts and redeems wait their turn, so they never pile up. How long they stay and how fast things move are under `speed` in `config.js` (bigger numbers are slower).
+- **The computer changes games by itself:** a random longplay every 20 minutes (`gameMinutes` in `config.js`), every game once before any repeats. It waits for an alert to finish first, and the monitor never makes a sound. Viewers can't change it; you and your mods can type `!game`, `!game kirby` or `!game gba`.
 - **Nothing changes the station by itself:** only a redeem, a vote or a command from you or a mod flips the TV. Each station plays its shows one after another, all day.
 
 ## 7. The TV: Lady K TV
