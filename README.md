@@ -29,7 +29,7 @@ Channel points run the show: viewers use these rewards, and chat commands are a 
 | Incoming Transmission | their message types out across the top of the drawing (needs text) |
 | Change the Channel | the TV flips to the next station; they can type a station or a group (spooky, cozy) |
 | Launch a Rocket | a Galaxy cover with a rocket on it launches with their name |
-| Flying Saucer | a ship cut from a Galaxy cover flies across |
+| Flying Saucer | a family flying saucer swoops in large, then bobs gently away into the distance until it's gone, with a theremin that fades as it goes |
 | Join the Crew | they get a badge in CREW.LOG |
 | Hydrate Lady K | a water reminder pops up |
 | Please Stand By | TV static and a stand-by card |
@@ -134,9 +134,10 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
   - reactor: Evening-dressed partygoers watching fireworks (Ladies' Home Journal, July 1930)
   - sticky: A woman seated on a bench writing in a book (Holland's Magazine, September 1908)
   - crew: Boy Scouts marching with flag, drum and fife (Boys' Life, February 1928)
-  - fart: 'The Loud Speaker': a couple wincing as a man barges in with a radio horn (Liberty, April 17 1926)
+  - fart: A painted face with puffed-out cheeks (ad for the 2000 AD and Judge Dredd Yearbooks, 1993; probably still under copyright)
   - horoscope: Wheel of the zodiac signs (Collier's, January 1 1910)
-- **Magazine covers (round the edges, and in the UFO, rocket, raid, hydrate and fart effects):** whole Galaxy Science Fiction covers, 1951 to 1952. The publisher didn't renew the copyrights, and Wikimedia Commons lists the covers as public domain.
+- **The flying saucer:** a cut-out of an old photo of a family in a bubble-top saucer car, from a picture Lady K supplied; its original source and rights aren't known.
+- **Magazine covers (round the edges, and in the rocket, raid and hydrate effects):** whole Galaxy Science Fiction covers, 1951 to 1952. The publisher didn't renew the copyrights, and Wikimedia Commons lists the covers as public domain.
 - **Walls:** newsprint; Westinghouse Micarta "Fancy-Free" laminate, 1956; Garrison-Wagner Christmas catalog stars, 1941. Vintage laminate and catalog scans.
 - **Vintage Horoscope:** *Heavenly Planets and the Future Revealed*, translated by George S. Wolf, Cleveland, 1892 (public domain). The book skips Aries, so that card uses its March paragraph.
 - **TV stations:** every station's rights note is in `tv/stations.js` beside it. In short: 1950s TV whose copyrights weren't renewed, NASA and other US government films, Prelinger Archives films marked public domain, cartoons and features published before 1930 or never renewed, and Dial-Up Dreams (not public domain; see section 7).

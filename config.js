@@ -105,7 +105,7 @@ window.HLK = {
     "standby": { file: "art/alerts/standby.jpg", source: "Radio News, December 1923", what: "'Local Interference': a radio fan's listening ruined by a parrot, a child and a phone call" },
     "reactor": { file: "art/alerts/reactor.jpg", source: "Ladies' Home Journal, July 1930", what: "Evening-dressed partygoers watching fireworks" },
     "crew": { file: "art/alerts/crew.jpg", source: "Boys' Life, February 1928", what: "Boy Scouts marching with flag, drum and fife" },
-    "fart": { file: "art/alerts/fart.jpg", source: "Liberty, April 17 1926", what: "'The Loud Speaker': a couple wincing as a man barges in with a radio horn" },
+    "fart": { file: "art/alerts/fart-face.jpg", source: "2000 AD Yearbooks ad, 1993", what: "A painted face with puffed-out cheeks" },   // probably still under copyright (Lady K's pick)
     "horoscope": { file: "art/alerts/horoscope.jpg", source: "Collier's, January 1 1910", what: "Wheel of the zodiac signs" }
   },
 
@@ -282,5 +282,6 @@ window.HLK = {
   trayText: "MIC OFF \u00b7 TYPE IN CHAT",
   // Whole Galaxy covers (1951 to 1952, public domain) taped round the edges: [cover, x, y, width, tilt].
   // Covers: ship, rocketship, robot, shocked, kids, zeppelin, taxi, city, camera.
+  // The Flying Saucer reward flies art/saucer.webp (set saucerArt to use another cut-out picture).
   decorations: [["robot", 1786, 14, 120, 6], ["ship", 1790, 218, 114, -5]]
 };

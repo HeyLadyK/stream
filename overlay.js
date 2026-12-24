@@ -534,7 +534,22 @@ const FX = {
     const dur = Math.round((up ? 4200 : 6500) * FLY); busy(dur);
     f.animate([{ transform: from }, { transform: to }], { duration: dur, easing: up ? "ease-in" : "ease-in-out" }).onfinish = () => f.remove();
   },
-  ufo(user) { FX.fly(pick(["saucer", "zeppelin", "ship"]), user, "lr", 240); },
+  ufo(user) {   // the family saucer flies in large, then bobs gently away into the distance, shrinking until it's gone
+    const f = el("div", "flyer saucer"), img = el("img"); img.alt = ""; img.src = asset(C.saucerArt || "art/saucer.webp"); f.appendChild(img);
+    if (user) f.appendChild(el("div", "tag", user)); fx.appendChild(f);
+    const dur = Math.round(6500 * FLY), W0 = 520, sy = 460 + rand(180), vx = 1300 + rand(350), vy = 150 + rand(200), sx = -W0 / 2 - 80;
+    const frames = []; for (let i = 0; i <= 80; i++) {
+      const t = i / 80, p = 1 - Math.pow(1 - t, 1.8), sc = 1 - 0.96 * Math.pow(t, 0.85);   // quick to arrive, slow to fade into the distance
+      const x = sx + (vx - sx) * p, y = sy + (vy - sy) * p + Math.sin(t * Math.PI * 2 * (dur / 2600)) * 22 * sc;   // one slow bob every 2.6 s
+      frames.push({ offset: t, opacity: t > .9 ? (1 - t) * 10 : 1, transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${sc.toFixed(3)}) rotate(${(Math.sin(t * Math.PI * 2 * (dur / 2600) + 1) * 3).toFixed(2)}deg)` });
+    }
+    busy(dur);
+    const k = (C.alertSounds || {}).ufo; let a = null;
+    if (k && !hushed && !PREVIEW) { a = new Audio(asset(k)); a.loop = true; a.volume = clamp01(VOL.alerts); sounds.add(a); a.play().then(() => duck(dur)).catch(() => {}); }
+    const t0 = performance.now(), fade = () => { if (!a) return; const t = (performance.now() - t0) / dur; if (t >= 1 || hushed) { a.pause(); sounds.delete(a); return; }
+      a.volume = clamp01(VOL.alerts * (1 - 0.96 * Math.pow(t, 0.85)) * (t > .9 ? (1 - t) * 10 : 1)); requestAnimationFrame(fade); }; fade();
+    f.animate(frames, { duration: dur, easing: "linear", fill: "forwards" }).onfinish = () => f.remove();
+  },
   rocket(user, text) { FX.fly("rocket", clean(text) || user, "up", 200); },
   async static(user) {
     const cv = el("canvas", "static"); cv.width = 192; cv.height = 108; const g = cv.getContext("2d"), im = g.createImageData(192, 108); fx.appendChild(cv);
@@ -645,7 +660,7 @@ const FX = {
 };
 // alerts and redeems wait their turn: each one starts after the one before has finished, plus a short gap
 // each one's sound starts with its picture (config.js alertSounds); the fart, memes, commercials and Do It, Lady! bring their own
-const SFX = { transmission: "transmission", channel: "channel", rocket: "rocket", ufo: "ufo", static: "static", crew: "crew", hydrate: "hydrate",
+const SFX = { transmission: "transmission", channel: "channel", rocket: "rocket", static: "static", crew: "crew", hydrate: "hydrate",
   printad: "ad", page: a => a[2] === "recipe" ? "recipe" : "page", classified: "classified", horoscope: "horoscope", meltdown: "reactor", raid: "raid", sub: "sub", bits: "bits", doodle: "sticky" };
 ["transmission", "channel", "rocket", "ufo", "static", "crew", "hydrate", "doitlady", "meme", "printad", "page", "classified", "horoscope", "commercial",
  "meltdown", "raid", "sub", "fart", "bits", "doodle"].forEach(k => { const f = FX[k]; if (f) FX[k] = (...a) => { jobs.push(() => { const sk = typeof SFX[k] === "function" ? SFX[k](a) : SFX[k]; if (sk) sfx(sk); return f(...a); }); pump(); }; });
