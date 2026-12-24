@@ -268,3 +268,11 @@ html:not(.desk) #notes .note:nth-last-child(n+5) { display: none; }   /* four at
 .pop .stations h4 { margin: 6px 0 2px; color: #c7251b; break-after: avoid; }
 .pop .stations div.on { font-weight: bold; }
 .pop .stations div.on::before { content: "▶ "; }
+
+/* ---------- game mode (?game=1): Lady K's ViewSonic is the big frame, her game capture shows through its screen ---------- */
+#gameFrame { position: absolute; pointer-events: none; filter: drop-shadow(8px 10px 0 rgba(0,0,0,.35)); }
+html.gamer #computer, html.gamer #notes, html.gamer #etch { display: none !important; }
+html.gamer #vcr { left: 1318px; top: 20px; width: 460px; }
+html.gamer #chat { left: 1318px; top: 444px; width: 586px; height: 534px; }
+html.gamer #board { left: 1318px; top: 988px; width: 586px; height: 46px; }
+html.gamer #holeNote { background: #0b0d0c; color: #9fd9a8; font: 30px/1.4 VT323, monospace; border-radius: 0; }

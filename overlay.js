@@ -12,6 +12,13 @@ function toDesk(user, text) { try { parent.postMessage({ hlk: "command", user: S
 // wrap mode (?wrap=1): shown inside Lady K's small stream file on her PC, which plays the Do It, Lady! clip
 // and can carry the Streamer.bot connection if the browser won't let this page reach it directly
 const WRAP = /[?&]wrap=1\b/.test(location.search);
+// game mode (?game=1): the gaming scene. Lady K's ViewSonic monitor is the big frame and her game capture shows through
+// its screen; no Etch A Sketch, no doodle notes, no longplays, and the TV and radio stay quiet under her game's own sound
+const GAME = !DESK && (/[?&]game=1\b/.test(location.search) || window.HLK_GAME === true);
+if (GAME) document.documentElement.classList.add("gamer");
+// OBS tells a browser source when its scene goes on or off air. When both scenes' sources are loaded, only the one on air
+// shows alerts and answers chat, so nothing happens twice (best of all, tick "Shutdown source when not visible" in OBS)
+let ONAIR = true;
 const PREVIEW = window.HLK_PREVIEW === true;           // the claude.ai preview: no network, stills instead of video
 const rand = n => Math.floor(Math.random() * n);
 const pick = a => a[rand(a.length)];
@@ -49,9 +56,18 @@ addEventListener("resize", fit); fit();
 
 /* ---------- the wall, with the iPad hole ---------- */
 // the iPad shows through the Etch A Sketch's screen, the same spot as on the desk page
-const P = C.deskHole || { x: 200, y: 223, w: 844, h: 594 };
+// in game mode the hole is the monitor's screen: the frame (art/monitor-big.webp, 3.4 times the 375 px picture) sits at
+// gameFrame's x and y, and its screen opening is at (85, 47) to (337, 261) in the small picture
+const GF = Object.assign({ x: 12, y: 2, scale: 3.4 }, C.gameFrame || {});
+const P = GAME ? { x: Math.round(GF.x + 85 * GF.scale), y: Math.round(GF.y + 47 * GF.scale), w: Math.round(252 * GF.scale), h: Math.round(214 * GF.scale) }
+  : C.deskHole || { x: 200, y: 223, w: 844, h: 594 };
 if (DESK) document.documentElement.classList.add("lay");   // on the desk: chat strips on the Etch A Sketch, notes and computer beside it
-if (!DESK) {   // on its own page, the overlay brings its own Etch A Sketch (photo by Etcha, CC BY-SA 3.0); the desk page has its own
+if (GAME) {
+  const f = el("img"); f.id = "gameFrame"; f.alt = ""; f.src = asset("art/monitor-big.webp");
+  Object.assign(f.style, { left: GF.x + "px", top: GF.y + "px", width: Math.round(375 * GF.scale) + "px" }); stage.insertBefore(f, $("collage"));
+  if (DEMO) { const h = el("div", "", `Your game shows here\nOBS: x ${P.x}, y ${P.y}, ${P.w} × ${P.h}`); h.id = "holeNote"; Object.assign(h.style, { left: P.x + "px", top: P.y + "px", width: P.w + "px", height: P.h + "px" }); stage.insertBefore(h, f); }
+}
+if (!DESK && !GAME) {   // on its own page, the overlay brings its own Etch A Sketch (photo by Etcha, CC BY-SA 3.0); the desk page has its own
   const EW = 1180, ES = EW / 969, ex = P.x - Math.round(136 * ES), ey = P.y - Math.round(142 * ES);
   const etch = el("img"); etch.id = "etch"; etch.alt = ""; etch.src = asset("art/etch.webp");
   Object.assign(etch.style, { left: ex + "px", top: ey + "px", width: EW + "px" }); stage.insertBefore(etch, $("collage"));   // under every window and pop-up
@@ -266,6 +282,7 @@ function findGame(q) {   // "sly", "kirby", "gba" or a year: the closest match, 
   const hits = games.filter(g => f(g).includes(w)); return hits.length ? pick(hits) : null;
 }
 function swapGame(user, q) {   // the "Swap the Game" reward, or !game from you and your mods
+  if (GAME) { if (user) addLine("", `Lady K is playing her own game on the big screen right now, ${user}. Swap the Game works on the drawing stream.`, null, null, true); return; }
   if (!games.length) return; const g = findGame(q) || pick(games.filter(g => g !== nowGame));
   playGame(g); if (user) addLine("", `${user} put ${g.title} (${g.sys}) in the computer`, null, null, true);
 }
@@ -288,7 +305,7 @@ const VOL = Object.assign({ tv: 1, radio: 1, alerts: 1 }, C.volumes || {});
 try { Object.assign(VOL, JSON.parse(localStorage.getItem("hlk-volumes") || "{}")); } catch (e) {}   // !vol from you or a mod
 const radios = (C.radio || []).filter(ok).filter(r => r.type !== "off");
 let nowRadio = radios.find(r => r.name === C.radioStart) || radios[0];
-let soundMode = "radio", hushed = false, ducked = 0, duckTimer = null;
+let soundMode = GAME ? "off" : "radio", hushed = false, ducked = 0, duckTimer = null;
 const radioA = new Audio(), radioB = new Audio(); radioA.crossOrigin = "anonymous";   // the same two-player idea as the TV
 let radioAudio = radioA;
 const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -346,7 +363,7 @@ function duck(ms) {   // music dips a little under an alert sound
 }
 function label() {
   const t = $("taskRadio"); if (!t) return;
-  t.textContent = soundMode === "tv" ? "📺 TV on" : "📻 Radio on: " + (nowRadio ? nowRadio.name : "");
+  t.textContent = soundMode === "tv" ? "📺 TV on" : soundMode === "off" ? "🎮 Game sound on" : "📻 Radio on: " + (nowRadio ? nowRadio.name : "");
   t.title = soundMode === "radio" && nowRadio ? nowRadio.credit || "" : "";
 }
 async function tuneRadio(r) {
@@ -418,8 +435,8 @@ function ticker() {
       games.length ? "!game swaps the cartridge" : "", radios.length > 1 ? "!radio list for the stations" : "",
       soundMode === "tv" ? "!radio turns the music back on" : "!tv turns the TV sound on", "!ufo  !rocket  !static"]
     : ["CHANNEL POINTS RUN THE SHOW", "Change the Channel: space, spooky, cozy or computing", "!stations lists the TV stations",
-      soundMode === "tv" ? "TV or Radio turns the music back on" : "TV or Radio turns the TV sound on",
-      games.length ? "Swap the Game changes the computer" : "", "Flying Saucer  ✦  Launch a Rocket  ✦  Please Stand By"]),
+      GAME ? "GAME TIME: the TV plays quietly" : soundMode === "tv" ? "TV or Radio turns the music back on" : "TV or Radio turns the TV sound on",
+      games.length && !GAME ? "Swap the Game changes the computer" : "", "Flying Saucer  ✦  Launch a Rocket  ✦  Please Stand By"]),
     "!commands for the whole list",
     nowSt ? `NOW ON TV: ${nowSt.name}${nowEp ? ", " + epName(nowEp) : ""}` : "",
     nowGame ? `ON THE COMPUTER: ${nowGame.title} (${nowGame.sys}, ${nowGame.year})` : ""
@@ -477,9 +494,10 @@ function renderDoodles() {
     n.style.setProperty("--r", ((i * 7 + 3) % 9 - 4) + "deg"); box.appendChild(n);
   });
 }
+addEventListener("storage", e => { if (e.key !== "hlk-doodles") return; try { doodles = JSON.parse(e.newValue || "[]"); } catch (x) { return; } renderDoodles(); ticker(); });   // the other scene changed the line
 function doodleAdd(user, text, bitsN) {
   const d = { user, text: doodleText(text) }; doodles.push(d); saveDoodles(); renderDoodles(); ticker();
-  addLine("", `${user} requested a doodle: ${d.text} (#${doodles.length} in line)`, null, null, true);
+  addLine("", `${user} requested a doodle: ${d.text} (#${doodles.length} in line${GAME ? ", saved for the next drawing stream" : ""})`, null, null, true);
   FX.doodle(user, d.text, bitsN);
 }
 function doodleDone(i, who) { const d = doodles.splice(i, 1)[0]; if (!d) return; saveDoodles(); renderDoodles(); ticker(); addLine("", i === 0 ? `Doodle for ${d.user} is done!` : `${who} marked ${d.user}'s doodle done`, null, null, true); }
@@ -678,7 +696,8 @@ const REDEEMS = {
   classified: FX.classified, recipe: (u, t) => FX.page(u, t, "recipe"), horoscope: FX.horoscope,
   surf: FX.channel, ufo: FX.ufo, fart: FX.fart, vote: () => { if (!DESK) startPoll(); },
   // "TV or Radio": one press swaps to the other; typing tv or radio picks one, and a radio station's name tunes to it
-  sound: (u, t) => { const r = radioNamed(t); if (r) { nowRadio = r; setSound("radio", u); return addLine("", `${u} tuned the radio to ${r.name}`, null, null, true); }
+  sound: (u, t) => { if (GAME) return addLine("", `The TV and radio stay quiet while Lady K plays, ${u}. They come back on the drawing stream.`, null, null, true);
+    const r = radioNamed(t); if (r) { nowRadio = r; setSound("radio", u); return addLine("", `${u} tuned the radio to ${r.name}`, null, null, true); }
     setSound(/radio|music/i.test(t || "") ? "radio" : /tv|vcr/i.test(t || "") ? "tv" : "", u); },
   rewind: u => { if (!DESK) FX.rewind(u); }, game: (u, t) => swapGame(u, t)
 };
@@ -763,8 +782,8 @@ function showHelp() {
   if (!C.viewerCommands) {   // channel points run the show
     const ol = el("ol"); [
       "Change the Channel: type a station, or space, spooky, cozy or computing",
-      "TV or Radio: swaps the sound (type a radio station to tune it)",
-      games.length ? "Swap the Game: type a game, or leave it blank" : "", DESK ? "" : "Rewind the Tape",
+      GAME ? "" : "TV or Radio: swaps the sound (type a radio station to tune it)",
+      games.length && !GAME ? "Swap the Game: type a game, or leave it blank" : "", DESK ? "" : "Rewind the Tape",
       "Flying Saucer · Launch a Rocket · Please Stand By", DESK ? "" : "Vote on the Next Station, then type 1, 2 or 3",
       `Request a doodle: cheer ${DOODLE_BITS} bits with "doodle" and your idea`,
       "Incoming Transmission · Hydrate Lady K · and more", DESK ? "!stations · !lurk" : "!stations · !whatson · !lurk"
@@ -795,6 +814,7 @@ function parse(raw) {
   out.prefix = m[1]; out.cmd = m[2]; out.text = m[4] || ""; return out;
 }
 function onIrc(msg) {
+  if (!ONAIR) return;   // the other scene is on air and answers
   const t = msg.tags, user = t["display-name"] || (msg.prefix || "").split("!")[0];
   const badges = t.badges || "", boss = /broadcaster|moderator/.test(badges);
   if (msg.cmd === "PRIVMSG") {
@@ -878,7 +898,7 @@ function sbConnect() {
     sbWs.onmessage = async e => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.request === "Hello") { hello = true; if (m.authentication) { sbWs.send(JSON.stringify({ request: "Authenticate", id: "hlk-auth", authentication: await sbAuth(m.authentication) })); } sub(); sbUp = true; tries = 0; addLine("", "Streamer.bot connected", null, null, true); return; }
-      const ev = m.event; if (!ev || ev.source !== "Twitch") return; const d = m.data || {};
+      const ev = m.event; if (!ev || ev.source !== "Twitch" || !ONAIR) return; const d = m.data || {};
       const user = d.user_name || d.userName || (d.user && (d.user.name || d.user.display_name)) || d.displayName || "someone";
       if (ev.type === "Follow") return followed(user);
       if (ev.type === "RewardRedemption") {
@@ -897,11 +917,14 @@ function followed(user) { jobs.push(() => { sfx("follow"); const v = nextClip("h
   return popup({ title: "NEW SIGNAL", w: v ? 480 : 440, y: 160, ms: 7000, html: v ? [v, ...t] : withPic("follow", t) }); }); pump(); }
 if (SB.on && !PREVIEW && !DEMO) sbConnect();
 
+/* ---------- on air or off air (OBS) ---------- */
+addEventListener("obsSourceActiveChanged", e => { const on = !!(e.detail && e.detail.active); if (on === ONAIR) return; ONAIR = on; hush(!on); });
+
 /* ---------- start ---------- */
 setInterval(() => { const d = new Date(); $("clock").textContent = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }, 1000);
 renderDoodles();
 if (DESK) { tape.muted = true; ticker(); playGame(pick(games)); }
-else { audioChain(); ticker(); tuneTV(nowSt); playGame(pick(games)); label(); tuneRadio(nowRadio);
+else { audioChain(); ticker(); tuneTV(nowSt); if (!GAME) playGame(pick(games)); label(); tuneRadio(nowRadio);
   addEventListener("pointerdown", () => { audioChain(); if (actx && actx.state === "suspended") actx.resume(); }, true); }
 const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, "");
 if (chan && !PREVIEW && !DEMO) connect(chan);

@@ -15,6 +15,14 @@ The simplest is the web link, https://heyladyk.github.io/stream/ (everything, th
 
 Overlay updates reach OBS with a refresh: right-click the source and choose **Refresh**.
 
+## 2b. The gaming scene
+For game streams there's a second layout at https://heyladyk.github.io/stream/?game=1 (demo: https://heyladyk.github.io/stream/?game=1#demo). The ViewSonic monitor is the big frame and your game shows through its screen. The TV and chat sit on the right, with the ticker under them.
+1. Make a new scene for games. Add a **Browser** source with that URL, 1920 × 1080, and tick **Control audio via OBS**.
+2. Put your game capture **under** it. Right-click the capture, choose **Transform → Edit Transform**, and set Position x **301**, y **162**, Bounding Box Type **Scale to inner bounds**, Bounding Box Size **857 × 728**, Alignment in Bounding Box **Center**. The whole game shows, with black bars where its shape doesn't match the screen. For a filled screen with the edges trimmed, choose **Scale to outer bounds** and tick **Crop to bounding box**.
+3. In **both** browser sources (this one and the drawing one), tick **Shutdown source when not visible**, so only the scene on air shows alerts, answers chat and makes sound. The overlay also listens for OBS telling it which scene is on air, as a backup.
+
+In the gaming scene the TV pictures keep playing with no sound, and the radio stays off, so your game's own sound comes through. You and your mods can still type !tv or !radio. The TV or Radio reward and Swap the Game answer in chat that they work on the drawing stream. Doodle requests are still taken and wait in line for the next drawing stream. Everything else works the same. The frame's spot can be moved with `gameFrame` in `config.js` (x, y and scale; the screen numbers above move with it).
+
 ## 3. Streamer.bot (you already have it)
 1. In Streamer.bot: **Servers/Clients > WebSocket Server**, tick **Auto Start**, press **Start**. The address should be 127.0.0.1, port 8080. Leave its password off: this overlay lives online, so a password in `config.js` would be public.
 2. Optional, so the overlay can talk in chat: make an action called **HLK Say** with one sub-action, **Twitch > Chat > Send Message to Channel**, message `%message%`. Then put `sayAction: "HLK Say"` in `config.js`.
