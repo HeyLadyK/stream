@@ -28,7 +28,8 @@ function load() {
     events: { onReady: ready, onStateChange: change, onError: fail } };
   opts.videoId = st.videos[tried];
   player = new YT.Player("p", opts);
-  clearTimeout(okTimer); okTimer = setTimeout(function () { if (!playing) fail(); }, 20000);
+  // no sound after 20 s usually means the browser is waiting for a click, not that the stream is gone: say so and keep waiting
+  clearTimeout(okTimer); okTimer = setTimeout(function () { if (!playing) tell("blocked"); }, 20000);
 }
 var playing = false;
 function ready() { player.setVolume(vol); if (want) player.playVideo(); }
