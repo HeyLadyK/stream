@@ -388,7 +388,9 @@ const VOL = Object.assign({ tv: 1, radio: 1, alerts: 1 }, C.volumes || {});
 try { Object.assign(VOL, JSON.parse(localStorage.getItem("hlk-volumes") || "{}")); } catch (e) {}   // !vol from you or a mod
 const radios = (C.radio || []).filter(ok).filter(r => r.type !== "off");
 let nowRadio = radios.find(r => r.name === C.radioStart) || radios[0];
-let soundMode = GAME ? "off" : "radio", hushed = false, ducked = 0, duckTimer = null;
+// the gaming layout starts on config.js gameSound ("radio", "tv" or "off") at gameSoundLevel, a little under the game's own sound
+const GL = GAME ? Math.max(0, Math.min(1, C.gameSoundLevel ?? 0.7)) : 1;
+let soundMode = GAME ? (["radio", "tv", "off"].includes(C.gameSound) ? C.gameSound : "radio") : "radio", hushed = false, ducked = 0, duckTimer = null;
 const radioA = new Audio(), radioB = new Audio(); radioA.crossOrigin = "anonymous";   // the same two-player idea as the TV
 let radioAudio = radioA;
 const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -431,10 +433,10 @@ function radioLevel() { return hushed || soundMode !== "radio" ? 0 : VOL.radio *
 function applyLevels() {
   const k = hushed ? 0 : ducked ? 0.55 : 1;   // the Do It, Lady! clip fades everything out; an alert sound dips it a little
   if (actx) mix.gain.setTargetAtTime(k, actx.currentTime, 0.12);
-  const rOn = soundMode === "radio" ? VOL.radio : 0;
+  const rOn = soundMode === "radio" ? VOL.radio * GL : 0;
   if (actx && radioAudio === radioA) radioA.volume = clamp01(rOn); else fadeEl(radioAudio, clamp01(rOn * k * plainGain(nowRadio && nowRadio.lufs)));
-  if (actx && tape === tapeA) tapeA.volume = clamp01(VOL.tv); else fadeEl(tape, clamp01(VOL.tv * k * plainGain(nowEp && nowEp.lufs)));
-  ytVolume(soundMode === "radio" ? Math.round(Math.min(100, (C.lofiGirlVolume || 95) * VOL.radio * k)) : 0);   // YouTube plays near -14 LUFS at full volume
+  if (actx && tape === tapeA) tapeA.volume = clamp01(VOL.tv * GL); else fadeEl(tape, clamp01(VOL.tv * GL * k * plainGain(nowEp && nowEp.lufs)));
+  ytVolume(soundMode === "radio" ? Math.round(Math.min(100, (C.lofiGirlVolume || 95) * VOL.radio * GL * k)) : 0);   // YouTube plays near -14 LUFS at full volume
   const tvOn = !DESK && soundMode === "tv";
   tape.muted = !tvOn;
   if (tvOn) tape.play().catch(() => { tape.muted = true; tape.play().catch(() => {}); });
@@ -446,7 +448,7 @@ function duck(ms) {   // music dips a little under an alert sound
 }
 function label() {
   const t = $("taskRadio"); if (!t) return;
-  t.textContent = soundMode === "tv" ? "📺 TV on" : soundMode === "off" ? "🎮 Game sound on" : "📻 Radio on: " + (nowRadio ? nowRadio.name : "");
+  t.textContent = soundMode === "tv" ? "📺 TV on" : soundMode === "off" ? (GAME ? "🎮 Game sound only" : "🔇 Sound off") : "📻 Radio on: " + (nowRadio ? nowRadio.name : "");
   t.title = soundMode === "radio" && nowRadio ? nowRadio.credit || "" : "";
 }
 async function tuneRadio(r) {
@@ -487,11 +489,11 @@ addEventListener("message", e => {
 });
 let clipWait = null;
 function setSound(mode, user) {
-  if (mode !== "tv" && mode !== "radio") mode = soundMode === "tv" ? "radio" : "tv";
-  if (DESK) return toDesk(user || "chat", mode === "tv" ? "!tv" : "!radio");
+  if (mode !== "tv" && mode !== "radio" && mode !== "off") mode = soundMode === "radio" ? "tv" : "radio";   // a swap; from quiet it starts the radio
+  if (DESK) return mode === "off" ? null : toDesk(user || "chat", mode === "tv" ? "!tv" : "!radio");
   soundMode = mode;
   if (mode === "radio") { tuneRadio(nowRadio); if (user) addLine("", `${user} turned the radio on`, null, null, true); }
-  else { radioA.pause(); radioB.pause(); $("radioFrame").removeAttribute("src"); if (user) addLine("", `${user} turned the TV on`, null, null, true); }
+  else { radioA.pause(); radioB.pause(); $("radioFrame").removeAttribute("src"); if (user) addLine("", mode === "tv" ? `${user} turned the TV on` : `${user} turned the TV and radio off`, null, null, true); }
   label(); applyLevels(); ticker();
 }
 // everything goes quiet (the Do It, Lady! clip), and alerts wait their turn until it's over
@@ -518,7 +520,7 @@ function ticker() {
 radios.length > 1 ? "!radio list for the stations" : "",
       soundMode === "tv" ? "!radio turns the music back on" : "!tv turns the TV sound on", "!ufo  !rocket  !static"]
     : ["CHANNEL POINTS RUN THE SHOW", "Change the Channel: space, spooky, cozy or computing", "!stations lists the TV stations",
-      GAME ? "GAME TIME: the TV plays quietly" : soundMode === "tv" ? "TV or Radio turns the music back on" : "TV or Radio turns the TV sound on",
+      soundMode === "tv" ? "TV or Radio turns the music back on" : soundMode === "off" ? "TV or Radio turns the music on" : "TV or Radio turns the TV sound on",
 "Flying Saucer  ✦  Launch a Rocket  ✦  Please Stand By"]),
     "!commands for the whole list",
     nowSt ? `NOW ON TV: ${nowSt.name}${nowEp ? ", " + epName(nowEp) : ""}` : "",
@@ -709,8 +711,8 @@ const FX = {
       if (wasTV) tape.play().catch(() => {}); if (wasRadio) radioAudio.play().catch(() => {}); hush(false); };
     const cap = setTimeout(done, ((a.secs || 60) + 15) * 1000);   // never longer than the ad, whatever happens
     const v = el("video"); v.playsInline = true; v.preload = "auto";
-    // levelled like everything else (about -14.5 LUFS); in the gaming layout the game's sound can't be paused, so the ad plays under it
-    v.volume = clamp01(plainGain(a.lufs) * VOL.tv * (GAME ? (C.commercialSoundInGame ?? 0.5) : 1));
+    // levelled like everything else (about -14.5 LUFS); in the gaming layout it plays at the music's level, under the game's sound
+    v.volume = clamp01(plainGain(a.lufs) * VOL.tv * (GAME ? (C.commercialSoundInGame ?? GL) : 1));
     v.src = a.src; v.onended = done; v.onerror = done;
     setTimeout(() => {
       if (over) return;
@@ -791,7 +793,7 @@ const REDEEMS = {
   classified: FX.classified, recipe: (u, t) => FX.page(u, t, "recipe"), horoscope: FX.horoscope,
   surf: FX.channel, ufo: FX.ufo, fart: FX.fart, vote: () => { if (!DESK) startPoll(); },
   // "TV or Radio": one press swaps to the other; typing tv or radio picks one, and a radio station's name tunes to it
-  sound: (u, t) => { if (GAME) return addLine("", `The TV and radio stay quiet while Lady K plays, ${u}. They come back on the drawing stream.`, null, null, true);
+  sound: (u, t) => {
     const r = radioNamed(t); if (r) { nowRadio = r; setSound("radio", u); return addLine("", `${u} tuned the radio to ${r.name}`, null, null, true); }
     setSound(/radio|music/i.test(t || "") ? "radio" : /tv|vcr/i.test(t || "") ? "tv" : "", u); },
   rewind: u => { if (!DESK) FX.rewind(u); }   // (Swap the Game is gone: the games change by themselves)
@@ -859,6 +861,8 @@ function handle(m) {
   if ((c === "channel" || c === "tape") && cool("tape", user, boss)) { if (/^list$/i.test(arg.trim())) return showStations(); return changeStation(user, arg); }
   if (c === "rewind" && cool("tape", user, boss)) return FX.rewind(user);
   if (c === "game" && boss && games.length) return swapGame(user, arg);
+  // !quiet (you and your mods): TV and radio off, for a game with its own music; !radio or !tv brings one back
+  if (boss && (c === "quiet" || c === "mute")) return setSound("off", user);
   if (c === "radio") { if (arg === "list") return showRadio(); if (!cool("radio", user, boss)) return; const r = radioNamed(arg); if (r) nowRadio = r; setSound("radio", user); if (r) addLine("", `${user} tuned the radio to ${r.name}`, null, null, true); return; }
   if (c === "whatson" || c === "nowplaying") return popup({ title: "WHATSON.TXT", w: 560, x: 1200, y: 40, ms: 9000, html: [line("div", `TV: ${nowSt ? nowSt.name + (nowEp ? ", " + epName(nowEp) : "") : "-"}`, "big"), line("div", `Computer: ${nowGame ? nowGame.title : "-"}`, "big"), line("div", soundMode === "tv" ? "Sound: the TV" : `Radio: ${nowRadio ? nowRadio.name : ""}`, "big")] });
   if (c === "ufo" && cool("ufo", user, boss)) return FX.ufo(user);
@@ -877,7 +881,7 @@ function showHelp() {
   if (!C.viewerCommands) {   // channel points run the show
     const ol = el("ol"); [
       "Change the Channel: type a station, or space, spooky, cozy or computing",
-      GAME ? "" : "TV or Radio: swaps the sound (type a radio station to tune it)",
+      "TV or Radio: swaps the sound (type a radio station to tune it)",
       DESK ? "" : "Rewind the Tape",
       "Flying Saucer · Launch a Rocket · Please Stand By", DESK ? "" : "Vote on the Next Station, then type 1, 2 or 3",
       `Request a doodle: cheer ${DOODLE_BITS} bits with "doodle" and your idea (a sketch of ${DOODLE_MIN} minutes at most)`,
@@ -1056,7 +1060,7 @@ function demo() {
     "Ad break": () => FX.printad(pick(people)), "Commercial": () => FX.commercial(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
     "Recipe": () => FX.page(pick(people), "", "recipe"), "Horoscope": () => FX.horoscope(pick(people), pick(["", "", "I'm a Leo", "gemini", "born in march"])),
     "Space": () => FX.channel(pick(people), "space"), "Spooky": () => FX.channel(pick(people), "spooky"), "Cozy": () => FX.channel(pick(people), "cozy"),
-    "Computing": () => FX.channel(pick(people), "computing"), "!stations": () => showStations(), "Mod types !game": () => swapGame("you", ""),
+    "Computing": () => FX.channel(pick(people), "computing"), "!stations": () => showStations(), "Mod types !game": () => swapGame("you", ""), "Mod types !quiet": () => handle({ user: "you", text: "!quiet", boss: true }), "TV or Radio": () => REDEEMS.sound(pick(people), ""),
     "Viewer types !ufo": () => { addLine("vhs_val", "!ufo"); handle({ user: "vhs_val", text: "!ufo", boss: false }); },
     "Mod types !ufo": () => { addLine("mod_mel", "!ufo"); handle({ user: "mod_mel", text: "!ufo", boss: true }); },
     "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"), "Follow": () => followed(pick(people)), "Gifted sub": () => FX.sub(pick(people), "gift from SpaceAgeSally", true),

@@ -68,7 +68,11 @@ window.HLK = {
   // TV on or Radio on: !tv turns the TV sound on and the radio off, !radio the other way round.
   // The "TV or Radio" reward swaps between them. Volumes go from 0 to 1.
   volumes: { tv: 1, radio: 1, alerts: 1 },   // 0 to 1. You or a mod can nudge these from chat: !vol tv 80, !vol radio 60, !vol alerts 40
-  lofiGirlVolume: 95,           // Lofi Girl's player volume (0 to 100) that matches the other sound
+  lofiGirlVolume: 95,
+  // The gaming layout (?game=1): which sound starts there ("radio", "tv" or "off") and how loud it plays next to the
+  // drawing layout (0 to 1), so it sits a little under the game's own sound. !quiet turns it off for a game with music.
+  gameSound: "radio",
+  gameSoundLevel: 0.7,           // Lofi Girl's player volume (0 to 100) that matches the other sound
   tvPictureWhenRadio: "play",   // "play": the TV picture keeps going with no sound while the radio is on; "dark": the screen goes dark
 
   // One short sound per alert, a little under the music. Swap a file, or put "" to silence one.
@@ -283,9 +287,9 @@ window.HLK = {
   ],
   radioStart: "Lofi Girl",       // the radio is on when the overlay starts
 
-  // Commercial Break reward in the gaming layout: the game's sound comes from OBS and can't be paused, so the ad
-  // plays under it at this share of its level (0 = silent, 1 = full)
-  commercialSoundInGame: 0.5,
+  // Commercial Break reward in the gaming layout: the game's sound comes from OBS and can't be paused, so the ad plays
+  // under it at the same level as the music there (gameSoundLevel). A number from 0 to 1 here sets it on its own.
+  commercialSoundInGame: null,
 
   // ---------- THE LOOK ----------
   // "afterdark" (dark wall in Mondo 2000 colors, drawn for Lady K, with Lady K's own ads), "paint" (a gold and olive
