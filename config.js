@@ -57,7 +57,7 @@ window.HLK = {
 
   redeemTitles: {
     "Vote on the Next Tape": "vote", "Incoming Transmission": "transmission", "Change the Channel": "channel",
-    "Launch a Rocket": "rocket", "Hydrate Lady K": "hydrate", "Please Stand By": "static",
+    "Launch a Rocket": "rocket", "Hydrate Lady K": "hydrate", "Please Stand By": "static", "Check in": "checkin",
     "Do It, Lady!": "doitlady", "Funny Old Ad": "ad", "Word From Our Sponsor": "ad", "Commercial Break": "commercial", "Flying Saucer": "ufo",
     "Random Magazine Page": "magazine", "Vintage Classified": "classified", "Vintage Recipe": "recipe",
     "Vintage Horoscope": "horoscope", "Meme Machine": "meme", "TV or Radio": "sound", "TV or Radio Sound": "sound",
@@ -79,13 +79,17 @@ window.HLK = {
 
   // How loud the alert sounds are, in dB against the music: -4 puts each alert's loudest moment 4 dB under the music.
   // Raise it (-2) to hear them more, lower it (-6) for quieter. alertDip is how far the music dips under an alert (1 = no dip).
+  // Check In (your reward named "Check in"): a time card with the viewer's name. Your Streamer.bot keeps the count. To show it
+  // on the card, put the name of the user variable your Check In action counts with here (for example "checkins"); left "",
+  // the card shows no number. While it's set, the welcome-back card leaves out its own visit number so there's only one count.
+  checkIn: { countVariable: "" },
   alertLevel: -4,
   alertDip: 0.8,
   // Each alert sound's loudest moment (LUFS over 0.4 s), measured, so every sound plays at the same height.
   // A new sound without a number here is treated as -17.
   alertLoudness: { crew: -12.7, poll: -15.5, raid: -15.6, bits: -16.7, recipe: -16.9, horoscope: -17.0, rocket: -17.1, gift: -17.3,
     rewind: -17.4, sub: -17.6, sticky: -17.9, ad: -18.1, "welcome-back": -18.2, channel: -18.4, static: -18.6, hello: -18.6,
-    transmission: -18.8, hydrate: -19.0, reactor: -19.1, follow: -19.1, classified: -19.2, ufo: -19.3, page: -19.4 },
+    checkin: -18.0, transmission: -18.8, hydrate: -19.0, reactor: -19.1, follow: -19.1, classified: -19.2, ufo: -19.3, page: -19.4 },
   // One short sound per alert, under the music. Swap a file, or put "" to silence one.
   // The fart stays silent here, since your own sound plays from Streamer.bot.
   alertSounds: {
@@ -110,7 +114,8 @@ window.HLK = {
     "welcome-back": "sounds/welcome-back.mp3",
     "hello": "sounds/hello.mp3",
     "reactor": "sounds/reactor.mp3",
-    "poll": "sounds/poll.mp3"
+    "poll": "sounds/poll.mp3",
+    "checkin": "sounds/checkin.mp3"   // a punch clock and its bell, made for this overlay (free to use)
   },
 
   // ---------- ALERT PICTURES ----------
@@ -130,6 +135,7 @@ window.HLK = {
     "standby": { file: "art/alerts/standby.jpg", source: "Radio News, December 1923", what: "'Local Interference': a radio fan's listening ruined by a parrot, a child and a phone call" },
     "reactor": { file: "art/alerts/reactor.jpg", source: "Ladies' Home Journal, July 1930", what: "Evening-dressed partygoers watching fireworks" },
     "fart": { file: "art/alerts/fart-face.jpg", source: "2000 AD Yearbooks ad, 1993", what: "A painted face with puffed-out cheeks" },   // probably still under copyright (Lady K's pick)
+    "checkin": { file: "art/alerts/checkin.jpg", source: "The Nation's Business, March 1919 (International Time Recording Co. ad)", what: "Factory workers clocking in at a tall time clock" },   // second choice: checkin-2.jpg, or put your own picture in art/alerts
     "horoscope": { file: "art/alerts/horoscope.jpg", source: "Collier's, January 1 1910", what: "Wheel of the zodiac signs" }
   },
 

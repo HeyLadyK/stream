@@ -784,6 +784,13 @@ const FX = {
     const media = nextClip("hlk-hydrate", C.hydrateClips);
     popup({ title: "REMINDER.TXT", w: media ? 476 : 420, y: 120, x: P.x + P.w - (media ? 516 : 460), html: (media ? [media] : withPic("hydrate", [])).concat([line("h3", "Drink some water, Lady K!"), line("div", `asks ${user}`)]) });
   },
+  // Check In: a time card for a viewer who uses Lady K's Check In reward. Her Streamer.bot counts check-ins; when
+  // config.js checkIn.countVariable names that count, the card shows it, otherwise it shows no number.
+  checkin(user, n) {
+    const t = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    popup({ title: "TIME-CARD.TXT", w: 470, y: 150, x: P.x + P.w - 510, ms: 9000, html: withPic("checkin", [line("h3", `${user} checked in`),
+      line("div", n ? `Check-in number ${n}. Punched in at ${t}.` : `Punched in at ${t}. Good to see you.`, "big")]) });
+  },
   doitlady(user) {
     if (DESK) { toDesk(user, "!doitlady"); busy(4000); return; }   // the desk page plays the clip from Lady K's PC and hushes everything
     hush(true);   // everything fades out over about half a second; alerts wait until it's over
@@ -895,9 +902,9 @@ const FX = {
 // alerts and redeems wait their turn: each one starts after the one before has finished, plus a short gap
 // each one's sound starts with its picture (config.js alertSounds); the fart, memes, commercials and Do It, Lady! bring their own
 const SFX = { transmission: "transmission", channel: "channel", rocket: "rocket", static: "static", hydrate: "hydrate",
-  classified: "classified", horoscope: "horoscope", meltdown: "reactor", raid: "raid", sub: "sub", bits: "bits", doodle: "sticky" };
+  classified: "classified", horoscope: "horoscope", meltdown: "reactor", raid: "raid", sub: "sub", bits: "bits", doodle: "sticky", checkin: "checkin" };
 ["transmission", "channel", "rocket", "ufo", "static", "hydrate", "doitlady", "meme", "printad", "page", "classified", "horoscope", "commercial",
- "meltdown", "raid", "sub", "fart", "bits", "doodle"].forEach(k => { const f = FX[k]; if (f) FX[k] = (...a) => { jobs.push(() => { const sk = typeof SFX[k] === "function" ? SFX[k](a) : SFX[k]; if (sk) sfx(sk); return f(...a); }); pump(); }; });
+ "meltdown", "raid", "sub", "fart", "bits", "doodle", "checkin"].forEach(k => { const f = FX[k]; if (f) FX[k] = (...a) => { jobs.push(() => { const sk = typeof SFX[k] === "function" ? SFX[k](a) : SFX[k]; if (sk) sfx(sk); return f(...a); }); pump(); }; });
 function showPage(url, caption, ms, crop, sound) {   // shows the page once its picture has loaded; false if it didn't
   if (!url) return Promise.resolve(false);
   return new Promise(res => {
@@ -919,7 +926,7 @@ const REDEEMS = {
   transmission: FX.transmission, channel: FX.channel, rocket: FX.rocket, hydrate: FX.hydrate,
   static: FX.static, doitlady: FX.doitlady, meme: FX.meme, ad: FX.printad, commercial: FX.commercial, magazine: (u, t) => FX.page(u, t, "magazine"),
   classified: FX.classified, recipe: (u, t) => FX.page(u, t, "recipe"), horoscope: FX.horoscope,
-  surf: FX.channel, ufo: FX.ufo, fart: FX.fart, vote: () => { if (!DESK) startPoll(); },
+  checkin: u => checkIn(u), surf: FX.channel, ufo: FX.ufo, fart: FX.fart, vote: () => { if (!DESK) startPoll(); },
   // "TV or Radio": one press swaps to the other; typing tv or radio picks one, and a radio station's name tunes to it
   sound: (u, t) => {
     const r = radioNamed(t); if (r) { nowRadio = r; setSound("radio", u); return addLine("", `${u} tuned the radio to ${r.name}`, null, null, true); }
@@ -1075,11 +1082,30 @@ function greetNow(user, firstEver) {
   const key = user.toLowerCase(); if (greeted.has(key)) return; greeted.add(key);
   const s = seen[key] || { visits: 0, last: "" };
   if (s.last && s.last !== today) {
-    s.visits++; sfx("welcome-back"); popup({ title: "WELCOME-BACK.TXT", w: 480, x: 1200, y: 40, ms: 7000, html: withPic("welcome-back", [line("h3", `Welcome back, ${user}!`), line("div", `Visit number ${s.visits + 1}. Your seat is warm.`, "big")]) });
+    if (countByBot()) { s.visits++; sfx("welcome-back"); popup({ title: "WELCOME-BACK.TXT", w: 480, x: 1200, y: 40, ms: 7000, html: withPic("welcome-back", [line("h3", `Welcome back, ${user}!`), line("div", "Your seat is warm.", "big")]) }); }   // Streamer.bot keeps the count
+    else {
+    s.visits++; sfx("welcome-back"); popup({ title: "WELCOME-BACK.TXT", w: 480, x: 1200, y: 40, ms: 7000, html: withPic("welcome-back", [line("h3", `Welcome back, ${user}!`), line("div", `Visit number ${s.visits + 1}. Your seat is warm.`, "big")]) }); }
   } else if (!s.last && firstEver) {
     sfx("hello"); popup({ title: "HELLO.TXT", w: 460, x: 1200, y: 40, ms: 7000, html: withPic("hello", [line("h3", "First transmission!"), line("div", C.viewerCommands ? `Welcome ${user}. Type !commands` : `Welcome ${user}. Channel points run the show (!commands lists them)`, "big")]) });
   }
   if (s.last !== today) { s.last = today; seen[key] = s; store("hlk-seen", seen); }
+}
+// Check In: one card per check-in. It counts as that viewer's hello for the day, so they don't also get a welcome-back card.
+const countByBot = () => !!((C.checkIn || {}).countVariable);
+function checkIn(user, userId) {
+  const key = String(user).toLowerCase(); greeted.add(key);
+  const s = seen[key] || { visits: 0, last: "" }; if (s.last && s.last !== today) s.visits++; s.last = today; seen[key] = s; store("hlk-seen", seen);
+  const v = (C.checkIn || {}).countVariable;
+  if (!v || !userId || !sbUp) return FX.checkin(user, 0);
+  // wait a moment so Lady K's own Streamer.bot action has added this check-in, then ask Streamer.bot for the count
+  setTimeout(() => sbAsk({ request: "TwitchGetUserGlobal", userId: String(userId), variable: v, persisted: true }, 1500).then(r => FX.checkin(user, findCount(r, v))), 1200);
+}
+function findCount(r, v) {   // the number Streamer.bot sent back for that variable, or 0 if there isn't one
+  let found = 0; const walk = (o, hit) => { if (found || o == null) return; if (typeof o !== "object") { if (hit && /^\d+$/.test(String(o))) found = +o; return; }
+    if (Array.isArray(o)) return o.forEach(x => walk(x, hit));
+    const named = [o.name, o.variable, o.key].some(x => String(x || "").toLowerCase() === v.toLowerCase());
+    for (const [k, x] of Object.entries(o)) walk(x, (hit || named) && /^value$/i.test(k) || (k.toLowerCase() === v.toLowerCase())); };
+  walk(r, false); return found > 0 && found < 1e6 ? found : 0;
 }
 // Lady K's notepad: what you type in chat pops up big near the drawing, since the mic is off
 let ladyNote = null;
@@ -1101,7 +1127,12 @@ function connect(channel) {
 }
 
 /* ---------- Streamer.bot (optional): redeems by name, follows, and replies in chat ---------- */
-const SB = C.streamerbot || {}; let sbWs = null, sbUp = false;
+const SB = C.streamerbot || {}; let sbWs = null, sbUp = false; const sbWait = {};
+function sbAsk(req, ms) {   // a request to Streamer.bot and its answer (null if none comes in time)
+  return new Promise(res => { if (!sbUp) return res(null); const id = "hlk-" + Date.now() + "-" + rand(1e6); sbWait[id] = res;
+    setTimeout(() => { if (sbWait[id]) { delete sbWait[id]; res(null); } }, ms || 1500);
+    try { sbWs.send(JSON.stringify(Object.assign({ id }, req))); } catch (e) { delete sbWait[id]; res(null); } });
+}
 const titleMap = {}; for (const [k, v] of Object.entries(C.redeemTitles || {})) titleMap[k.toLowerCase().replace(/[^a-z0-9]/g, "")] = v;
 function say(text) { if (sbUp && SB.sayAction) sbWs.send(JSON.stringify({ request: "DoAction", id: "say" + Date.now(), action: { name: SB.sayAction }, args: { message: text } })); }
 async function sbAuth(info) {
@@ -1128,6 +1159,7 @@ function sbConnect() {
     sbWs.onmessage = async e => {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.request === "Hello") { hello = true; if (m.authentication) { sbWs.send(JSON.stringify({ request: "Authenticate", id: "hlk-auth", authentication: await sbAuth(m.authentication) })); } sub(); sbUp = true; tries = 0; addLine("", "Streamer.bot connected", null, null, true); return; }
+      if (m.id && sbWait[m.id]) { const f = sbWait[m.id]; delete sbWait[m.id]; return f(m); }
       const ev = m.event; if (!ev || ev.source !== "Twitch") return; const d = m.data || {};
       const user = d.user_name || d.userName || (d.user && (d.user.name || d.user.display_name)) || d.displayName || "someone";
       if (window.HLKT) { HLKT.sbUp = true; if (ev.type === "Follow") HLKT.follow(user);
@@ -1137,6 +1169,7 @@ function sbConnect() {
       if (ev.type === "RewardRedemption") {
         const title = (d.reward && d.reward.title) || d.rewardTitle || d.title || ""; const id = (d.reward && d.reward.id) || d.rewardId;
         const name = titleMap[title.toLowerCase().replace(/[^a-z0-9]/g, "")] || (C.redeems || {})[id] || binds[id];
+        if (name === "checkin") return checkIn(user, d.user_id || d.userId || (d.user && (d.user.id || d.user.user_id)));
         if (name && REDEEMS[name]) REDEEMS[name](user, d.user_input || d.userInput || d.input || "");
       }
     };
@@ -1200,7 +1233,7 @@ function demo() {
     "Viewer types !ufo": () => { addLine("vhs_val", "!ufo"); handle({ user: "vhs_val", text: "!ufo", boss: false }); },
     "Mod types !ufo": () => { addLine("mod_mel", "!ufo"); handle({ user: "mod_mel", text: "!ufo", boss: true }); },
     "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"), "Follow": () => followed(pick(people)), "Gifted sub": () => FX.sub(pick(people), "gift from SpaceAgeSally", true),
-    "Raid": () => FX.raid("SpaceAgeSally", 23), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => ladySays("thanks for the raid!! this ghost is getting a hat"), "!commands": () => showHelp()
+    "Raid": () => FX.raid("SpaceAgeSally", 23), "Check in": () => checkIn(pick(people)), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => ladySays("thanks for the raid!! this ghost is getting a hat"), "!commands": () => showHelp()
   };
   for (const [label, fn] of Object.entries(btns)) { const b = el("button", "", label); b.type = "button"; b.onclick = fn; panel.appendChild(b); }
 }
