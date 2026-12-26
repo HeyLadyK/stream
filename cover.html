@@ -70,7 +70,7 @@ function apply() {
     $("small").textContent = left == null ? "Lady K is taking a short break" : left > 0 ? `Back in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Lady K is on her way back";
   }
 }
-setInterval(apply, 250); addEventListener("storage", apply); apply();
+
 
 /* ---------- the old commercials, muted (the overlay's radio or TV keeps playing) ---------- */
 const ADS = (S.commercials || []).filter(a => a && a.src && (S.commercials90s !== false || !a.nineties));
@@ -120,6 +120,7 @@ if (DEMO) {
     $("log").textContent = `${who}: ${b.dataset.m}`; apply();
   });
 } else if (chan) connect(chan);
+setInterval(apply, 250); addEventListener("storage", apply); apply();   // last, once everything above is ready (it may already be up after a reload)
 </script>
 </body>
 </html>
