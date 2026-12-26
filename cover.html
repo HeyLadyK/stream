@@ -115,7 +115,7 @@ const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, "");
 if (DEMO) {
   $("demo").style.display = "block"; const f = $("fakeIpad"); f.style.display = "block"; Object.assign(f.style, { left: H.x + "px", top: H.y + "px", width: H.w + "px", height: H.h + "px" });
   document.querySelectorAll("#demo button").forEach(b => b.onclick = () => {
-    const who = b.dataset.b ? (b.dataset.b.startsWith("broad") ? "LadyK" : "mod_mae") : "viewer_vic";
+    const who = b.dataset.b.startsWith("broad") ? "LadyK" : b.dataset.b.startsWith("mod") ? "mod_mae" : b.dataset.b ? "sub_sam" : "viewer_vic";
     T.irc({ cmd: "PRIVMSG", prefix: who.toLowerCase() + "!x@x", text: b.dataset.m, tags: { "display-name": who, badges: b.dataset.b, id: "demo" + Math.random() } });
     $("log").textContent = `${who}: ${b.dataset.m}`; apply();
   });
