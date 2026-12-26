@@ -47,10 +47,19 @@ const $ = id => document.getElementById(id), qs = new URLSearchParams(location.s
 // The cartoon glove is still here: &hover=hand-hover.svg&draw1=hand-draw-1.svg&draw2=hand-draw-2.svg&tip=20,280
 const DEF = { url: "ws://127.0.0.1:4455", pw: "", source: "", box: null, crop: [0, 0, 0, 0], size: 0.65, art: "pencil-1",
   poses: { hover: "pencil-hover.png", draw1: "pencil-draw-1.png", draw2: "pencil-draw-2.png" }, hot: [48, 298], flips: 5.5, fps: 20, shotWidth: 640 };
-let S = Object.assign({}, DEF); try { S = Object.assign(S, JSON.parse(localStorage.getItem("hlk-hand") || "{}")); } catch (e) {}
-const saveS = () => localStorage.setItem("hlk-hand", JSON.stringify(S));
-// new pictures: take their poses, tip and size, and keep everything else that was saved (address, password, source, box)
-if (S.art !== DEF.art) { Object.assign(S, { art: DEF.art, poses: DEF.poses, hot: DEF.hot, size: DEF.size }); delete S.img; try { saveS(); } catch (e) {} }
+// What's saved in this browser source carries over: the address, password, source, box and crop, and the hand size once it
+// was set on a page with the pencil. The pictures and their tip always come from this page (or the address), never from
+// an older save.
+function loadSettings(saved) {
+  const S = Object.assign({}, DEF, { poses: Object.assign({}, DEF.poses), hot: DEF.hot.slice() });
+  for (const k of ["url", "pw", "source", "box", "crop", "fps", "shotWidth", "flips"]) if (saved[k] != null) S[k] = saved[k];
+  if (saved.art && +saved.size > 0) S.size = +saved.size;   // a size set since the pencil arrived
+  return S;
+}
+let saved = {}; try { saved = JSON.parse(localStorage.getItem("hlk-hand") || "{}") || {}; } catch (e) {}
+let S = loadSettings(saved);
+const saveS = () => localStorage.setItem("hlk-hand", JSON.stringify({ url: S.url, pw: S.pw, source: S.source, box: S.box, crop: S.crop, size: S.size, flips: S.flips, art: DEF.art }));
+try { saveS(); } catch (e) {}
 const say = t => { $("status").textContent = t; };
 const hand = $("hand");
 // pictures from the address win over saved ones: &hover=a.png&draw1=b.png&draw2=c.png&tip=150,420&flips=5
