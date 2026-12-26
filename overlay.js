@@ -717,6 +717,17 @@ function doodleRemove(i, who) { const d = doodles.splice(i, 1)[0]; if (!d) retur
 
 /* ---------- looping clips on rotation (hydrateClips, crewClips) ---------- */
 // Every clip in the list plays once before any repeats, and the place in the order survives a refresh.
+function nextIn(key, list) {   // the next item from a shuffled list, every one once before any repeats, never the same twice in a row
+  list = (list || []).filter(Boolean); if (!list.length) return null;
+  let r = load(key, null);
+  if (!r || !Array.isArray(r.order) || r.order.length !== list.length || r.i >= list.length) {
+    const last = r && Array.isArray(r.order) && r.order.length ? r.order[Math.min(r.i, r.order.length) - 1] : -1, order = list.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = rand(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+    if (order.length > 1 && order[0] === last) [order[0], order[1]] = [order[1], order[0]];
+    r = { order, i: 0 };
+  }
+  store(key, { order: r.order, i: r.i + 1 }); return list[r.order[r.i]];
+}
 function nextClip(key, clips) {
   if (!clips || !clips.length) return null;
   let r = load(key, null);
@@ -871,14 +882,22 @@ const FX = {
     const v = gifted ? null : nextClip("hlk-crew", C.crewClips);
     popup({ title: "NEW CREW MEMBER", w: 500, y: 160, html: v ? [v, line("h3", user), line("div", what, "big")] : withPic(gifted ? "gift" : "sub", [line("h3", user), line("div", what, "big")]), ms: 9000 });
   },
-  fart(user) {
-    // the face picture and who did it. Lady K's own sound plays from Streamer.bot.
+  async fart(user) {
+    // the face picture and who did it, with one of config.js fartSounds (a different one each time); with none listed, no sound
+    const snd = nextIn("hlk-fart", C.fartSounds); let a = null, dur = 0;
+    if (snd && !hushed && !PREVIEW) {
+      a = new Audio(asset(snd)); a.preload = "auto"; a.volume = clamp01(VOL.alerts * alertGain(snd));
+      await new Promise(r => { const t = setTimeout(r, 1500); a.oncanplaythrough = a.onerror = () => { clearTimeout(t); r(); }; a.load(); });   // ready, so it starts with the picture
+      dur = isFinite(a.duration) ? a.duration * 1000 : 0;
+    }
     const c = pic("fart") || cutout("shocked", 230); c.classList.add("fartpic");
     const x = P.x + 80 + rand(P.w - 420), y = P.y + 120 + rand(P.h - 420);
     c.style.cssText += `;position:absolute;left:${x}px;top:${y}px;transform:rotate(${rand(14) - 7}deg)`; fx.appendChild(c);
     c.animate([{ transform: "scale(.2) rotate(-20deg)" }, { transform: "scale(1.08) rotate(4deg)" }, { transform: "scale(1) rotate(-3deg)" }], { duration: INOUT, easing: "ease-out" });
     const tag = el("div", "tag", `${user} did it`); tag.style.cssText = `position:absolute;left:${x}px;top:${y + 300}px;background:#111;color:#fff;font:28px/1 VT323,monospace;padding:4px 10px`; fx.appendChild(tag);
-    busy(hold(5200)); setTimeout(() => [c, tag].forEach(n => n.remove()), hold(5200));
+    if (a) { sounds.add(a); a.onended = () => sounds.delete(a); a.play().then(() => duck(Math.max(1500, dur + 300))).catch(() => sounds.delete(a)); }
+    const ms = Math.max(hold(5200), dur + 600);   // the card stays up at least as long as the sound
+    busy(ms); await wait(ms); [c, tag].forEach(n => n.remove());   // the next alert waits until this one is gone
   },
   doodle(user, text, n) {   // the painting whale (doodleClip in config.js), looping
     charge(Math.ceil((n || DOODLE_BITS) / 10));
@@ -1057,7 +1076,8 @@ function onIrc(msg) {
   if (msg.cmd === "PRIVMSG") {
     let text = msg.text; if (text.startsWith("\u0001ACTION ")) text = text.slice(8, -1);
     addLine(user, text, t.color, t.emotes); charge(1);
-    if (/broadcaster/.test(badges) && !text.startsWith("!") && !t["custom-reward-id"]) ladySays(text);
+    // Lady K's own lines show in the chat like anyone's, with no welcome card; LADYK.TXT only if showMyTyping is on in config.js
+    if (/broadcaster/.test(badges)) { if (C.showMyTyping && !text.startsWith("!") && !t["custom-reward-id"]) ladySays(text); }
     else greet(user, t["first-msg"] === "1");
     if (+t.bits > 0) {
       if (/doodle/i.test(text) && +t.bits >= DOODLE_BITS) doodleAdd(user, text, +t.bits);
@@ -1107,7 +1127,7 @@ function findCount(r, v) {   // the number Streamer.bot sent back for that varia
     for (const [k, x] of Object.entries(o)) walk(x, (hit || named) && /^value$/i.test(k) || (k.toLowerCase() === v.toLowerCase())); };
   walk(r, false); return found > 0 && found < 1e6 ? found : 0;
 }
-// Lady K's notepad: what you type in chat pops up big near the drawing, since the mic is off
+// Lady K's notepad: what you type in chat pops up big near the drawing (only with showMyTyping: true in config.js)
 let ladyNote = null;
 function ladySays(text) {
   if (ladyNote) close(ladyNote);
@@ -1233,7 +1253,7 @@ function demo() {
     "Viewer types !ufo": () => { addLine("vhs_val", "!ufo"); handle({ user: "vhs_val", text: "!ufo", boss: false }); },
     "Mod types !ufo": () => { addLine("mod_mel", "!ufo"); handle({ user: "mod_mel", text: "!ufo", boss: true }); },
     "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"), "Follow": () => followed(pick(people)), "Gifted sub": () => FX.sub(pick(people), "gift from SpaceAgeSally", true),
-    "Raid": () => FX.raid("SpaceAgeSally", 23), "Check in": () => checkIn(pick(people)), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => ladySays("thanks for the raid!! this ghost is getting a hat"), "!commands": () => showHelp()
+    "Raid": () => FX.raid("SpaceAgeSally", 23), "Check in": () => checkIn(pick(people)), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => { const t = "thanks for the raid!! this ghost is getting a hat"; addLine("LadyK", t, "#e2382c"); if (C.showMyTyping) ladySays(t); }, "!commands": () => showHelp()
   };
   for (const [label, fn] of Object.entries(btns)) { const b = el("button", "", label); b.type = "button"; b.onclick = fn; panel.appendChild(b); }
 }

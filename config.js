@@ -62,7 +62,7 @@ window.HLK = {
     "Random Magazine Page": "magazine", "Vintage Classified": "classified", "Vintage Recipe": "recipe",
     "Vintage Horoscope": "horoscope", "Meme Machine": "meme", "TV or Radio": "sound", "TV or Radio Sound": "sound",
     "Rewind the Tape": "rewind", "Vote on the Next Station": "vote",
-    "Fart": "fart"   // change "Fart" to your fart reward's exact title in Twitch; your Streamer.bot sound stays as it is
+    "FART": "fart"   // your fart reward's title in Twitch (capitals and spaces don't matter)
   },
   // ---------- SOUND ----------
   // TV on or Radio on: !tv turns the TV sound on and the radio off, !radio the other way round.
@@ -89,9 +89,21 @@ window.HLK = {
   // A new sound without a number here is treated as -17.
   alertLoudness: { crew: -12.7, poll: -15.5, raid: -15.6, bits: -16.7, recipe: -16.9, horoscope: -17.0, rocket: -17.1, gift: -17.3,
     rewind: -17.4, sub: -17.6, sticky: -17.9, ad: -18.1, "welcome-back": -18.2, channel: -18.4, static: -18.6, hello: -18.6,
-    checkin: -18.0, transmission: -18.8, hydrate: -19.0, reactor: -19.1, follow: -19.1, classified: -19.2, ufo: -19.3, page: -19.4 },
+    checkin: -18.0, transmission: -18.8, hydrate: -19.0, reactor: -19.1, follow: -19.1, classified: -19.2, ufo: -19.3, page: -19.4,
+    "fart-01": -16.5, "fart-02": -19.1, "fart-03": -17.3, "fart-04": -16.4, "fart-05": -16.5, "fart-06": -16.4, "fart-07": -16.4, "fart-08": -16.4,
+    "fart-09": -16.5, "fart-10": -21.3, "fart-11": -16.4, "fart-12": -18.5, "fart-14": -16.6, "fart-15": -16.5, "fart-16": -17.3, "fart-17": -16.9 },
   // One short sound per alert, under the music. Swap a file, or put "" to silence one.
-  // The fart stays silent here, since your own sound plays from Streamer.bot.
+  // The FART reward plays one of these, a different one each time. Delete a line to drop a sound; with none left it's silent.
+  // 04, 05, 12 and 14 came tagged as from an album (Jix, "Real Toots/Farts", 2021).
+  fartSounds: ["sounds/fart/fart-01.mp3", "sounds/fart/fart-02.mp3", "sounds/fart/fart-03.mp3",
+    "sounds/fart/fart-04.mp3", "sounds/fart/fart-05.mp3",
+    "sounds/fart/fart-06.mp3", "sounds/fart/fart-07.mp3", "sounds/fart/fart-08.mp3", "sounds/fart/fart-09.mp3",
+    "sounds/fart/fart-10.mp3", "sounds/fart/fart-11.mp3",
+    "sounds/fart/fart-12.mp3",
+    "sounds/fart/fart-14.mp3",
+    "sounds/fart/fart-15.mp3", "sounds/fart/fart-16.mp3", "sounds/fart/fart-17.mp3"],
+  // What you type in chat shows in the chat window like anyone's. true also pops it up big in LADYK.TXT by the drawing.
+  showMyTyping: false,
   alertSounds: {
     "hydrate": "sounds/hydrate.mp3",
     "sticky": "sounds/sticky.mp3",

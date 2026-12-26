@@ -48,6 +48,7 @@ Add `#demo` to the end of any of them to see it with made-up names.
 **Where the credits come from.** The overlay and all three screens note what happens while OBS is streaming, in storage that all of OBS's browser sources share, so it keeps counting whichever scene is on air and survives switching scenes. Each event is counted once. A fresh tally starts when you start streaming after more than 30 minutes off air, so an OBS restart mid-stream keeps the night.
 - From chat alone: top chatters, new and returning subs, gifted subs, raids, bits, the game you set with `!playing`, and every doodle you mark done with `!done`.
 - Needs Streamer.bot running: new followers, and the fart count and other channel-point rewards (unless the reward asks viewers to type something).
+- **FART reward:** the overlay plays one of your fart sounds (config.js fartSounds, files in sounds/fart), a different one each time, levelled like the other alerts. Your Streamer.bot sound isn't needed.
 - Left out: your own account and common bots (Nightbot, StreamElements, Streamlabs, Moobot, Fossabot and others). Add names to `hideNames` in `config.js` for good.
 
 ## 3. Streamer.bot (you already have it)
@@ -96,7 +97,7 @@ A vote for the next TV station starts only when someone redeems **Vote on the Ne
 Also for you and your mods: `!vol tv 80`, `!vol radio 60`, `!vol alerts 40` (nudges a level, remembered on that PC; `!vol` alone shows them), `!poll` (a vote with no cooldown), `!fx ufo` (fires any effect), `!bind ufo` then redeem a reward (links a reward that doesn't match a title), `!unbind`.
 
 ## 6. Things that happen by themselves
-- **Your typing shows on screen:** anything you type in chat that isn't a command pops up in LADYK.TXT by the drawing.
+- **Your typing:** what you type shows in the on-screen chat like anyone's. The big LADYK.TXT notepad by the drawing is off; showMyTyping: true in config.js turns it back on.
 - **Welcome back:** returning chatters get a greeting with their visit count.
 - **Reactor:** every chat message fills the Atomic Chat Reactor; when it's full, the fleet launches.
 - **Alerts:** New subs, resubs and follows show one of four dancing clips, taking turns (add more under `crewClips` in config.js); gifted subs show the Santa picture. Raids send one ship across with the raider's name. Follows (through Streamer.bot) and bits get a thank-you window. Only the UFO, rocket and raid fly across the screen.
