@@ -193,3 +193,16 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
 - **Recipe and magazine pages:** 44 pages picked by hand and kept in `art/pages` at screen size, from public-domain scans on archive.org: A Jell-O Year (1924), Family Fare (US Dept. of Agriculture, 1950), Popular Mechanics (December 1928), Galaxy (1951, 1952).
 - **Games on the little computer:** 24 longplays by MontyMole on archive.org (C64 and NES), licensed CC BY-NC-ND, plus 15 early-2000s longplays (GameCube, Dreamcast, PS2 and Game Boy Advance) recorded by archive.org uploaders Longplays.net, RickyC, ScHlAuChi, DiggerandIndy, MadMatty, PillsOfDeath, Johtto, Tsunao and Tarosan; each game's uploader shows under the monitor. Most of the early-2000s recordings give no license, and the two that do (Animal Crossing, CC BY 4.0; Luigi's Mansion, public domain mark) carry the uploader's own label. The games themselves still belong to their publishers. The monitor is always muted, so no game music reaches the stream. Set `games: []` in `config.js` to switch it off.
 - **Do It, Lady!:** a short clip in `clips/`, not public domain. The original is Jay Renshaw's web series *Chit*, episode 11, "Do It Lady!" (June 18, 2025).
+
+## Drawing hand (test, not on the overlay yet)
+
+A cartoon hand that follows Procreate's brush cursor in the mirrored iPad picture: https://heyladyk.github.io/stream/hand/hand.html (`?demo=1` shows it on a made-up drawing). It asks OBS for a small picture of the iPad source about 20 times a second, finds the cursor dot (or, failing that, the newest marks), and moves the hand there. Panning, zooming, undo and menus hide it, and it hides about a second after you stop drawing.
+
+1. In Procreate: Actions > Prefs > Advanced cursor settings > Brush cursor visibility > **Show while painting** (or Show both).
+2. In OBS: Tools > **WebSocket Server Settings** > tick **Enable WebSocket server**. Note the port (4455) and the password (Show Connect Info).
+3. In a scene that isn't live, add a **Browser** source with the address above plus `?setup=1`, 1920 × 1080.
+4. Right-click it > **Interact**. Type the password, press **Connect**, pick your AirPlay source, then switch OBS to your drawing scene and press **Find where it sits**. The pink box should sit right over the iPad picture; fix the numbers if not. Press **Save and hide**. The password stays in this browser source on your PC.
+5. Take `?setup=1` off the address and move the source into your drawing scene, above the iPad picture. Double-click in Interact brings the panel back.
+6. If the hand trails the drawing, add a **Render Delay** filter on the AirPlay source (start at 100 ms) so the picture waits for the hand.
+
+To use your own hand: a PNG with a see-through background in the `hand` folder, then add `&img=your-file.png` to the address. The pencil tip of the default `hand.svg` is at 20, 280 in the picture; a different drawing needs its tip there too, or tell Claude where it is.
