@@ -29,7 +29,7 @@
   <label>Your iPad source (OBS AirPlay)</label><select id="source"><option value="">(connect first)</option></select>
   <button id="find">Find where it sits</button> <button id="showbox">Show box</button>
   <div class="row"><div><label>x</label><input id="bx" type="number"></div><div><label>y</label><input id="by" type="number"></div><div><label>width</label><input id="bw" type="number"></div><div><label>height</label><input id="bh" type="number"></div></div>
-  <label>Hand size</label><input id="size" type="range" min="0.3" max="2" step="0.05" value="1">
+  <label>Hand size</label><input id="size" type="range" min="0.2" max="1.5" step="0.05" value="0.65">
   <button id="save">Save and hide</button>
   <div id="status"></div>
 </div>
@@ -42,10 +42,15 @@
 const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
 // Three pictures: one hovering, two drawing (swapped back and forth while the pencil moves). All three share one canvas,
 // and hot is where the pencil tip sits on it (x, y in the picture's own pixels). flips: drawing-pose changes a second.
-const DEF = { url: "ws://127.0.0.1:4455", pw: "", source: "", box: null, crop: [0, 0, 0, 0], size: 1,
-  poses: { hover: "hand-hover.svg", draw1: "hand-draw-1.svg", draw2: "hand-draw-2.svg" }, hot: [20, 280], flips: 5.5, fps: 20, shotWidth: 640 };
+// Lady K's own pencil: the two drawing poses tilt it a few degrees either way around its tip, and the hovering pose lifts it.
+// size scales the pictures (0.65 makes the pencil about 250 px long over the 844 x 594 iPad picture).
+// The cartoon glove is still here: &hover=hand-hover.svg&draw1=hand-draw-1.svg&draw2=hand-draw-2.svg&tip=20,280
+const DEF = { url: "ws://127.0.0.1:4455", pw: "", source: "", box: null, crop: [0, 0, 0, 0], size: 0.65, art: "pencil-1",
+  poses: { hover: "pencil-hover.png", draw1: "pencil-draw-1.png", draw2: "pencil-draw-2.png" }, hot: [48, 298], flips: 5.5, fps: 20, shotWidth: 640 };
 let S = Object.assign({}, DEF); try { S = Object.assign(S, JSON.parse(localStorage.getItem("hlk-hand") || "{}")); } catch (e) {}
 const saveS = () => localStorage.setItem("hlk-hand", JSON.stringify(S));
+// new pictures: take their poses, tip and size, and keep everything else that was saved (address, password, source, box)
+if (S.art !== DEF.art) { Object.assign(S, { art: DEF.art, poses: DEF.poses, hot: DEF.hot, size: DEF.size }); delete S.img; try { saveS(); } catch (e) {} }
 const say = t => { $("status").textContent = t; };
 const hand = $("hand");
 // pictures from the address win over saved ones: &hover=a.png&draw1=b.png&draw2=c.png&tip=150,420&flips=5
