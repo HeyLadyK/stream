@@ -353,7 +353,9 @@ window.HLK = {
   // Lady K's own art in the two taped frames at the top right, in place of the covers above. One frame changes every
   // artMinutes, taking turns, every piece once before any repeats. Small web copies only (300 x 375); add more to the list.
   wallArt: ["art/wall-art/art-01.webp", "art/wall-art/art-02.webp", "art/wall-art/art-03.webp", "art/wall-art/art-04.webp",
-            "art/wall-art/art-05.webp", "art/wall-art/art-06.webp", "art/wall-art/art-07.webp"],
+            "art/wall-art/art-05.webp", "art/wall-art/art-06.webp", "art/wall-art/art-07.webp",
+            "art/wall-art/art-08.webp", "art/wall-art/art-09.webp", "art/wall-art/art-10.webp", "art/wall-art/art-11.webp",
+            "art/wall-art/art-12.webp", "art/wall-art/art-13.webp", "art/wall-art/art-14.webp"],
   artMinutes: 5,
 
   // ---------- THE THREE SCREENS: starting.html, brb.html and credits.html (one OBS scene each) ----------
