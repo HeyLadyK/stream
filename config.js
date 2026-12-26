@@ -365,6 +365,7 @@ window.HLK = {
     // Starting Soon's words. A blank line in startingText starts a new paragraph.
     startingTitle: "Lady K is streaming soon",
     startingText: "She's a self-taught artist inspired by neotrad tattoo, lowbrow and rubber hose cartoons.\n\nHer mic is usually off, because she streams in the morning while her family is asleep. Hang out, watch some TV and say hello in chat!",
+    coverStartingLine: "Lady K is getting her pencils ready. Say hello in chat!",   // the Starting Soon cover over the iPad picture (cover.html, !starting)
     startingGameLine: "This morning she's playing {game}.",   // the gaming version (?game=1), once you've typed !playing and the game's name
     startingStation: "",       // the TV station Starting Soon plays; blank = the one the overlay's TV was last on (never Dial-Up Dreams)
     artSeconds: 20,            // your art changes this often on Starting Soon (12 seconds on the credits)
