@@ -578,6 +578,7 @@ addEventListener("storage", e => {   // Lady K changed her songs on my-radio.htm
   const at = decNow ? decRun.order.findIndex(s => songKey(s) === songKey(decNow)) : -1; if (at >= 0) decRun.i = at;
 });
 // "Change the Channel" while the radio is on: the next station on the dial (config.js radioDial)
+let dialCard = null;
 function nextRadio(user, text) {
   const dial = (C.radioDial || []).map(n => radios.find(r => r.name === n)).filter(r => r && (r.type !== "decades" || decPool(r.station).length));
   let r = radioNamed(text);
@@ -585,7 +586,7 @@ function nextRadio(user, text) {
   if (!r) return;
   nowRadio = r; setSound("radio", null);
   addLine("", `${user} tuned the radio to ${r.name}`, null, null, true);
-  setTimeout(() => popup({ title: "RADIO.DIAL", w: 460, x: 1200, y: 40, ms: 7000, html: withPic("channel", [line("h3", r.name), line("div", r.type === "decades" && decNow ? "Now playing: " + songLine(decNow) : r.type === "decades" ? "Tuning in…" : "Lofi, nonstop", "big")]) }), 900);
+  setTimeout(() => { if (dialCard && dialCard.isConnected) close(dialCard); dialCard = popup({ title: "RADIO.DIAL", w: 460, x: 1200, y: 40, ms: 7000, html: withPic("channel", [line("h3", r.name), line("div", r.type === "decades" && decNow ? "Now playing: " + songLine(decNow) : r.type === "decades" ? "Tuning in…" : "Lofi, nonstop", "big")]) }); }, 900);
 }
 function songCard() {
   const s = nowRadio && nowRadio.type === "decades" && soundMode === "radio" ? decNow : null;
