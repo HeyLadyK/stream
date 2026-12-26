@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Sound level check</title>
+<style>body{font:14px monospace;margin:20px;background:#fff;color:#111}table{border-collapse:collapse}td,th{border:1px solid #999;padding:3px 8px;text-align:right}td:first-child{text-align:left}</style></head>
+<body>
+<h3>Sound level check</h3>
+<p>Renders each sample through the overlay's sound chain in this browser and measures the result (LUFS, ITU-R BS.1770). Click Start.</p>
+<button id="go">Start</button> <span id="st"></span>
+<table id="t"><tr><th>sample</th><th>file LUFS</th><th>raw here</th><th>overlay now</th><th>screens now</th><th>overlay new</th><th>screens new</th></tr></table>
+<script>
+const SAMPLES = [
+  ["song 78 quiet", -31.6, "https://archive.org/download/78_blue-skies_red-norvo-and-his-sky-painters-berlin_gbia0382436a/BLUE%20SKIES%20-%20Red%20Norvo%20and%20his%20Sky%20Painters.mp3"],
+  ["song quiet", -25, "https://archive.org/download/PlayMeTheFool/PlayMeTheFool.mp3"],
+  ["song 78 mid", -19, "https://archive.org/download/78_whole-lot-of-shakin-going-on_jerry-lee-lewis-d-williams-s-david_gbia0060108b/Whole%20Lot%20of%20Shakin'%20Going%20On%20-%20Jerry%20Lee%20Lewis.mp3"],
+  ["song loud", -12, "https://archive.org/download/CutawaysNowThatYoureGone/Cutaways%20-%20Now%20that%20you're%20gone.mp3"],
+  ["song very loud", -5.1, "https://archive.org/download/jamendo-157716/04-1333057-Love%20Flower-Exploding%20The%20Sky.mp3"],
+  ["lofi album", -13.4, "https://archive.org/download/loyalty-freak-music-lofi-ambient-songs/Loyalty%20Freak%20Music%20-%20LOFI%20AMBIENT%20SONGS%20%21%20-%2001%20Lack%20of%20Color%20-%20Drowning%20in%20your%20smile.mp3"],
+  ["tv ad loud", -12, "https://archive.org/download/AlmondJoyCommercialFrom1961/Almond_joy1961_512kb.mp4"],
+  ["tv ad very loud", -5.9, "https://archive.org/download/DeSoto2/DeSoto2_512kb.mp4"],
+  ["ad quiet", -28.0, "https://archive.org/download/1968-sugardale-hot-dog-wieners/1968%20Sugardale%20Hot%20Dog%20Wieners.ia.mp4"],
+  ["alert", -20.5, "../sounds/hydrate.mp3"],
+  ["do it lady clip", -14.5, "../clips/do-it-lady.mp4"]
+];
+const SR = 48000, SECS = 45;
+// the overlay's chain as it stands (overlay.js audioChain, before the change)
+function chainNow(ctx, src, lufs) {
+  const LEVEL = -21.3, g = lufs == null ? 1 : Math.max(0.2, Math.min(4, Math.pow(10, (LEVEL - lufs) / 20)));
+  const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 60;
+  const pre = ctx.createGain(); pre.gain.value = g;
+  const shelf = ctx.createBiquadFilter(); shelf.type = "highshelf"; shelf.frequency.value = 6000; shelf.gain.value = g > 1.5 ? -Math.min(6, 10 * Math.log10(g)) : 0;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -30; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.01; comp.release.value = 0.4;
+  const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1;
+  src.connect(hp); hp.connect(pre); pre.connect(shelf); shelf.connect(comp); comp.connect(lim); return lim;
+}
+function screensNow(ctx, src, lufs) { const g = ctx.createGain(); g.gain.value = Math.max(0.2, Math.min(9, Math.pow(10, (-14.5 - (lufs == null ? -14 : lufs)) / 20))); src.connect(g); return g; }
+const NEW = window.HLK_LEVELS;   // the new chain, from ../levels.js, when it exists
+async function render(buf, build) {
+  const n = Math.min(buf.length, SR * SECS), ctx = new OfflineAudioContext(2, n, SR);
+  const s = ctx.createBufferSource(); s.buffer = buf;
+  const out = build(ctx, s);
+  const k1 = ctx.createIIRFilter([1.53512485958697, -2.69169618940638, 1.19839281085285], [1, -1.69065929318241, 0.73248077421585]);
+  const k2 = ctx.createIIRFilter([1, -2, 1], [1, -1.99004745483398, 0.99007225036621]);
+  out.connect(k1); k1.connect(k2); k2.connect(ctx.destination); s.start(0);
+  const r = await ctx.startRendering();
+  const ch = [r.getChannelData(0), r.getChannelData(1)], blk = Math.round(SR * 0.4), hop = Math.round(SR * 0.1), z = [];
+  for (let i = 0; i + blk <= n; i += hop) { let e = 0; for (const c of ch) for (let j = i; j < i + blk; j++) e += c[j] * c[j]; z.push(e / blk); }
+  const L = x => -0.691 + 10 * Math.log10(x);
+  let g1 = z.filter(x => L(x) > -70); if (!g1.length) return NaN;
+  const rel = L(g1.reduce((a, b) => a + b, 0) / g1.length) - 10; const g2 = g1.filter(x => L(x) > rel);
+  return L(g2.reduce((a, b) => a + b, 0) / g2.length);
+}
+async function fetchBuf(url) {
+  const r = await fetch(url, url.endsWith(".mp3") && !url.startsWith("..") ? { headers: { Range: "bytes=0-2400000" } } : {});
+  const ab = await r.arrayBuffer(); const c = new OfflineAudioContext(2, SR, SR); return c.decodeAudioData(ab);
+}
+const f = x => isNaN(x) ? "–" : x.toFixed(1);
+$ = id => document.getElementById(id);
+$("go").onclick = async () => {
+  for (const [name, lufs, url] of SAMPLES) {
+    $("st").textContent = "measuring " + name + "…";
+    const tr = document.createElement("tr"); const cells = [name, lufs];
+    try {
+      const buf = await fetchBuf(url);
+      cells.push(f(await render(buf, (c, s) => s)));
+      cells.push(f(await render(buf, (c, s) => chainNow(c, s, lufs))));
+      cells.push(f(await render(buf, (c, s) => screensNow(c, s, lufs))));
+      if (NEW) { cells.push(f(await render(buf, (c, s) => NEW.chain(c, s, lufs, name)))); cells.push(f(await render(buf, (c, s) => NEW.chain(c, s, lufs, name)))); }
+    } catch (e) { cells.push("error: " + e.message); }
+    cells.forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }); $("t").appendChild(tr);
+  }
+  $("st").textContent = "done";
+};
+</script>
+</body></html>
