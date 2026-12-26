@@ -7,6 +7,7 @@
 <style>
   html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; font: 15px/1.35 "Courier New", monospace; }
   #hand { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; transition: opacity .25s; pointer-events: none; will-change: transform; z-index: 3; }
+  #hand img { position: absolute; left: 0; top: 0; visibility: hidden; } #hand img.on { visibility: visible; }
   #box { position: absolute; border: 2px dashed #e0a; display: none; pointer-events: none; z-index: 2; }
   #fake { position: absolute; display: none; z-index: 1; }
   #panel { position: absolute; left: 40px; top: 40px; width: 560px; background: #f3ecd8; color: #1b1712; border: 3px solid #1b1712; box-shadow: 6px 6px 0 #1b1712; padding: 14px 18px; display: none; z-index: 4; }
@@ -18,7 +19,7 @@
 <body>
 <canvas id="fake"></canvas>
 <div id="box"></div>
-<img id="hand" alt="">
+<div id="hand"><img id="poseHover" alt=""><img id="poseDraw1" alt=""><img id="poseDraw2" alt=""></div>
 <div id="panel">
   <h3>Drawing hand setup</h3>
   <div class="small">Set this up in a scene that isn't live. Everything here is saved in this OBS browser source on your PC, and the password goes nowhere but your own OBS.</div>
@@ -39,11 +40,24 @@
    finds the Procreate brush cursor in them (tracker.js) and moves the hand there.
    ?setup=1 (or double-click in OBS's Interact window) shows the setup panel. ?demo=1 runs on a made-up drawing. */
 const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
-const DEF = { url: "ws://127.0.0.1:4455", pw: "", source: "", box: null, crop: [0, 0, 0, 0], size: 1, img: "hand.svg", hot: [20, 280], fps: 20, shotWidth: 640 };
+// Three pictures: one hovering, two drawing (swapped back and forth while the pencil moves). All three share one canvas,
+// and hot is where the pencil tip sits on it (x, y in the picture's own pixels). flips: drawing-pose changes a second.
+const DEF = { url: "ws://127.0.0.1:4455", pw: "", source: "", box: null, crop: [0, 0, 0, 0], size: 1,
+  poses: { hover: "hand-hover.svg", draw1: "hand-draw-1.svg", draw2: "hand-draw-2.svg" }, hot: [20, 280], flips: 5.5, fps: 20, shotWidth: 640 };
 let S = Object.assign({}, DEF); try { S = Object.assign(S, JSON.parse(localStorage.getItem("hlk-hand") || "{}")); } catch (e) {}
 const saveS = () => localStorage.setItem("hlk-hand", JSON.stringify(S));
 const say = t => { $("status").textContent = t; };
-const hand = $("hand"); hand.src = qs.get("img") || S.img;
+const hand = $("hand");
+// pictures from the address win over saved ones: &hover=a.png&draw1=b.png&draw2=c.png&tip=150,420&flips=5
+for (const k of ["hover", "draw1", "draw2"]) if (qs.get(k)) S.poses = Object.assign({}, DEF.poses, S.poses, { [k]: qs.get(k) });
+if (qs.get("tip")) { const t = qs.get("tip").split(",").map(Number); if (t.length === 2 && t.every(isFinite)) S.hot = t; }
+if (qs.get("flips")) S.flips = +qs.get("flips") || DEF.flips;
+const P = Object.assign({}, DEF.poses, S.poses || {});
+const poseEl = { hover: $("poseHover"), draw1: $("poseDraw1"), draw2: $("poseDraw2") };
+for (const k in poseEl) poseEl[k].src = P[k];   // all three load at the start, so a swap never blinks
+let pose = "hover", drawFlip = 0, lastFlip = 0, movingUntil = 0;
+function setPose(p) { if (p === pose) return; poseEl[pose].classList.remove("on"); poseEl[p].classList.add("on"); pose = p; }
+poseEl.hover.classList.add("on");
 const tracker = new HandTracker();
 let srcW = 0, srcH = 0, shown = false;
 
@@ -62,9 +76,15 @@ function place(res) {
   if (res.by === "view") { settleUntil = now + 500; return; }   // the picture is moving: hold still, and don't trust it until it settles
   if (!res.raw || now < settleUntil) return;                     // nothing seen: stay where it is
   const [cl, ct, cr, cb] = S.crop || [0, 0, 0, 0], sw = srcW || 1, sh = srcH || 1;
-  target = inBox(S.box.x + ((res.x * sw - cl) / Math.max(1, sw - cl - cr)) * S.box.w, S.box.y + ((res.y * sh - ct) / Math.max(1, sh - ct - cb)) * S.box.h);
+  const nt = inBox(S.box.x + ((res.x * sw - cl) / Math.max(1, sw - cl - cr)) * S.box.w, S.box.y + ((res.y * sh - ct) / Math.max(1, sh - ct - cb)) * S.box.h);
+  if (!target || Math.hypot(nt.x - target.x, nt.y - target.y) > 1.5) movingUntil = now + 220;   // the pencil moved: drawing poses for a moment
+  target = nt;
 }
 (function frame() {   // eases toward the newest spot between pictures, so the hand glides instead of jumping
+  const now = performance.now();
+  if (now < movingUntil) { if (pose === "hover") { drawFlip = 0; setPose("draw1"); lastFlip = now; }
+    else if (now - lastFlip >= 1000 / (S.flips || 5.5)) { drawFlip ^= 1; setPose(drawFlip ? "draw2" : "draw1"); lastFlip = now; } }
+  else if (now > movingUntil + 350) setPose("hover");   // stopped: a short pause on the drawing pose, then back to hovering
   if (cur && target) { cur.x += (target.x - cur.x) * 0.5; cur.y += (target.y - cur.y) * 0.5;
     const k = S.size || 1; hand.style.transform = `translate(${(cur.x - S.hot[0] * k).toFixed(1)}px, ${(cur.y - S.hot[1] * k).toFixed(1)}px) scale(${k})`; }
   requestAnimationFrame(frame);
