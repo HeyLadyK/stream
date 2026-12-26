@@ -94,6 +94,9 @@ function place(res) {
   if (!target || Math.hypot(nt.x - target.x, nt.y - target.y) > 1.5) movingUntil = now + 220;   // the pencil moved: drawing poses for a moment
   target = nt;
 }
+// while the Be Right Back cover (cover.html, !brb) is over the iPad picture, the pencil hides too; !back brings it back
+let coverUp = false;
+setInterval(() => { try { coverUp = !!(JSON.parse(localStorage.getItem("hlk-screens") || "{}") || {}).cover; } catch (e) { coverUp = false; } hand.style.visibility = coverUp && !qs.has("demo") ? "hidden" : "visible"; }, 300);
 (function frame() {   // eases toward the newest spot between pictures, so the hand glides instead of jumping
   const now = performance.now();
   if (now < movingUntil) { if (pose === "hover") { drawFlip = 0; setPose("draw1"); lastFlip = now; }

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Atomic+Age&family=VT323&family=Special+Elite&display=swap" rel="stylesheet">
+<title>Lady K: be right back cover</title>
+<!-- BE RIGHT BACK COVER. OBS Browser Source, 1920 x 1080, in the drawing scene above the iPad (AirPlay) source.
+     !brb covers the iPad picture, !brb 5 adds a 5-minute countdown, !back takes it off (Lady K and mods). -->
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+  #cover { position: absolute; display: none; overflow: hidden; border-radius: 22px; background: #2a1a0e; }
+  #cover.up { display: block; }
+  #wall { position: absolute; inset: 0; background: url("art/paint/wall.jpg") center / cover no-repeat, #2a1a0e; }
+  #inner { position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease; }
+  #cover.shown #inner { opacity: 1; }
+  #snow { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; display: none; }
+  #tv { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); width: 500px; height: 375px; background: #111; border: 10px solid #1b1712;
+    border-radius: 18px; box-shadow: 8px 10px 0 rgba(0,0,0,.45); overflow: hidden; }
+  #tv video { width: 100%; height: 100%; object-fit: cover; display: block; filter: sepia(.15) contrast(1.05); }
+  #card { position: absolute; inset: 0; display: none; background: #efe6cf; }
+  #card .bars { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; display: flex; } #card .bars i { flex: 1; }
+  #card .psb { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font: 46px/1.1 "Atomic Age", serif; color: #1b1712; }
+  #card .call { position: absolute; left: 0; right: 0; top: 16%; text-align: center; font: 26px "Special Elite", monospace; color: #1b1712; }
+  #words { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; color: #f6eedb; text-shadow: 3px 3px 0 #1b1712; }
+  #big { font: 54px/1.05 "Atomic Age", serif; letter-spacing: 1px; }
+  #small { margin-top: 8px; font: 30px/1.2 VT323, monospace; color: #f2d46a; }
+  #demo { position: absolute; left: 1100px; top: 60px; width: 700px; font: 16px/1.4 monospace; background: #fff8e8; border: 3px solid #1b1712; padding: 12px; display: none; }
+  #demo button { font: inherit; margin: 4px 6px 4px 0; padding: 4px 8px; } #fakeIpad { position: absolute; display: none;
+    background: repeating-linear-gradient(45deg, #ff2fd0 0 30px, #00e5ff 30px 60px); }
+</style>
+</head>
+<body>
+<div id="fakeIpad"></div>
+<div id="cover"><div id="wall"></div>
+  <div id="inner">
+    <div id="tv"><video id="ad" muted playsinline></video><div id="card"><div class="call">LADY K TV</div><div class="psb">PLEASE<br>STAND BY</div>
+      <div class="bars"><i style="background:#f6eedb"></i><i style="background:#f2d46a"></i><i style="background:#8fd3c4"></i><i style="background:#9cc77a"></i><i style="background:#e79ab0"></i><i style="background:#d8402f"></i><i style="background:#5b7fc2"></i></div></div></div>
+    <div id="words"><div id="big">Be right back</div><div id="small"></div></div>
+  </div>
+  <canvas id="snow" width="160" height="112"></canvas>
+</div>
+<div id="demo"><b>Demo: chat-style messages</b><br>
+  <button data-m="!brb" data-b="broadcaster/1">Lady K types !brb</button><button data-m="!brb 1" data-b="moderator/1">Mod types !brb 1</button>
+  <button data-m="!brb 5" data-b="broadcaster/1">Lady K types !brb 5</button><button data-m="!back" data-b="broadcaster/1">Lady K types !back</button>
+  <button data-m="!brb" data-b="">Viewer types !brb (ignored)</button><button data-m="!back" data-b="subscriber/1">Viewer types !back (ignored)</button>
+  <div id="log"></div></div>
+<script src="config.js?v=61"></script>
+<script src="tally.js?v=50"></script>
+<script>
+/* The cover sits exactly over the iPad opening (config.js deskHole). Its state is kept in this browser's storage, which all of
+   OBS's browser sources share, so it stays up if the source reloads, and the overlay's chat and this page's chat both work it. */
+const C = window.HLK || {}, S = C.screens || {}, T = window.HLKT, $ = id => document.getElementById(id);
+const DEMO = location.hash.includes("demo"), H = C.deskHole || { x: 200, y: 223, w: 844, h: 594 };
+const cover = $("cover"); Object.assign(cover.style, { left: H.x + "px", top: H.y + "px", width: H.w + "px", height: H.h + "px" });
+
+/* ---------- showing and hiding ---------- */
+let up = false;
+function snow(ms) {   // a burst of TV snow while the cover comes up: it is solid, so nothing behind shows through
+  const cv = $("snow"), x = cv.getContext("2d"), img = x.createImageData(cv.width, cv.height); cv.style.display = "block"; const t0 = performance.now();
+  (function f() { for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+    x.putImageData(img, 0, 0); if (performance.now() - t0 < ms) requestAnimationFrame(f); else cv.style.display = "none"; })();
+}
+function apply() {
+  const s = T.settings(), want = !!s.cover;
+  if (want && !up) { up = true; cover.classList.add("up"); snow(450); setTimeout(() => cover.classList.add("shown"), 350); startAds(); }
+  if (!want && up) { up = false; cover.classList.remove("shown", "up"); stopAds(); }
+  if (up) {
+    const end = s.brbEnd || 0, left = end ? Math.ceil((end - Date.now()) / 1000) : null;
+    $("small").textContent = left == null ? "Lady K is taking a short break" : left > 0 ? `Back in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Lady K is on her way back";
+  }
+}
+setInterval(apply, 250); addEventListener("storage", apply); apply();
+
+/* ---------- the old commercials, muted (the overlay's radio or TV keeps playing) ---------- */
+const ADS = (S.commercials || []).filter(a => a && a.src && (S.commercials90s !== false || !a.nineties));
+let order = [], at = 0, fails = 0, adOn = false;
+const ad = $("ad");
+function shuffle() { order = ADS.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } at = 0; }
+function card(on) { $("card").style.display = on ? "block" : "none"; ad.style.display = on ? "none" : "block"; }
+let stall = null;
+function nextAd() {
+  if (!adOn) return; clearTimeout(stall);
+  if (!ADS.length || fails >= 4) { card(true); if (ADS.length) setTimeout(() => { fails = 0; nextAd(); }, 60000); return; }   // nothing would play: the still card, and a try again in a minute
+  if (at >= order.length) shuffle();
+  const a = ADS[order[at++]]; ad.src = a.src; ad.muted = true;
+  stall = setTimeout(() => { fails++; nextAd(); }, 15000);
+  ad.play().catch(() => {});
+}
+ad.onplaying = () => { clearTimeout(stall); fails = 0; card(false); };
+ad.onended = () => nextAd();
+ad.onerror = () => { fails++; nextAd(); };
+function startAds() { adOn = true; card(true); shuffle(); nextAd(); }
+function stopAds() { adOn = false; clearTimeout(stall); ad.pause(); ad.removeAttribute("src"); ad.load(); }
+
+/* ---------- Twitch chat, read-only and anonymous: !brb, !brb 5 and !back from Lady K and her mods ---------- */
+function parse(raw) {
+  const out = { tags: {} }; let s = raw;
+  if (s[0] === "@") { const i = s.indexOf(" "); s.slice(1, i).split(";").forEach(kv => { const j = kv.indexOf("="); out.tags[kv.slice(0, j)] = kv.slice(j + 1).replace(/\\s/g, " ").replace(/\\:/g, ";"); }); s = s.slice(i + 1); }
+  const m = s.match(/^:(\S+) (\S+) (\S+)(?: :(.*))?$/); if (!m) return null;
+  out.prefix = m[1]; out.cmd = m[2]; out.text = m[4] || ""; return out;
+}
+function connect(channel) {   // if chat drops, the cover stays as it is and the page keeps trying
+  let ws, tries = 0;
+  const go = () => {
+    try { ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443"); } catch (e) { return again(); }
+    ws.onopen = () => { tries = 0; ws.send("CAP REQ :twitch.tv/tags twitch.tv/commands"); ws.send("PASS SCHMOOPIIE"); ws.send("NICK justinfan" + (10000 + Math.floor(Math.random() * 80000))); ws.send("JOIN #" + channel); };
+    ws.onmessage = e => e.data.split("\r\n").forEach(l => { if (!l) return; if (l.startsWith("PING")) return ws.send("PONG :tmi.twitch.tv"); const m = parse(l); if (m && m.cmd === "PRIVMSG") { T.irc(m); apply(); } });
+    ws.onclose = again;
+  };
+  const again = () => setTimeout(go, Math.min(30000, 2000 * ++tries));
+  go();
+}
+const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, "");
+if (DEMO) {
+  $("demo").style.display = "block"; const f = $("fakeIpad"); f.style.display = "block"; Object.assign(f.style, { left: H.x + "px", top: H.y + "px", width: H.w + "px", height: H.h + "px" });
+  document.querySelectorAll("#demo button").forEach(b => b.onclick = () => {
+    const who = b.dataset.b ? (b.dataset.b.startsWith("broad") ? "LadyK" : "mod_mae") : "viewer_vic";
+    T.irc({ cmd: "PRIVMSG", prefix: who.toLowerCase() + "!x@x", text: b.dataset.m, tags: { "display-name": who, badges: b.dataset.b, id: "demo" + Math.random() } });
+    $("log").textContent = `${who}: ${b.dataset.m}`; apply();
+  });
+} else if (chan) connect(chan);
+</script>
+</body>
+</html>

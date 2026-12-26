@@ -33,7 +33,7 @@
     if (!n || Date.now() - Math.max(n.live || 0, n.last || 0) > SAME) fresh();
   }
   function fresh() {   // a new stream: a blank tally, and last stream's game cleared
-    write(Object.assign(blank(), { live: Date.now() })); setSettings(s => { delete s.playing; });
+    write(Object.assign(blank(), { live: Date.now() })); setSettings(s => { delete s.playing; s.cover = false; s.brbEnd = 0; });
   }
   function write(n) { try { localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) {} }
   // change the tally: a fresh read each time, so pages don't undo each other; an id already seen is skipped
@@ -74,7 +74,10 @@
     // !playing Okami: the game's name on the gaming screens (and in the credits). !playing alone clears it.
     if (c === "playing") { const name = arg.replace(/\s+/g, " ").slice(0, 60); setSettings(s => { s.playing = name ? { name, at: Date.now() } : null; });
       if (name) change(n => { n.played = n.played || []; if (!n.played.some(g => g.toLowerCase() === name.toLowerCase())) n.played.push(name); }); return true; }
-    if (c === "brb") { const min = parseFloat(arg); setSettings(s => { s.brbEnd = min > 0 ? Date.now() + min * 60000 : 0; }); return true; }
+    // !brb puts the cover over the iPad picture (cover.html) and !brb 5 adds a 5-minute countdown; the full BRB screen shows the
+    // same countdown. !back takes the cover off and clears the countdown.
+    if (c === "brb") { const min = parseFloat(arg); setSettings(s => { s.brbEnd = min > 0 ? Date.now() + min * 60000 : 0; s.cover = true; s.coverAt = Date.now(); }); return true; }
+    if (c === "back") { setSettings(s => { s.brbEnd = 0; s.cover = false; s.coverAt = Date.now(); }); return true; }
     if (c === "nextshow") { setSettings(s => { s.nextShow = arg.slice(0, 120); }); return true; }
     return false;
   }

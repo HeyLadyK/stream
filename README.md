@@ -206,3 +206,13 @@ A cartoon hand that follows Procreate's brush cursor in the mirrored iPad pictur
 6. If the hand trails the drawing, add a **Render Delay** filter on the AirPlay source (start at 100 ms) so the picture waits for the hand.
 
 To use your own hand: three PNGs with see-through backgrounds, all on the same square canvas: one hovering and two drawing poses (they swap back and forth while you draw, about 5 times a second, and the hovering one shows whenever you stop). Put them in the `hand` folder and add `&hover=hover.png&draw1=draw-1.png&draw2=draw-2.png&tip=150,420` to the address, where `tip` is where the pencil tip sits on the canvas (x, y in pixels; it must be the same spot in both drawing poses). `&flips=4` slows the swapping. Lady K's own pencil is the default now: its two drawing poses tilt it a few degrees either way around its tip, and it lifts a little up and to the right when she stops. **Hand size** in the setup panel changes how big it is.
+
+## Be Right Back cover (just the iPad picture)
+
+https://heyladyk.github.io/stream/cover.html covers only the iPad picture in the drawing scene, so the rest of the overlay, chat and the radio or TV keep going while you take a break. It sits exactly over the Etch A Sketch's screen with no positioning needed: Gold Paint, a "Be right back" line and the old commercials playing muted (a Please Stand By card if they won't load).
+
+- **!brb** puts it up. **!brb 5** puts it up with a 5-minute countdown. **!back** takes it off. Only you and your mods can do this. When a countdown runs out the cover stays up ("Lady K is on her way back") until !back, so your iPad never shows by surprise.
+- The full Be Right Back scene shows the same countdown, and !back clears it there too.
+- It remembers it's up if the source reloads or chat drops, and it clears itself when a new stream starts. The drawing pencil hides while it's up.
+- **OBS:** add a **Browser** source with that address, 1920 × 1080, in your drawing scene. Put it above the AirPlay source and the drawing pencil, and below the overlay, so the Etch A Sketch frame sits on top of it.
+- **If chat isn't working:** click the eye next to the source in OBS to hide it (and again to show it). Hiding it with the eye overrides !brb.
