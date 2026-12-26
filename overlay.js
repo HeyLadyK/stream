@@ -399,9 +399,11 @@ const clamp01 = v => Math.max(0, Math.min(1, v));
 // tools/levels.html. Songs go through the leveller (it comes out near -15 LUFS, so a trim brings it down to the level).
 // Archive's video servers don't allow the leveller, so TV shows and ads are only turned down from their measured
 // loudness (tv/stations.js, config.js "lufs"); a show quieter than the level stays a little quiet. OBS adds the gain back
-// (README: a Gain filter of about +8 dB on this browser source). Alerts sit 2 dB over the music, which dips under them.
+// (README: a Gain filter of about +8 dB on this browser source). Each alert's loudest moment sits alertLevel dB under the music, which dips a little under it.
 const TARGET = C.soundLevel ?? -24, dbTo = db => Math.pow(10, db / 20);
-const ALERT_GAIN = dbTo(TARGET + 2 + 17.6);    // the alert sounds measure -17.6 LUFS as they play
+// each alert sound's loudest moment lands alertLevel dB under the music (config.js alertLevel, alertLoudness)
+const alertGain = f => { const name = String(f || "").split("/").pop().replace(/\.\w+$/, ""); return dbTo(TARGET + (C.alertLevel ?? -4) - ((C.alertLoudness || {})[name] ?? -17)); };
+const DIP = C.alertDip ?? 0.8;
 const YT = dbTo(TARGET + 14.5);           // Lofi Girl's player at full volume was matched to -14.5 LUFS
 let actx = null, mix = null, legTV = null, legRadio = null, radioMeter = null;
 function audioChain() {
@@ -438,9 +440,9 @@ function ytVolume(v) {   // Lofi Girl's player only takes a volume, so fades are
   const fr = $("radioFrame"), from = ytNow == null ? v : ytNow; clearInterval(ytFade); let k = 0;
   ytFade = setInterval(() => { k++; ytNow = Math.round(from + (v - from) * k / 5); try { fr.contentWindow.postMessage({ hlk: "radio", cmd: "volume", v: ytNow }, "*"); } catch (e) {} if (k >= 5) clearInterval(ytFade); }, 100);
 }
-function radioLevel() { return hushed || soundMode !== "radio" ? 0 : VOL.radio * (ducked ? 0.55 : 1); }
+function radioLevel() { return hushed || soundMode !== "radio" ? 0 : VOL.radio * (ducked ? DIP : 1); }
 function applyLevels() {
-  const k = hushed ? 0 : ducked ? 0.55 : 1;   // the Do It, Lady! clip fades everything out; an alert sound dips it a little
+  const k = hushed ? 0 : ducked ? DIP : 1;   // the Do It, Lady! clip fades everything out; an alert sound dips it a little
   if (actx) mix.gain.setTargetAtTime(k, actx.currentTime, 0.12);
   const rOn = soundMode === "radio" ? VOL.radio * GL : 0;
   if (actx && radioAudio === radioA) radioA.volume = clamp01(rOn); else fadeEl(radioAudio, clamp01(rOn * k * plainGain(radioLufs())));
@@ -632,7 +634,7 @@ function hush(on) {
 // one short sound per alert (config.js alertSounds), a little under the music, never over the clip
 function sfx(key) {
   const f = (C.alertSounds || {})[key]; if (!f || hushed || PREVIEW) return;
-  const a = new Audio(asset(f)); a.volume = clamp01(VOL.alerts * ALERT_GAIN); sounds.add(a); a.onended = () => sounds.delete(a);
+  const a = new Audio(asset(f)); a.volume = clamp01(VOL.alerts * alertGain(f)); sounds.add(a); a.onended = () => sounds.delete(a);
   a.play().then(() => duck(Math.max(1500, (a.duration || 2) * 1000 + 300))).catch(() => sounds.delete(a));
 }
 
@@ -766,9 +768,9 @@ const FX = {
     }
     busy(dur);
     const k = (C.alertSounds || {}).ufo; let a = null;
-    if (k && !hushed && !PREVIEW) { a = new Audio(asset(k)); a.loop = true; a.volume = clamp01(VOL.alerts * ALERT_GAIN); sounds.add(a); a.play().then(() => duck(dur)).catch(() => {}); }
+    if (k && !hushed && !PREVIEW) { a = new Audio(asset(k)); a.loop = true; a.volume = clamp01(VOL.alerts * alertGain(k)); sounds.add(a); a.play().then(() => duck(dur)).catch(() => {}); }
     const t0 = performance.now(), fade = () => { if (!a) return; const t = (performance.now() - t0) / dur; if (t >= 1 || hushed) { a.pause(); sounds.delete(a); return; }
-      a.volume = clamp01(VOL.alerts * ALERT_GAIN * (1 - 0.96 * Math.pow(t, 1.3)) * (t > .9 ? (1 - t) * 10 : 1)); requestAnimationFrame(fade); }; fade();
+      a.volume = clamp01(VOL.alerts * alertGain(k) * (1 - 0.96 * Math.pow(t, 1.3)) * (t > .9 ? (1 - t) * 10 : 1)); requestAnimationFrame(fade); }; fade();
     f.animate(frames, { duration: dur, easing: "linear", fill: "forwards" }).onfinish = () => f.remove();
   },
   rocket(user, text) { FX.fly("rocket", clean(text) || user, "up", 200); },

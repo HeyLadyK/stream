@@ -77,7 +77,16 @@ window.HLK = {
   gameSoundLevel: 0.7,           // Lofi Girl's player volume (0 to 100) that matches the other sound
   tvPictureWhenRadio: "play",   // "play": the TV picture keeps going with no sound while the radio is on; "dark": the screen goes dark
 
-  // One short sound per alert, a little under the music. Swap a file, or put "" to silence one.
+  // How loud the alert sounds are, in dB against the music: -4 puts each alert's loudest moment 4 dB under the music.
+  // Raise it (-2) to hear them more, lower it (-6) for quieter. alertDip is how far the music dips under an alert (1 = no dip).
+  alertLevel: -4,
+  alertDip: 0.8,
+  // Each alert sound's loudest moment (LUFS over 0.4 s), measured, so every sound plays at the same height.
+  // A new sound without a number here is treated as -17.
+  alertLoudness: { crew: -12.7, poll: -15.5, raid: -15.6, bits: -16.7, recipe: -16.9, horoscope: -17.0, rocket: -17.1, gift: -17.3,
+    rewind: -17.4, sub: -17.6, sticky: -17.9, ad: -18.1, "welcome-back": -18.2, channel: -18.4, static: -18.6, hello: -18.6,
+    transmission: -18.8, hydrate: -19.0, reactor: -19.1, follow: -19.1, classified: -19.2, ufo: -19.3, page: -19.4 },
+  // One short sound per alert, under the music. Swap a file, or put "" to silence one.
   // The fart stays silent here, since your own sound plays from Streamer.bot.
   alertSounds: {
     "hydrate": "sounds/hydrate.mp3",
