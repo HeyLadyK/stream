@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Lady K drawing hand (test)</title>
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; font: 15px/1.35 "Courier New", monospace; }
+  #hand { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; transition: opacity .25s; pointer-events: none; will-change: transform; z-index: 3; }
+  #box { position: absolute; border: 2px dashed #e0a; display: none; pointer-events: none; z-index: 2; }
+  #fake { position: absolute; display: none; z-index: 1; }
+  #panel { position: absolute; left: 40px; top: 40px; width: 560px; background: #f3ecd8; color: #1b1712; border: 3px solid #1b1712; box-shadow: 6px 6px 0 #1b1712; padding: 14px 18px; display: none; z-index: 4; }
+  #panel h3 { margin: 0 0 8px; } #panel label { display: block; margin: 7px 0 2px; } #panel input, #panel select { width: 100%; box-sizing: border-box; font: inherit; padding: 3px 5px; }
+  #panel .row { display: flex; gap: 8px; } #panel .row > * { flex: 1; } #panel button { font: inherit; margin: 10px 8px 0 0; padding: 4px 10px; cursor: pointer; }
+  #panel .small { font-size: 13px; color: #4a4033; } #status { margin-top: 10px; min-height: 2.6em; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="fake"></canvas>
+<div id="box"></div>
+<img id="hand" alt="">
+<div id="panel">
+  <h3>Drawing hand setup</h3>
+  <div class="small">Set this up in a scene that isn't live. Everything here is saved in this OBS browser source on your PC, and the password goes nowhere but your own OBS.</div>
+  <label>OBS WebSocket address (OBS: Tools > WebSocket Server Settings)</label><input id="url" value="ws://127.0.0.1:4455">
+  <label>Its password (leave empty if authentication is off)</label><input id="pw" type="password" autocomplete="off">
+  <button id="connect">Connect</button>
+  <label>Your iPad source (OBS AirPlay)</label><select id="source"><option value="">(connect first)</option></select>
+  <button id="find">Find where it sits</button> <button id="showbox">Show box</button>
+  <div class="row"><div><label>x</label><input id="bx" type="number"></div><div><label>y</label><input id="by" type="number"></div><div><label>width</label><input id="bw" type="number"></div><div><label>height</label><input id="bh" type="number"></div></div>
+  <label>Hand size</label><input id="size" type="range" min="0.3" max="2" step="0.05" value="1">
+  <button id="save">Save and hide</button>
+  <div id="status"></div>
+</div>
+<script src="tracker.js?v=1"></script>
+<script>
+/* Lady K drawing hand (test page). An OBS browser source, 1920 x 1080, on top of the drawing scene.
+   It asks OBS for small pictures of the iPad source several times a second (OBS's own WebSocket server),
+   finds the Procreate brush cursor in them (tracker.js) and moves the hand there.
+   ?setup=1 (or double-click in OBS's Interact window) shows the setup panel. ?demo=1 runs on a made-up drawing. */
+const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
+const DEF = { url: "ws://127.0.0.1:4455", pw: "", source: "", box: null, crop: [0, 0, 0, 0], size: 1, img: "hand.svg", hot: [20, 280], fps: 20, shotWidth: 640 };
+let S = Object.assign({}, DEF); try { S = Object.assign(S, JSON.parse(localStorage.getItem("hlk-hand") || "{}")); } catch (e) {}
+const saveS = () => localStorage.setItem("hlk-hand", JSON.stringify(S));
+const say = t => { $("status").textContent = t; };
+const hand = $("hand"); hand.src = qs.get("img") || S.img;
+const tracker = new HandTracker();
+let srcW = 0, srcH = 0, shown = false;
+
+/* ---------- moving the hand ---------- */
+let cur = null, target = null;
+function place(res) {
+  if (!S.box) return;
+  if (!res.visible) { if (shown) { hand.style.opacity = 0; shown = false; } return; }
+  const [cl, ct, cr, cb] = S.crop || [0, 0, 0, 0], sw = srcW || 1, sh = srcH || 1;
+  const x = S.box.x + ((res.x * sw - cl) / Math.max(1, sw - cl - cr)) * S.box.w;
+  const y = S.box.y + ((res.y * sh - ct) / Math.max(1, sh - ct - cb)) * S.box.h;
+  target = { x, y }; if (!cur || !shown) cur = { x, y };
+  if (!shown) { hand.style.opacity = 1; shown = true; }
+}
+(function frame() {   // eases toward the newest spot between pictures, so the hand glides instead of jumping
+  if (cur && target) { cur.x += (target.x - cur.x) * 0.5; cur.y += (target.y - cur.y) * 0.5;
+    const k = S.size || 1; hand.style.transform = `translate(${(cur.x - S.hot[0] * k).toFixed(1)}px, ${(cur.y - S.hot[1] * k).toFixed(1)}px) scale(${k})`; }
+  requestAnimationFrame(frame);
+})();
+
+/* ---------- reading a picture ---------- */
+const work = document.createElement("canvas"), wctx = work.getContext("2d", { willReadFrequently: true });
+function analyse(img, t) {
+  if (work.width !== img.width || work.height !== img.height) { work.width = img.width; work.height = img.height; }
+  wctx.drawImage(img, 0, 0); const d = wctx.getImageData(0, 0, work.width, work.height).data;
+  place(tracker.process(d, work.width, work.height, t));
+}
+
+/* ---------- OBS WebSocket (version 5, built into OBS 28 and newer) ---------- */
+let ws = null, ok = false, nextId = 1; const waiting = {};
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const sha = async s => b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+function req(type, data) { return new Promise((res, rej) => { if (!ok) return rej(new Error("not connected")); const id = "h" + nextId++; waiting[id] = { res, rej };
+  ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: id, requestData: data || {} } })); setTimeout(() => { if (waiting[id]) { delete waiting[id]; rej(new Error("no answer")); } }, 3000); }); }
+function connect(manual) {
+  try { if (ws) ws.close(); } catch (e) {}
+  ok = false; say("Connecting to OBS…");
+  try { ws = new WebSocket(S.url); } catch (e) { say("That address didn't work."); return; }
+  ws.onmessage = async e => {
+    const m = JSON.parse(e.data);
+    if (m.op === 0) { const id = { op: 1, d: { rpcVersion: 1 } };
+      if (m.d.authentication) id.d.authentication = await sha((await sha(S.pw + m.d.authentication.salt)) + m.d.authentication.challenge);
+      ws.send(JSON.stringify(id)); }
+    else if (m.op === 2) { ok = true; say("Connected to OBS."); afterConnect(manual); }
+    else if (m.op === 7) { const w = waiting[m.d.requestId]; if (!w) return; delete waiting[m.d.requestId];
+      m.d.requestStatus.result ? w.res(m.d.responseData || {}) : w.rej(new Error(m.d.requestStatus.comment || "OBS said no")); }
+  };
+  ws.onclose = e => { ok = false; if (e.code === 4009) say("OBS didn't accept the password."); else say("Not connected to OBS. Trying again in a few seconds…"); setTimeout(() => connect(false), 5000); };
+}
+async function afterConnect(manual) {
+  try {
+    const r = await req("GetInputList"); const sel = $("source"); sel.textContent = "";
+    const names = r.inputs.map(i => i.inputName);
+    for (const n of names) { const o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); }
+    if (!S.source) S.source = names.find(n => /airplay|ipad|mirror|uxplay/i.test(n)) || "";
+    sel.value = S.source;
+    if (manual && S.source) await findBox();
+    if (S.source && S.box) loop();
+  } catch (e) { say("Connected, but OBS didn't list the sources: " + e.message); }
+}
+// where the iPad source sits on screen, from its position in the scene that's on air
+async function findBox() {
+  S.source = $("source").value; if (!S.source) return say("Pick your iPad source first.");
+  try {
+    const v = await req("GetVideoSettings"), k = 1920 / v.baseWidth;
+    const scene = (await req("GetCurrentProgramScene")).currentProgramSceneName;
+    let item; try { item = await req("GetSceneItemId", { sceneName: scene, sourceName: S.source }); } catch (e) { return say(`"${S.source}" isn't in the scene on air ("${scene}"). Switch to your drawing scene and press again, or type the box in.`); }
+    const t = (await req("GetSceneItemTransform", { sceneName: scene, sceneItemId: item.sceneItemId })).sceneItemTransform;
+    srcW = t.sourceWidth; srcH = t.sourceHeight;
+    const cw = t.sourceWidth - t.cropLeft - t.cropRight, ch = t.sourceHeight - t.cropTop - t.cropBottom;
+    const anchor = (a, w, h) => [a & 1 ? 0 : a & 2 ? w : w / 2, a & 4 ? 0 : a & 8 ? h : h / 2];
+    let x, y, w, h;
+    if (!t.boundsType || t.boundsType === "OBS_BOUNDS_NONE") { w = cw * t.scaleX; h = ch * t.scaleY; const [ax, ay] = anchor(t.alignment, w, h); x = t.positionX - ax; y = t.positionY - ay; }
+    else { const bw = t.boundsWidth, bh = t.boundsHeight, [ax, ay] = anchor(t.alignment, bw, bh), bx = t.positionX - ax, byy = t.positionY - ay;
+      const s = t.boundsType === "OBS_BOUNDS_STRETCH" ? null : Math.min(bw / cw, bh / ch);
+      w = s ? cw * s : bw; h = s ? ch * s : bh; const [cx, cy] = anchor(t.boundsAlignment, bw - w, bh - h); x = bx + cx; y = byy + cy; }
+    if (t.rotation) say("The source is rotated, which this test page can't follow. Type the box in by hand.");
+    S.box = { x: Math.round(x * k), y: Math.round(y * k), w: Math.round(w * k), h: Math.round(h * k) }; S.crop = [t.cropLeft, t.cropTop, t.cropRight, t.cropBottom];
+    fillBox(); showBox(true); if (!t.rotation) say(`Found it in "${scene}". The pink box should sit right over the iPad picture.`);
+    loop();
+  } catch (e) { say("Couldn't read the scene: " + e.message); }
+}
+// the picture loop: one request at a time, as fast as OBS answers, up to S.fps
+let looping = false;
+async function loop() {
+  if (looping) return; looping = true;
+  while (ok && S.source) {
+    const t0 = performance.now();
+    try {
+      const r = await req("GetSourceScreenshot", { sourceName: S.source, imageFormat: "jpg", imageWidth: S.shotWidth, imageCompressionQuality: 70 });
+      const img = new Image(); img.src = r.imageData; await img.decode();
+      if (!srcW) { srcW = img.width; srcH = img.height; }
+      analyse(img, performance.now());
+      loopMs = loopMs * 0.9 + (performance.now() - t0) * 0.1;
+    } catch (e) { await new Promise(r => setTimeout(r, 500)); }
+    const wait = 1000 / S.fps - (performance.now() - t0); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  }
+  looping = false;
+}
+let loopMs = 50;
+
+/* ---------- the setup panel ---------- */
+function fillBox() { const b = S.box || {}; $("bx").value = b.x ?? ""; $("by").value = b.y ?? ""; $("bw").value = b.w ?? ""; $("bh").value = b.h ?? ""; }
+function readBox() { const v = ["bx", "by", "bw", "bh"].map(id => +$(id).value); if (v[2] > 0 && v[3] > 0) S.box = { x: v[0], y: v[1], w: v[2], h: v[3] }; }
+function showBox(on) { const b = S.box, el = $("box"); if (!b || !on) return el.style.display = "none"; Object.assign(el.style, { display: "block", left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" }); }
+function panel(on) { $("panel").style.display = on ? "block" : "none"; showBox(on); }
+$("url").value = S.url; $("pw").value = S.pw; $("size").value = S.size; fillBox();
+$("connect").onclick = () => { S.url = $("url").value.trim(); S.pw = $("pw").value; saveS(); connect(true); };
+$("find").onclick = findBox;
+$("showbox").onclick = () => { readBox(); showBox($("box").style.display !== "block"); };
+["bx", "by", "bw", "bh"].forEach(id => $(id).oninput = () => { readBox(); showBox(true); });
+$("size").oninput = () => { S.size = +$("size").value; if (!shown && S.box) { cur = target = { x: S.box.x + S.box.w / 2, y: S.box.y + S.box.h / 2 }; hand.style.opacity = 1; setTimeout(() => { if (!shown) hand.style.opacity = 0; }, 1500); } };
+$("source").onchange = () => { S.source = $("source").value; srcW = srcH = 0; tracker.reset(); };
+$("save").onclick = () => { readBox(); S.source = $("source").value || S.source; saveS(); panel(false); say(""); if (ok && S.box) loop(); };
+document.addEventListener("dblclick", () => panel($("panel").style.display !== "block"));
+setInterval(() => { if (ok && S.source && S.box && $("panel").style.display !== "block" && !qs.has("demo")) findBox().then(() => showBox(false)); }, 15000);   // follows the source if it's moved
+
+/* ---------- demo: a made-up drawing on a Procreate-like screen ---------- */
+function demo() {
+  const W = 640, H = 918, fc = $("fake"), g = fc.getContext("2d"); fc.width = W; fc.height = H;
+  S.box = { x: 200, y: 60, w: 650, h: 932 }; S.crop = [0, 0, 0, 0]; srcW = W; srcH = H;
+  Object.assign(fc.style, { display: "block", left: S.box.x + "px", top: S.box.y + "px", width: S.box.w + "px", height: S.box.h + "px" });
+  const ink = document.createElement("canvas"); ink.width = W; ink.height = H; const ig = ink.getContext("2d");
+  ig.fillStyle = "#fff"; ig.fillRect(0, 0, W, H); ig.strokeStyle = "rgba(200,60,60,.85)"; ig.lineWidth = 2; ig.lineCap = "round";
+  let stroke = null, pause = 0, t0 = performance.now(), pan = 0, panT = 0;
+  const newStroke = () => { const cx = 120 + Math.random() * 400, cy = 160 + Math.random() * 600, a = Math.random() * 6.28, r = 40 + Math.random() * 120;
+    stroke = { cx, cy, a, r, k: 0, n: 40 + (Math.random() * 60 | 0), wob: Math.random() * 3 }; };
+  setInterval(() => {   // 20 pictures a second, like the OBS loop
+    const t = performance.now();
+    if (!stroke && t > pause) newStroke();
+    let tip = null;
+    if (stroke) {
+      const s = stroke, p = k => [s.cx + Math.cos(s.a + k * 0.05) * s.r + Math.sin(k * 0.3) * s.wob * 6, s.cy + Math.sin(s.a + k * 0.05) * s.r * 0.7 + k * 1.2];
+      for (let i = 0; i < 3 && s.k < s.n; i++, s.k++) { const [x0, y0] = p(s.k), [x1, y1] = p(s.k + 1); ig.beginPath(); ig.moveTo(x0, y0); ig.lineTo(x1, y1); ig.stroke(); tip = [x1, y1]; }
+      if (s.k >= s.n) { stroke = null; pause = t + 300 + Math.random() * 1600; }
+    }
+    if (t - panT > 9000) { panT = t; pan = (Math.random() - .5) * 120; }   // a pan now and then: the hand should hide, not jump
+    g.fillStyle = "#222"; g.fillRect(0, 0, W, H);
+    const off = t - panT < 600 ? pan * Math.sin(Math.PI * (t - panT) / 600) : 0;   // the canvas slides away and back
+    g.drawImage(ink, 0, 60, W, H - 170, off, 60, W, H - 170);
+    g.fillStyle = "#333"; g.fillRect(0, 0, W, 50); g.fillRect(0, H - 110, W, 110); g.fillRect(4, 300, 26, 260);   // toolbar, timeline, side sliders
+    g.fillStyle = "#ddd"; for (let i = 0; i < 6; i++) g.fillRect(150 + i * 60, H - 80, 44, 44);
+    if (tip) { g.fillStyle = "#000"; g.beginPath(); g.arc(tip[0], tip[1], 2.2, 0, 6.28); g.fill(); }   // the brush cursor
+    const d = g.getImageData(0, 0, W, H).data; place(tracker.process(d, W, H, t));
+  }, 50);
+}
+
+if (qs.has("demo")) demo();
+else { if (qs.has("setup") || !S.box || !S.source) panel(true); connect(false); }
+</script>
+</body>
+</html>

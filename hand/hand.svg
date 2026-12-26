@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+  <!-- Lady K's drawing hand: an old cartoon glove holding a pencil. The pencil's tip is at 20,280 (the hotspot in hand.html). -->
+  <g stroke="#1b1712" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- pencil -->
+    <path d="M20 280 L44 238 L70 252 Z" fill="#e8c9a0"/>
+    <path d="M20 280 L28 266 L34 269 Z" fill="#1b1712"/>
+    <path d="M44 238 L196 70 L222 84 L70 252 Z" fill="#e9b533"/>
+    <path d="M92 185 L205 63" stroke-width="3" fill="none"/>
+    <path d="M196 70 L210 54 L236 68 L222 84 Z" fill="#b9b2a6"/>
+    <path d="M210 54 L224 38 Q236 30 246 38 Q254 48 248 56 L236 68 Z" fill="#e58a8f"/>
+    <!-- glove: palm and fingers wrapped round the pencil -->
+    <path d="M96 196 Q78 170 98 150 Q112 136 132 140 Q150 120 174 128 Q198 136 196 160 Q214 168 210 192 Q206 214 184 220 Q178 244 152 246 Q122 248 108 228 Q86 222 96 196 Z" fill="#f4efe2"/>
+    <!-- index finger lying along the pencil -->
+    <path d="M100 194 Q86 206 80 222 Q76 236 88 238 Q100 238 110 222" fill="#f4efe2"/>
+    <!-- thumb over the pencil -->
+    <path d="M132 140 Q116 150 112 170 Q110 186 124 186 Q136 184 140 166" fill="#f4efe2"/>
+    <!-- knuckle lines -->
+    <path d="M150 178 Q162 172 172 180" fill="none" stroke-width="3.5"/>
+    <path d="M160 200 Q172 194 182 202" fill="none" stroke-width="3.5"/>
+    <!-- glove stitching -->
+    <path d="M150 150 Q166 146 176 154" fill="none" stroke-width="3"/>
+    <!-- cuff -->
+    <path d="M184 220 Q214 214 230 236 Q246 258 232 276 Q206 286 178 266 Q160 252 184 220 Z" fill="#f4efe2"/>
+    <path d="M194 232 Q212 236 222 256" fill="none" stroke-width="3"/>
+    <path d="M186 246 Q202 250 210 266" fill="none" stroke-width="3"/>
+  </g>
+</svg>
