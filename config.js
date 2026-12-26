@@ -283,8 +283,14 @@ window.HLK = {
     { name: "Lofi Girl Synth", type: "youtube", station: "synth", fallback: "Lofi Album", credit: "Provided by Lofi Girl" },
     { name: "Lofi Album", type: "archive", id: "loyalty-freak-music-lofi-ambient-songs", lufs: -13.4, credit: "Lofi Ambient Songs by Loyalty Freak Music (CC0, public domain)" },
     { name: "Podcast Beats", type: "archive", id: "MusicForPodcasts04", lufs: -15.2, credit: "Music for Podcasts 4 by Lee Rosevere (CC BY 3.0)" },
-    { name: "My Music", type: "files", files: [ /* "music/your-track.mp3", */ ], credit: "Your own music folder" }
+    { name: "My Music", type: "files", files: [ /* "music/your-track.mp3", */ ], credit: "Your own music folder" },
+    // The decade stations: nonstop, shuffled, from archive.org. Their songs are in radio/decades.js; add your own on my-radio.html.
+    { name: "40s & 50s", type: "decades", station: "40s-50s", fallback: "Lofi Girl" },
+    { name: "60s & 70s", type: "decades", station: "60s-70s", fallback: "Lofi Girl" },
+    { name: "80s & 90s", type: "decades", station: "80s-90s", fallback: "Lofi Girl" }
   ],
+  // "Change the Channel" moves through these while the radio is on (and the TV stations while the TV is on)
+  radioDial: ["Lofi Girl", "40s & 50s", "60s & 70s", "80s & 90s"],
   radioStart: "Lofi Girl",       // the radio is on when the overlay starts
 
   // Commercial Break reward in the gaming layout: the game's sound comes from OBS and can't be paused, so the ad plays

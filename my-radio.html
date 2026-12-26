@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>My radio songs</title>
+<style>
+  :root { --paper: #efe3c4; --ink: #2a1a0e; --red: #b0432d; --gold: #c9a23c; --olive: #6d6a2e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #3a2a14 url("art/paint/wall.jpg") center / cover fixed; color: var(--ink); font: 16px/1.4 Georgia, "Times New Roman", serif; }
+  main { max-width: 980px; margin: 24px auto; background: var(--paper); border: 3px solid var(--ink); box-shadow: 8px 8px 0 rgba(0,0,0,.45); padding: 18px 22px 26px; }
+  h1 { margin: 0 0 4px; font: 700 28px/1.1 Georgia, serif; color: var(--red); letter-spacing: .5px; }
+  h2 { margin: 22px 0 8px; font-size: 19px; border-bottom: 2px solid var(--ink); padding-bottom: 3px; }
+  p.small, .small { font-size: 13px; color: #5a4632; }
+  input[type=text], textarea { width: 100%; font: 15px/1.3 ui-monospace, Consolas, monospace; padding: 8px; border: 2px solid var(--ink); background: #fffaf0; color: var(--ink); }
+  textarea { height: 90px; }
+  button { font: 600 14px Georgia, serif; background: var(--red); color: var(--paper); border: 2px solid var(--ink); padding: 6px 12px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); }
+  button.plain { background: var(--paper); color: var(--ink); }
+  button.on { background: var(--ink); color: var(--gold); }
+  button:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .msg { margin: 8px 0; padding: 8px 10px; border-left: 5px solid var(--olive); background: #f7eed6; }
+  .msg.bad { border-color: var(--red); }
+  ul.songs { list-style: none; margin: 6px 0; padding: 0; max-height: 380px; overflow: auto; border: 2px solid var(--ink); background: #fffaf0; }
+  ul.songs li { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-bottom: 1px dashed #c8b78f; }
+  ul.songs li span.t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  ul.songs li button { padding: 2px 8px; font-size: 13px; }
+  ul.songs label { display: flex; gap: 8px; align-items: center; flex: 1; cursor: pointer; }
+  .empty { padding: 10px; color: #7a6650; font-style: italic; }
+  .count { font-size: 14px; color: #5a4632; }
+</style>
+</head>
+<body>
+<main>
+  <h1>My radio songs</h1>
+  <p class="small">Songs you add here join a decade station on the overlay's radio. They stay in this browser only and never go online.
+  Open this page inside OBS (a browser source you Interact with) so the overlay hears your list; in any other browser it's a separate list you can move over with a backup.</p>
+
+  <h2>1. Add an archive.org link</h2>
+  <div class="row"><input type="text" id="link" placeholder="https://archive.org/details/..." autocomplete="off" spellcheck="false"><button id="look">Look it up</button></div>
+  <div id="found"></div>
+
+  <h2>2. The stations</h2>
+  <div class="row" id="stations"></div>
+  <div class="count" id="count"></div>
+  <ul class="songs" id="mine"></ul>
+  <audio id="try" controls hidden style="width:100%;margin-top:6px"></audio>
+
+  <h2>3. Take a song off a station</h2>
+  <p class="small">Paste a song's title (exactly as the overlay shows it) or its archive.org link. It stops playing on your overlay; nothing is deleted.</p>
+  <div class="row"><input type="text" id="hideIt" placeholder="Title, or https://archive.org/details/..." autocomplete="off" spellcheck="false"><button id="hideBtn">Take it off</button></div>
+  <ul class="songs" id="hidden"></ul>
+
+  <h2>4. Backup</h2>
+  <div class="row"><button class="plain" id="copy">Show backup text</button><button class="plain" id="dl">Download backup file</button></div>
+  <textarea id="backup" placeholder="Paste backup text here, then press Restore" spellcheck="false"></textarea>
+  <div class="row"><button class="plain" id="restore">Restore from the text above</button></div>
+  <div id="bmsg"></div>
+</main>
+<script>
+(() => {
+  const STATIONS = [["40s-50s", "40s & 50s"], ["60s-70s", "60s & 70s"], ["80s-90s", "80s & 90s"]];
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
+  const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  let mine = load("hlk-radio-mine", {}); let hidden = load("hlk-radio-hidden", []);
+  let station = STATIONS[0][0];
+  const say = (box, text, bad) => { box.replaceChildren(el("div", "msg" + (bad ? " bad" : ""), text)); };
+  const decadeOf = y => y >= 1980 ? "80s-90s" : y >= 1960 ? "60s-70s" : "40s-50s";
+  const secs = v => { if (v == null) return null; const s = String(v); if (/^\d+(\.\d+)?$/.test(s)) return +s; const p = s.split(":").map(Number); return p.some(isNaN) ? null : p.reduce((n, x) => n * 60 + x, 0); };
+  const url = s => `https://archive.org/download/${encodeURIComponent(s.id)}/${String(s.f).split("/").map(encodeURIComponent).join("/")}`;
+  const one = v => Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v);
+
+  // only archive.org item links: /details/<id> or /download/<id>/<file>
+  function parse(text) {
+    let u; try { u = new URL(String(text).trim()); } catch (e) { return null; }
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (!/^(www\.)?archive\.org$/i.test(u.hostname)) return null;
+    const m = u.pathname.match(/^\/(details|download|embed)\/([^/]+)(?:\/(.+))?/); if (!m) return null;
+    return { id: decodeURIComponent(m[2]), file: m[3] ? decodeURIComponent(m[3]) : null };
+  }
+
+  let pending = null;
+  async function look() {
+    const box = $("found"); const p = parse($("link").value);
+    if (!p) return say(box, "That isn't an archive.org item link. It should start with https://archive.org/details/", true);
+    say(box, "Looking it up…");
+    let m; try { const r = await fetch("https://archive.org/metadata/" + encodeURIComponent(p.id)); m = await r.json(); } catch (e) { return say(box, "archive.org didn't answer. Try again in a minute.", true); }
+    if (!m || !m.metadata) return say(box, "There's no item at that link.", true);
+    if (m.is_dark) return say(box, "That item isn't available on archive.org any more.", true);
+    if (String(m.metadata["access-restricted-item"]) === "true") return say(box, "That item is lending-only (borrow to listen), so the overlay can't play it.", true);
+    const md = m.metadata, files = (m.files || []).filter(f => !f.private && f.private !== "true");
+    let audio = files.filter(f => /MP3/i.test(f.format || ""));
+    if (!audio.length) audio = files.filter(f => /Ogg Vorbis/i.test(f.format || ""));
+    // one playable copy of each recording: the VBR MP3 if there is one
+    const best = new Map(); audio.forEach(f => { const k = f.source === "derivative" && f.original ? f.original : f.name; const cur = best.get(k); if (!cur || (/VBR/i.test(f.format) && !/VBR/i.test(cur.format))) best.set(k, f); });
+    audio = [...best.values()].sort((a, b) => String(a.track || a.name).localeCompare(String(b.track || b.name), undefined, { numeric: true }));
+    if (p.file) { const f = audio.find(x => x.name === p.file || x.original === p.file); if (f) audio = [f]; }
+    if (!audio.length) return say(box, "That item has no playable audio (no MP3 or Ogg file).", true);
+    const year = (String(md.year || md.date || "").match(/\d{4}/) || [])[0]; const y = year ? +year : null;
+    const tracks = audio.map(f => ({ id: md.identifier || p.id, f: f.name, t: one(f.title) || f.name.replace(/\.[^.]+$/, ""), a: one(f.artist || f.creator || md.creator), y, s: secs(f.length) || 200 }));
+    const is78 = /78rpm|georgeblood/i.test(one(md.collection));
+    pending = { tracks, title: one(md.title) || p.id, guess: y ? decadeOf(y) : station };
+    const wrap = el("div"); wrap.append(el("div", "msg", `${pending.title}${md.creator ? " · " + one(md.creator) : ""}${y ? " (" + y + ")" : ""}: ${tracks.length} track${tracks.length > 1 ? "s" : ""}`));
+    const ul = el("ul", "songs");
+    tracks.forEach((t, i) => { const li = el("li"); const lab = el("label"); const cb = el("input"); cb.type = "checkbox"; cb.checked = !(is78 && i > 0); cb.dataset.i = i; lab.append(cb, el("span", "t", `${t.t}${t.a ? " · " + t.a : ""}`)); const b = el("button", "plain", "▶ Try"); b.onclick = () => tryIt(t); li.append(lab, b); ul.append(li); });
+    const pick = el("div", "row"); pick.append(el("b", "", "Add to:"));
+    STATIONS.forEach(([k, name]) => { const b = el("button", k === pending.guess ? "on" : "plain", name); b.onclick = () => add(k, ul); pick.append(b); });
+    const all = el("div", "row"); const a1 = el("button", "plain", "Tick all"), a0 = el("button", "plain", "Untick all"); a1.onclick = () => ul.querySelectorAll("input").forEach(c => c.checked = true); a0.onclick = () => ul.querySelectorAll("input").forEach(c => c.checked = false); all.append(a1, a0);
+    wrap.append(tracks.length > 1 ? all : el("span"), ul, pick); box.replaceChildren(wrap);
+  }
+  function add(st, ul) {
+    const picked = [...ul.querySelectorAll("input:checked")].map(c => pending.tracks[+c.dataset.i]);
+    if (!picked.length) return say($("found"), "Tick at least one track first.", true);
+    mine = load("hlk-radio-mine", {}); const list = mine[st] = mine[st] || []; let n = 0;
+    picked.forEach(t => { if (!list.some(x => x.id === t.id && x.f === t.f)) { list.push(t); n++; } });
+    save("hlk-radio-mine", mine); station = st; $("link").value = "";
+    say($("found"), `Added ${n} song${n === 1 ? "" : "s"} to ${STATIONS.find(s => s[0] === st)[1]}.` + (n < picked.length ? " The rest were already there." : ""));
+    draw();
+  }
+  function tryIt(t) { const a = $("try"); a.hidden = false; a.src = url(t); a.play().catch(() => {}); }
+  function draw() {
+    mine = load("hlk-radio-mine", {}); hidden = load("hlk-radio-hidden", []);
+    const row = $("stations"); row.replaceChildren();
+    STATIONS.forEach(([k, name]) => { const b = el("button", k === station ? "on" : "plain", `${name} (${(mine[k] || []).length})`); b.onclick = () => { station = k; draw(); }; row.append(b); });
+    const list = mine[station] || [], ul = $("mine"); ul.replaceChildren();
+    $("count").textContent = `${list.length} of your songs on ${STATIONS.find(s => s[0] === station)[1]}, played with the station's own songs, shuffled.`;
+    if (!list.length) ul.append(el("li", "empty", "None yet. The station plays its own songs until you add some."));
+    list.forEach((t, i) => { const li = el("li"); li.append(el("span", "t", `${t.t}${t.a ? " · " + t.a : ""}${t.y ? " (" + t.y + ")" : ""}`));
+      const p = el("button", "plain", "▶ Try"); p.onclick = () => tryIt(t);
+      const x = el("button", "", "Remove"); x.onclick = () => { mine[station].splice(i, 1); save("hlk-radio-mine", mine); draw(); };
+      li.append(p, x); ul.append(li); });
+    const hu = $("hidden"); hu.replaceChildren();
+    if (!hidden.length) hu.append(el("li", "empty", "No songs taken off."));
+    hidden.forEach((h, i) => { const li = el("li"); li.append(el("span", "t", h)); const b = el("button", "plain", "Put back"); b.onclick = () => { hidden.splice(i, 1); save("hlk-radio-hidden", hidden); draw(); }; li.append(b); hu.append(li); });
+  }
+  $("look").onclick = look; $("link").addEventListener("keydown", e => { if (e.key === "Enter") look(); });
+  $("hideBtn").onclick = () => {
+    const v = $("hideIt").value.trim(); if (!v) return;
+    const p = /^https?:/i.test(v) ? parse(v) : null;
+    if (/^https?:/i.test(v) && !p) return alert("That isn't an archive.org link.");
+    const key = p ? (p.file ? p.id + "/" + p.file : p.id) : v;
+    hidden = load("hlk-radio-hidden", []); if (!hidden.some(h => h.toLowerCase() === key.toLowerCase())) hidden.push(key);
+    save("hlk-radio-hidden", hidden); $("hideIt").value = ""; draw();
+  };
+  const backupText = () => JSON.stringify({ kind: "my-radio-songs", saved: new Date().toISOString(), mine: load("hlk-radio-mine", {}), hidden: load("hlk-radio-hidden", []) });
+  $("copy").onclick = () => { const t = $("backup"); t.value = backupText(); t.select(); try { navigator.clipboard.writeText(t.value).then(() => say($("bmsg"), "Backup text copied. Keep it somewhere safe, or paste it into this page in another browser.")).catch(() => say($("bmsg"), "Copy the selected text above (Ctrl+C) and keep it somewhere safe.")); } catch (e) { say($("bmsg"), "Copy the selected text above (Ctrl+C) and keep it somewhere safe."); } };
+  $("dl").onclick = () => { const a = el("a"); a.href = URL.createObjectURL(new Blob([backupText()], { type: "application/json" })); a.download = "my-radio-songs.json"; document.body.append(a); a.click(); a.remove(); };
+  $("restore").onclick = () => {
+    let d; try { d = JSON.parse($("backup").value); } catch (e) { return say($("bmsg"), "That text isn't a backup from this page.", true); }
+    if (!d || d.kind !== "my-radio-songs" || typeof d.mine !== "object") return say($("bmsg"), "That text isn't a backup from this page.", true);
+    const clean = {}; STATIONS.forEach(([k]) => { clean[k] = (Array.isArray(d.mine[k]) ? d.mine[k] : []).filter(s => s && typeof s.id === "string" && typeof s.f === "string").map(s => ({ id: s.id, f: s.f, t: String(s.t || s.f), a: String(s.a || ""), y: +s.y || null, s: +s.s || 200 })); });
+    save("hlk-radio-mine", clean); save("hlk-radio-hidden", (Array.isArray(d.hidden) ? d.hidden : []).map(String));
+    say($("bmsg"), "Restored. The overlay picks it up straight away."); draw();
+  };
+  addEventListener("storage", draw);
+  draw();
+})();
+</script>
+</body>
+</html>

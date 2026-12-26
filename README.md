@@ -62,7 +62,7 @@ Channel points run the show: viewers use these rewards, and chat commands are a 
 | Reward title | What happens |
 |---|---|
 | Incoming Transmission | their message types out across the top of the drawing (needs text) |
-| Change the Channel | the TV flips to the next station; they can type a station or a group (spooky, cozy) |
+| Change the Channel | while the TV is on, the TV flips to the next station (they can type a station or a group, such as spooky or cozy); while the radio is on, the radio moves to the next station on the dial: Lofi Girl, 40s & 50s, 60s & 70s, 80s & 90s (they can type one, such as 80s) |
 | Launch a Rocket | a Galaxy cover with a rocket on it launches with their name |
 | Flying Saucer | a family flying saucer swoops in large, then bobs gently away into the distance until it's gone, with a theremin that fades as it goes |
 | Hydrate Lady K | a water reminder pops up with one of five drinking clips from old films and TV, taking turns (every clip once before any repeats); add more under `hydrateClips` in config.js |
@@ -121,6 +121,11 @@ The radio is on when the overlay starts, on **Lofi Girl** (provided by Lofi Girl
 - **Lofi Album:** *Lofi Ambient Songs* by Loyalty Freak Music, released as CC0 (public domain).
 - **Podcast Beats:** *Music for Podcasts 4* by Lee Rosevere, CC BY 3.0.
 - **My Music:** your own files. Make a `music` folder next to `overlay.html`, put tracks in it and list them in `config.js` under the My Music station.
+- **40s & 50s**, **60s & 70s**, **80s & 90s:** nonstop decade stations from archive.org. Each one shuffles its whole pool song by song, never an album front to back, with real recordings from those years first (two of them for every newer song in the old style). Tuning in drops into a song already playing, on a clock every scene shares, like the TV. A song that won't load or gets stuck is skipped. The songs are in `radio/decades.js`, one per line: to take one off for good, delete its line. Each song's loudness is measured, so they play level with the rest; songs you add yourself are evened out by ear as they play. Credits for the songs that ask for them are in `radio/CREDITS.md`. Famous songs may get the stream's VOD muted on Twitch.
+
+**Change the Channel** moves through the dial (`radioDial` in `config.js`) while the radio is on. `!song` shows the song playing (anyone can use it); you and your mods can use `!nextsong` to skip and `!radio 50s` to tune straight to a station.
+
+**Your own songs:** in OBS, add a Browser source (any scene that isn't live, for example a scene called Radio songs) with the URL https://heyladyk.github.io/stream/my-radio.html, width 1100 and height 900. Right-click it and choose **Interact**. Paste an archive.org link, tick the tracks you want (an album lists every track), and pick the station. Your songs join that station's shuffle straight away. The same page takes a song off a station by title or link (it stops playing on your overlay, and Put back undoes it), and keeps a backup. Your list lives only in OBS's own browser storage on your PC, never online. A list made in Chrome is separate: use **Show backup text** there and **Restore** in OBS to move it. Items that are lending-only, gone or have no playable audio are refused with the reason.
 
 ## 10. Try it without going live
 Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button plays the real clip. The TV and the little computer play the real archive.org videos there, fake chat runs, and a button row fires every effect. The fake chat is only chatter, so nothing changes unless you press a button. Click once anywhere for sound: the demo then plays the Lofi station. The claude.ai preview can't play outside video, so it shows stills.

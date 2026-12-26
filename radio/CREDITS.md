@@ -1,0 +1,276 @@
+# Decade radio credits
+
+Songs released under Creative Commons licences that ask for credit. Each plays from its archive.org item.
+
+## 40s & 50s
+
+- "Farewell Blues" by U.S. Air Force Band (Public domain (US federal work; tune pre-1931)), https://archive.org/details/FarewellBlues
+- "Milenberg Joys" by U.S. Air Force Band (Public domain (US federal work; tune pre-1931)), https://archive.org/details/MilenbergJoys
+- "The Wabash Blues" by U.S. Air Force Band (Public domain (US federal work; tune pre-1931)), https://archive.org/details/TheWabashBlues
+- "After You've Gone" by U.S. Coast Guard Band (Dixieland ensemble) (Public domain (US federal work; tune pre-1931)), https://archive.org/details/AfterYouveGone_399
+- "Lazytown" by Toby Darling (CC BY 3.0), https://archive.org/details/jamendo-313678
+- "Mobcat Swing" by The Mobcat Orchestra (CC BY-SA 2.5), https://archive.org/details/TheMobcatOrchestra
+- "Top Of The Tower" by Yubatake (CC BY 4.0), https://archive.org/details/top-of-the-tower
+- "Fat Boy Static" by David-Sky Marchant (CC0 1.0), https://archive.org/details/CallItDone
+- "SS Tipsy" by David-Sky Marchant (CC0 1.0), https://archive.org/details/CallItDone
+- "Play Me The Fool" by David-Sky Marchant (CC0 1.0), https://archive.org/details/PlayMeTheFool
+- "Stray Strings" by David-Sky Marchant (CC0 1.0), https://archive.org/details/StrayStrings
+- "Dance Floor Boogie 44" by David R Merry (CC BY 3.0), https://archive.org/details/DanceFloorBoogie44_885
+- "Frustration Blues" by Colin Ross (CC BY-SA 3.0 US), https://archive.org/details/FrustrationBlues
+- "Beware of the Cow" by 1st Contact (CC BY-SA 3.0), https://archive.org/details/jamendo-477542
+- "Fifth Phase Of Moon" by 1st Contact (CC BY-SA 3.0), https://archive.org/details/jamendo-482683
+- "In and out" by Meloldy project / Birds of fire (CC BY-SA 3.0), https://archive.org/details/jamendo-572288
+- "Жесть Буги-Вуги (Boogie-Woogie)" by Manstones (CC BY-SA 3.0), https://archive.org/details/jamendo-239798
+- "The Hard Swing Blues" by Roger Lee Bagula (CC BY-SA 3.0), https://archive.org/details/jamendo-571332
+- "Jave Makin Hog Muffin Blues" by Roger Lee Bagula (CC BY-SA 3.0), https://archive.org/details/jamendo-571331
+- "Террариумный Блюз (Terrarium Blues)" by Резервуар (Rezervuar) (CC BY-SA 3.0), https://archive.org/details/jamendo-246221
+- "Cat Fight" by Raindogg (CC BY-SA 3.0), https://archive.org/details/jamendo-211647
+- "Le père trompette" by BassManu51 (CC BY-SA 3.0), https://archive.org/details/jamendo-550790
+- "Nouvelle-Orléans" by BassManu51 (CC BY-SA 3.0), https://archive.org/details/jamendo-533668
+- "The catman" by Pigamma sound (CC BY-SA 3.0), https://archive.org/details/jamendo-125522
+- "Gatto shuffle" by Pigamma sound (CC BY-SA 3.0), https://archive.org/details/jamendo-125522
+- "Risky Business" by Raindogg (CC BY-SA 3.0), https://archive.org/details/jamendo-281578
+- "Tramp" by Kassy Key & the Raindoggs (CC BY-SA 3.0), https://archive.org/details/jamendo-121460
+- "La fiera de mi niña (Nitroversión)" by Sugar Mama Blues (CC BY-SA 3.0), https://archive.org/details/jamendo-147979
+- "Looking Glass" by David R Merry (CC BY-SA 3.0), https://archive.org/details/LookingGlass_358
+- "Johnny's Rockin'" by The Blue Notes (David R Merry) (CC BY-SA 3.0), https://archive.org/details/JohnnysRockin
+- "Highway 52" by Three Punchers (CC BY-SA 3.0), https://archive.org/details/Highway52
+- "Strange World - Gus Bodine Trapsworth n Hillbillies Of The Universe" by Lenny Wiles Lionstar GALAXY BANDSTAND (CC BY-SA 3.0), https://archive.org/details/jamendo-387982
+- "You got to get back - Hillbilly Universe" by Lenny Wiles Lionstar GALAXY BANDSTAND (CC BY-SA 3.0), https://archive.org/details/jamendo-625021
+- "Маленький Джаз (Little Jazz)" by Manstones (CC BY-SA 3.0), https://archive.org/details/jamendo-221576
+- "Flowers of Yvette" by Régis V. Gronoff (CC BY-SA 3.0), https://archive.org/details/jamendo-114064
+- "Ode" by Régis V. Gronoff (CC BY-SA 3.0), https://archive.org/details/jamendo-114064
+- "Lovers Again" by Leandro Perpiñán Quartet (CC BY 3.0), https://archive.org/details/jamendo-109284
+- "I Don't Know What To Do (a.k.a. Another Blank Paper)" by Leandro Perpiñán Quartet (CC BY 3.0), https://archive.org/details/jamendo-109284
+- "Trio-Jam" by Dal Studio (CC BY 3.0), https://archive.org/details/jamendo-477772
+- "Bar counter" by Dal Studio (CC BY-SA 3.0), https://archive.org/details/jamendo-497771
+- "Gunma-chan Gambol" by Yubatake (CC BY 4.0), https://archive.org/details/gunma-chan-gambol
+- "Only Blues" by André Furlan (CC BY-SA 3.0), https://archive.org/details/jamendo-282167
+- "Crazy Blues" by Tino Gómez (CC BY 3.0), https://archive.org/details/jamendo-257167
+- "Just Foolin' Around" by Roger Lee Bagula (CC BY-SA 3.0), https://archive.org/details/jamendo-571329
+- "You make me dream again" by Pigamma sound (CC BY-SA 3.0), https://archive.org/details/jamendo-125522
+- "I wanna be your cat" by Pigamma sound (CC BY-SA 3.0), https://archive.org/details/jamendo-125522
+- "La vie en bandoulière" by BassManu51 (CC BY-SA 3.0), https://archive.org/details/jamendo-557031
+
+## 60s & 70s
+
+- "l'armée des morts" by Bob wizman (CC BY-SA 3.0), https://archive.org/details/jamendo-114095
+- "tribute to the blob" by Bob wizman (CC BY-SA 3.0), https://archive.org/details/jamendo-114095
+- "Bulletproof Bully" by El Patapsco (CC BY 2.5), https://archive.org/details/ElPatapscoYamanoteLine
+- "Long Range Desert Group" by El Patapsco (CC BY 2.5), https://archive.org/details/ElPatapscoYamanoteLine
+- "Western Grip" by El Patapsco (CC BY 2.5), https://archive.org/details/ElPatapscoYamanoteLine
+- "Yamanote Line" by El Patapsco (CC BY 2.5), https://archive.org/details/ElPatapscoYamanoteLine
+- "Come Bonnie & Clyde" by Gli Shakers (CC BY 3.0), https://archive.org/details/jamendo-120812
+- "La scommessa" by Gli Shakers (CC BY 3.0), https://archive.org/details/jamendo-120812
+- "Ragazzi retrò" by Gli Shakers (CC BY 3.0), https://archive.org/details/jamendo-120812
+- "Seaside Wonders" by Iltarusko (CC BY 3.0), https://archive.org/details/jamendo-164289
+- "To The Coast" by Iltarusko (CC BY 3.0), https://archive.org/details/jamendo-164289
+- "To Walk The Sand" by Iltarusko (CC BY 3.0), https://archive.org/details/jamendo-164289
+- "Ashes" by Jahzzar (CC BY-SA 3.0), https://archive.org/details/jamendo-181092
+- "Candy" by Jahzzar (CC BY-SA 3.0), https://archive.org/details/jamendo-132720
+- "Green Lights" by Jahzzar (CC BY-SA 3.0), https://archive.org/details/jamendo-132720
+- "Paved Sky" by Jahzzar (CC BY-SA 3.0), https://archive.org/details/jamendo-181092
+- "Night Stalker" by Matt Wolf (CC BY-SA 3.0), https://archive.org/details/jamendo-245935
+- "SKA 60 01" by Max Soasiry (CC BY-SA 3.0), https://archive.org/details/jamendo-270385
+- "SKA 60 02" by Max Soasiry (CC BY-SA 3.0), https://archive.org/details/jamendo-276320
+- "Blue Village" by Rinzo & The Hey Hey Panthers (CC BY 3.0), https://archive.org/details/jamendo-165225
+- "Jimmy Dee" by Rinzo & The Hey Hey Panthers (CC BY 3.0), https://archive.org/details/jamendo-165225
+- "Lady Blue" by Rinzo & The Hey Hey Panthers (CC BY 3.0), https://archive.org/details/jamendo-165225
+- "Run run Superman" by Rinzo & The Hey Hey Panthers (CC BY 3.0), https://archive.org/details/jamendo-165225
+- "Break My Heart" by The Busks (CC BY 3.0), https://archive.org/details/jamendo-144668
+- "Chloe" by The Busks (CC BY 3.0), https://archive.org/details/jamendo-144668
+- "Let Me Be Free" by The Busks (CC BY 3.0), https://archive.org/details/jamendo-144668
+- "Sail The Sea" by The Busks (CC BY 3.0), https://archive.org/details/jamendo-144668
+- "Rockin' Roman" by The Crypts! (CC BY 4.0), https://archive.org/details/NoLifeAfterCrypts_201504
+- "Swamp Crawl" by The Crypts! (CC BY 4.0), https://archive.org/details/NoLifeAfterCrypts_201504
+- "Teenager" by The Crypts! (CC BY 4.0), https://archive.org/details/NoLifeAfterCrypts_201504
+- "Do You Feel My Love" by The Heavy Crawls (CC BY-SA 3.0), https://archive.org/details/jamendo-164970
+- "Girl From America" by The Heavy Crawls (CC BY-SA 3.0), https://archive.org/details/jamendo-164970
+- "No Longer Mine" by The Heavy Crawls (CC BY-SA 3.0), https://archive.org/details/jamendo-164970
+- "She Said I Had To Wait" by The Heavy Crawls (CC BY-SA 3.0), https://archive.org/details/jamendo-164970
+- "Red Dead Desert" by The Kinky Fingers (CC BY-SA 3.0), https://archive.org/details/jamendo-155369
+- "Vagabond" by The Kinky Fingers (CC BY-SA 3.0), https://archive.org/details/jamendo-155369
+- "White Wave" by The Kinky Fingers (CC BY-SA 3.0), https://archive.org/details/jamendo-155369
+- "Dreaming of brand new world" by Ben5bass (CC BY-SA 3.0), https://archive.org/details/jamendo-132470
+- "No more season" by Ben5bass (CC BY-SA 3.0), https://archive.org/details/jamendo-132470
+- "Storm romance" by Ben5bass (CC BY-SA 3.0), https://archive.org/details/jamendo-132470
+- "Hey man (Lyrics)" by Davorman (CC BY-SA 3.0), https://archive.org/details/jamendo-149141
+- "Lonely Robbie (Instrumental)" by Davorman (CC BY-SA 3.0), https://archive.org/details/jamendo-149141
+- "Pragmatic Molly (Instrumental)" by Davorman (CC BY-SA 3.0), https://archive.org/details/jamendo-149141
+- "Electric Blue" by Dr. Tuxedo (CC BY-SA 3.0), https://archive.org/details/jamendo-112860
+- "Groove Factory" by Dr. Tuxedo (CC BY-SA 3.0), https://archive.org/details/jamendo-112860
+- "Taxi Cab 1" by Dr. Tuxedo (CC BY-SA 3.0), https://archive.org/details/jamendo-112860
+- "1 AM" by El Dorado (CC BY-SA 3.0), https://archive.org/details/jamendo-167612
+- "Dark Magic" by El Dorado (CC BY-SA 3.0), https://archive.org/details/jamendo-167612
+- "Ship Wrecked" by El Dorado (CC BY-SA 3.0), https://archive.org/details/jamendo-167612
+- "Smoke Rings" by El Dorado (CC BY-SA 3.0), https://archive.org/details/jamendo-167612
+- "Cronaca di un falsario (Titoli)" by EverKent (CC BY-SA 3.0), https://archive.org/details/jamendo-190628
+- "Cuori incatenati" by EverKent (CC BY-SA 3.0), https://archive.org/details/jamendo-190628
+- "La ballata del fuorileggio" by EverKent (CC BY-SA 3.0), https://archive.org/details/jamendo-190628
+- "Prima del colpo" by EverKent (CC BY-SA 3.0), https://archive.org/details/jamendo-190628
+- "№1" by Gigatop Arthur (CC BY-SA 3.0), https://archive.org/details/jamendo-179608
+- "№3" by Gigatop Arthur (CC BY-SA 3.0), https://archive.org/details/jamendo-179608
+- "№5" by Gigatop Arthur (CC BY-SA 3.0), https://archive.org/details/jamendo-179608
+- "shut up and Kiss Me" by Giocol (CC BY 3.0), https://archive.org/details/jamendo-155760
+- "Seventies Funk Groove" by Highfield Sound (CC BY 3.0), https://archive.org/details/jamendo-322365
+- "Starve Me" by Hugo Jugy (CC BY 3.0), https://archive.org/details/jamendo-157155
+- "Carnival" by JGMillan (CC BY-SA 3.0), https://archive.org/details/jamendo-144552
+- "Chamaleon" by JGMillan (CC BY-SA 3.0), https://archive.org/details/jamendo-144552
+- "Goliath" by JGMillan (CC BY-SA 3.0), https://archive.org/details/jamendo-144274
+- "Red light" by JGMillan (CC BY-SA 3.0), https://archive.org/details/jamendo-144274
+- "Ela só gosta é de carnaval" by Madalena Moog (CC BY-SA 3.0), https://archive.org/details/jamendo-106257
+- "Samba pro seu dia" by Madalena Moog (CC BY-SA 3.0), https://archive.org/details/jamendo-106257
+- "Você marcou comigo" by Madalena Moog (CC BY-SA 3.0), https://archive.org/details/jamendo-106257
+- "Dance On The Frozen Glass" by Quasar Light (Lenny Wiles Lionstar) (CC BY-SA 3.0), https://archive.org/details/jamendo-194582
+- "Jennifer" by Quasar Light (Lenny Wiles Lionstar) (CC BY-SA 3.0), https://archive.org/details/jamendo-194582
+- "Lover Lynne" by Quasar Light (Lenny Wiles Lionstar) (CC BY-SA 3.0), https://archive.org/details/jamendo-194582
+- "Why Am I Crying" by Quasar Light (Lenny Wiles Lionstar) (CC BY-SA 3.0), https://archive.org/details/jamendo-194582
+- "A MAN LIKE YOU" by Sam leopard (CC BY-SA 3.0), https://archive.org/details/jamendo-166813
+- "THE NEW FUNKY NIGHT" by Sam leopard (CC BY-SA 3.0), https://archive.org/details/jamendo-166813
+- "Disco High" by UltraCat (CC BY 3.0), https://archive.org/details/Disco_High-7879
+- "One Nice Thing Once a Day" by UltraCat (CC BY 3.0), https://archive.org/details/Disco_High-7879
+- "Unexpected Little Happenings" by UltraCat (CC BY 3.0), https://archive.org/details/Disco_High-7879
+
+## 80s & 90s
+
+- "Sci Fi Nebulons - Imagination" by Lenny Wiles Lionstar (CC BY-SA 3.0), https://archive.org/details/jamendo-563348
+- "Love is forever" by Quasar Light (Lenny Wiles Lionstar) (CC BY 3.0), https://archive.org/details/jamendo-172704
+- "Celestial Cruiser" by Quasar Light (Lenny Wiles Lionstar) (CC BY 3.0), https://archive.org/details/jamendo-172704
+- "Secret Of The Stars" by Quasar Light (Lenny Wiles Lionstar) (CC BY 3.0), https://archive.org/details/jamendo-172704
+- "Mud" by TWIST 92 (CC BY-SA 3.0), https://archive.org/details/jamendo-095604
+- "Ratiocrash" by TWIST 92 (CC BY-SA 3.0), https://archive.org/details/jamendo-095604
+- "Может быть я / Maybe I" by БЕЛЫЕ КРЫЛЬЯ/WHITE WINGS (CC BY 3.0), https://archive.org/details/jamendo-146077
+- "Telematix - Last Train To Nowhere" by Telematix (CC BY-SA 3.0), https://archive.org/details/jamendo-177013
+- "Telematix - Flashback" by Telematix (CC BY-SA 3.0), https://archive.org/details/jamendo-177013
+- "Telematix - Black Moon" by Telematix (CC BY-SA 3.0), https://archive.org/details/jamendo-177013
+- "Bad Teens" by George Crys.t.al (CC BY-SA 3.0), https://archive.org/details/jamendo-146424
+- "2 - Hunting For Love" by George Crys.t.al (CC BY-SA 3.0), https://archive.org/details/jamendo-150329
+- "3 - Clean Love" by George Crys.t.al (CC BY-SA 3.0), https://archive.org/details/jamendo-150329
+- "8 - Time For Heroes" by George Crys.t.al (CC BY-SA 3.0), https://archive.org/details/jamendo-150329
+- "Driving in the rain" by Timecrawler 82 (CC BY 3.0), https://archive.org/details/jamendo-178033
+- "Street Dancing" by Timecrawler 82 (CC BY 3.0), https://archive.org/details/jamendo-178033
+- "Corner of the room (feat. Silvia)" by Timecrawler 82 (CC BY 3.0), https://archive.org/details/jamendo-178033
+- "Missed Call" by R.W.B (CC BY-SA 3.0), https://archive.org/details/jamendo-174980
+- "Sounds Like This" by R.W.B (CC BY-SA 3.0), https://archive.org/details/jamendo-174980
+- "Reconstruction of Time" by R.W.B (CC BY-SA 3.0), https://archive.org/details/jamendo-174980
+- "Alpha 1982" by DecembreNoir (CC BY-SA 3.0), https://archive.org/details/jamendo-137903
+- "Elise" by DecembreNoir (CC BY-SA 3.0), https://archive.org/details/jamendo-137903
+- "Isola" by DecembreNoir (CC BY-SA 3.0), https://archive.org/details/jamendo-140543
+- "Burning Car Miasto" by Burning Car (CC BY-SA 3.0), https://archive.org/details/jamendo-153064
+- "Burning Car Serca" by Burning Car (CC BY-SA 3.0), https://archive.org/details/jamendo-153064
+- "Laser Millenium" by Neocrey (CC BY-SA 3.0), https://archive.org/details/jamendo-151572
+- "Disco Century" by Neocrey (CC BY-SA 3.0), https://archive.org/details/jamendo-151572
+- "Phoenix" by Mark Subbotin (CC BY 3.0), https://archive.org/details/jamendo-168038
+- "Aurora polaris" by Mark Subbotin (CC BY 3.0), https://archive.org/details/jamendo-168038
+- "Lunar" by Nightworker (CC BY-SA 3.0), https://archive.org/details/jamendo-175215
+- "Up and Down" by Nightworker (CC BY-SA 3.0), https://archive.org/details/jamendo-175215
+- "Stardust" by Gigatop Arthur (CC BY-SA 3.0), https://archive.org/details/jamendo-165520
+- "Neon city" by Gigatop Arthur (CC BY-SA 3.0), https://archive.org/details/jamendo-165395
+- "I Wanted to Love You" by Personality (CC BY-SA 3.0), https://archive.org/details/jamendo-238655
+- "Thanatos (Single Version)" by Cairo Braga (CC BY-SA 3.0), https://archive.org/details/jamendo-149703
+- "This Time" by Second Impact Syndrome (CC BY-SA 3.0), https://archive.org/details/jamendo-174724
+- "You Cannot Return" by Second Impact Syndrome (CC BY-SA 3.0), https://archive.org/details/jamendo-174724
+- "80s" by Doppelganger (CC BY-SA 3.0), https://archive.org/details/jamendo-180539
+- "Dance on thin glass" by Doppelganger (CC BY-SA 3.0), https://archive.org/details/jamendo-180539
+- "In pursuit of nothing" by Doppelganger (CC BY-SA 3.0), https://archive.org/details/jamendo-192084
+- "02. Never came for me" by Pgcd (CC BY 3.0), https://archive.org/details/jamendo-152009
+- "04. What we used to say" by Pgcd (CC BY 3.0), https://archive.org/details/jamendo-152009
+- "80's Music" by 5 Vymir (CC BY-SA 3.0), https://archive.org/details/jamendo-116275
+- "Berlin" by 5 Vymir (CC BY-SA 3.0), https://archive.org/details/jamendo-116275
+- "El Piloto - Voz Propia - Perú" by Voz Propia (CC BY-SA 3.0), https://archive.org/details/jamendo-123961
+- "Hamlet - Voz Propia - Perú" by Voz Propia (CC BY-SA 3.0), https://archive.org/details/jamendo-123961
+- "Escape" by DIIP (CC BY-SA 3.0), https://archive.org/details/jamendo-151335
+- "Paralysed" by Burzinski (CC BY-SA 3.0), https://archive.org/details/jamendo-148398
+- "Night Owls" by Burzinski (CC BY-SA 3.0), https://archive.org/details/jamendo-148398
+- "Break the Angel" by Illustrial (CC BY-SA 2.0 UK), https://archive.org/details/jamendo-136560
+- "Love Cold War" by Illustrial (CC BY-SA 2.0 UK), https://archive.org/details/jamendo-136560
+- "Silhouette" by VITNE (CC BY 3.0), https://archive.org/details/jamendo-147053
+- "Cruisin'" by VITNE (CC BY 3.0), https://archive.org/details/jamendo-147053
+- "Royal Nights" by VITNE (CC BY 3.0), https://archive.org/details/jamendo-147053
+- "Love Carousel" by Aquatone (CC BY 4.0), https://archive.org/details/aquatone-synthetic-clouds
+- "Radio Waves" by Aquatone (CC BY 4.0), https://archive.org/details/aquatone-synthetic-clouds
+- "Changes (Original Version)" by Dry Law (CC BY-SA 3.0), https://archive.org/details/dcm_023
+- "Drive Me Now" by The Dry Law (CC BY-SA 3.0), https://archive.org/details/dcm_024
+- "Lonely Road" by Ash Electric (CC BY 4.0), https://archive.org/details/SRS08013
+- "Shape Reality" by Ash Electric (CC BY 4.0), https://archive.org/details/SRS08013
+- "Cool Runningz" by Mach-Man Mini (CC BY 4.0), https://archive.org/details/mach-man-mini
+- "Pulsecode Wave" by Mach-Man Mini (CC BY 4.0), https://archive.org/details/mach-man-mini
+- "Haunting Bells" by Cold Colours (CC BY 2.5), https://archive.org/details/laconia002_coldcolours
+- "Still" by Cold Colours (CC BY 2.5), https://archive.org/details/laconia002_coldcolours
+- "God's Lonely Man" by Love Flower (CC BY-SA 3.0), https://archive.org/details/jamendo-157716
+- "Exploding The Sky" by Love Flower (CC BY-SA 3.0), https://archive.org/details/jamendo-157716
+- "Shovel" by Love Flower (CC BY-SA 3.0), https://archive.org/details/jamendo-157715
+- "Easy Life" by Love Flower (CC BY-SA 3.0), https://archive.org/details/jamendo-157639
+- "Eta nezhnaja pesnja" by Ivan Samshit (CC BY-SA 3.0), https://archive.org/details/jamendo-110658
+- "Aviator" by Ivan Samshit (CC BY-SA 3.0), https://archive.org/details/jamendo-110658
+- "Lunnyj korabl'" by Ivan Samshit (CC BY-SA 3.0), https://archive.org/details/jamendo-110658
+- "Picking me up" by Ivan Samshit (CC BY-SA 3.0), https://archive.org/details/jamendo-110660
+- "nothing new" by Bloomsday boys (CC BY-SA 3.0), https://archive.org/details/jamendo-109650
+- "cut green bean" by Bloomsday boys (CC BY-SA 3.0), https://archive.org/details/jamendo-109650
+- "soft molds - dreamin' Finnegan" by Bloomsday boys (CC BY-SA 3.0), https://archive.org/details/jamendo-109542
+- "Sirens" by THE big SMILE (CC BY-SA 3.0), https://archive.org/details/jamendo-141863
+- "Things they promise" by THE big SMILE (CC BY-SA 3.0), https://archive.org/details/jamendo-141863
+- "Tell me why" by THE big SMILE (CC BY-SA 3.0), https://archive.org/details/jamendo-141863
+- "Frantic Mind Xperience - I feel alright" by Frantic Mind Xperience aka Frantix (CC BY-SA 3.0), https://archive.org/details/jamendo-156325
+- "Frantic Mind Xperience - Last white dove" by Frantic Mind Xperience aka Frantix (CC BY-SA 3.0), https://archive.org/details/jamendo-156325
+- "Frantic Mind Xperience - I believe" by Frantic Mind Xperience aka Frantix (CC BY-SA 3.0), https://archive.org/details/jamendo-156325
+- "Тормоза / Brake" by БЕЛЫЕ КРЫЛЬЯ/WHITE WINGS (CC BY 3.0), https://archive.org/details/jamendo-146145
+- "Первый снег / First snow" by БЕЛЫЕ КРЫЛЬЯ/WHITE WINGS (CC BY 3.0), https://archive.org/details/jamendo-146148
+- "Вера / Faith" by БЕЛЫЕ КРЫЛЬЯ/WHITE WINGS (CC BY 3.0), https://archive.org/details/jamendo-146154
+- "Hide In My World (Original)" by OllyJam (CC BY-SA 3.0), https://archive.org/details/jamendo-111759
+- "Its Such A Hard World (Original)" by OllyJam (CC BY-SA 3.0), https://archive.org/details/jamendo-111759
+- "Four Times I Hope (Original)" by OllyJam (CC BY-SA 3.0), https://archive.org/details/jamendo-111759
+- "Here She Comes (Original)" by OllyJam (CC BY-SA 3.0), https://archive.org/details/jamendo-111759
+- "Inverno" by Havana (CC BY-SA 3.0), https://archive.org/details/jamendo-157415
+- "La Danza" by Havana (CC BY-SA 3.0), https://archive.org/details/jamendo-157415
+- "Say That's S0" by The Pondering (CC BY 3.0), https://archive.org/details/jamendo-269505
+- "Makina" by Luc DESCOTILS (CC BY-SA 3.0), https://archive.org/details/jamendo-152683
+- "Circus" by Luc DESCOTILS (CC BY-SA 3.0), https://archive.org/details/jamendo-152683
+- "Lords of the Trance" by Pdt. Frog (CC BY-SA 3.0), https://archive.org/details/jamendo-174663
+- "Lion's Dream" by Pdt. Frog (CC BY-SA 3.0), https://archive.org/details/jamendo-174663
+- "TeknoTek 32" by Pdt. Frog (CC BY-SA 3.0), https://archive.org/details/jamendo-174663
+- "Ave Cesar" by Gonokoki (CC BY-SA 3.0), https://archive.org/details/jamendo-053466
+- "Homo sapiens" by Gonokoki (CC BY-SA 3.0), https://archive.org/details/jamendo-053466
+- "Almost Asleep" by Bodycocktail (CC BY-SA 2.0), https://archive.org/details/zh27541
+- "Syntactical" by Bodycocktail (CC BY-SA 2.0), https://archive.org/details/zh27541
+- "No Peace (1997)" by Mike Rain (CC BY-SA 3.0), https://archive.org/details/jamendo-197563
+- "Go Away (1998)" by Mike Rain (CC BY-SA 3.0), https://archive.org/details/jamendo-197563
+- "Lost Generations (1999)" by Mike Rain (CC BY-SA 3.0), https://archive.org/details/jamendo-197563
+- "Overflow" by 6 Foot 7 (CC BY-SA 3.0), https://archive.org/details/jamendo-156383
+- "Sunblister" by 6 Foot 7 (CC BY-SA 3.0), https://archive.org/details/jamendo-156383
+- "Baby Electron" by Mandate of Heaven (CC BY-SA 3.0), https://archive.org/details/jamendo-127522
+- "High Dragonfly" by Mandate of Heaven (CC BY-SA 3.0), https://archive.org/details/jamendo-127522
+- "Unreal" by Timewave (CC BY-SA 3.0), https://archive.org/details/jamendo-132311
+- "Borrow Tomorrow" by The Spiks (CC BY-SA 2.5 ES), https://archive.org/details/jamendo-134204
+- "Pastel Eyes" by The Spiks (CC BY-SA 2.5 ES), https://archive.org/details/jamendo-134204
+- "Children of fallen angels" by N.I.M. (CC BY-SA 3.0), https://archive.org/details/jamendo-049916
+- "Dust" by N.I.M. (CC BY-SA 3.0), https://archive.org/details/jamendo-049916
+- "Children's Television" by Monocyte (CC BY-SA 2.0 DE), https://archive.org/details/jamendo-109552
+- "Falling Atoms" by Monocyte (CC BY-SA 2.0 DE), https://archive.org/details/jamendo-109552
+- "Tune In Tokyo" by Much Too Much (CC BY-SA 3.0), https://archive.org/details/jamendo-121542
+- "Days Like These" by Much Too Much (CC BY-SA 3.0), https://archive.org/details/jamendo-121542
+- "Blue Sky" by Camp Lion (CC BY 3.0), https://archive.org/details/jamendo-115980
+- "Wishing well" by The Dream Pop Project (CC BY 3.0), https://archive.org/details/jamendo-170561
+- "Spinning around" by The Dream Pop Project (CC BY 3.0), https://archive.org/details/jamendo-170561
+- "Photograph" by The Dream Pop Project (CC BY 3.0), https://archive.org/details/jamendo-170561
+- "Satellites" by Franky Barbano (CC BY 3.0), https://archive.org/details/jamendo-185553
+- "Big Affair" by Franky Barbano (CC BY 3.0), https://archive.org/details/jamendo-185553
+- "Wake up" by WID (CC BY-SA 3.0), https://archive.org/details/jamendo-140051
+- "Passenger" by WID (CC BY-SA 3.0), https://archive.org/details/jamendo-140051
+- "fixated" by Arpee Ong (CC BY 3.0), https://archive.org/details/jamendo-113597
+- "theSynthesist" by Arpee Ong (CC BY 3.0), https://archive.org/details/jamendo-113597
+- "Shining Dark" by Black Chrome Bullets (CC BY-SA 3.0), https://archive.org/details/jamendo-153405
+- "Fearless" by Black Chrome Bullets (CC BY-SA 3.0), https://archive.org/details/jamendo-153405
+- "Lizard Mood" by Martin Eigenmann (CC BY-SA 3.0), https://archive.org/details/jamendo-128418
+- "Lazy Duck" by Martin Eigenmann (CC BY-SA 3.0), https://archive.org/details/jamendo-128418
+- "ja funk" by 4example (CC BY-SA 3.0), https://archive.org/details/jamendo-124988
+- "Here I Am" by Hasenchat (CC BY-SA 3.0), https://archive.org/details/jamendo-112958
+- "Summer Breeze" by Hasenchat (CC BY-SA 3.0), https://archive.org/details/jamendo-112958
+- "Night Lights" by Synthron (CC BY-SA 3.0), https://archive.org/details/jamendo-137421
+- "Когда я проснусь (When I Wake Up)" by The Poseurs (CC BY 3.0), https://archive.org/details/jamendo-146180
+- "Без остановки (Non-Stop)" by The Poseurs (CC BY 3.0), https://archive.org/details/jamendo-146180
+- "EmptyV" by Melodic In Fusion (CC BY 3.0), https://archive.org/details/jamendo-122196
+- "Don't Count On Me" by Melodic In Fusion (CC BY 3.0), https://archive.org/details/jamendo-122196
+- "Shoegaze" by Jahzzar (CC BY-SA 3.0), https://archive.org/details/jamendo-110422
+- "Polaroid" by Jahzzar (CC BY-SA 3.0), https://archive.org/details/jamendo-110422
+- "ce soir" by Udigrudi (CC BY 3.0), https://archive.org/details/jamendo-148325

@@ -393,11 +393,12 @@ const GL = GAME ? Math.max(0, Math.min(1, C.gameSoundLevel ?? 0.7)) : 1;
 let soundMode = GAME ? (["radio", "tv", "off"].includes(C.gameSound) ? C.gameSound : "radio") : "radio", hushed = false, ducked = 0, duckTimer = null;
 const radioA = new Audio(), radioB = new Audio(); radioA.crossOrigin = "anonymous";   // the same two-player idea as the TV
 let radioAudio = radioA;
+let decNow = null, decRun = null, decGuess = null, decHeard = [];   // the decade stations (further down)
 const clamp01 = v => Math.max(0, Math.min(1, v));
 // Even loudness: the TV and the radio albums go through the same leveller, so every show and song comes out near the
 // same level (about -14.5 LUFS, the same as Lofi Girl and the Do It, Lady! clip). Each show's measured loudness is in
 // tv/stations.js; each album's is its "lufs" in config.js. Alert sounds sit a little under.
-let actx = null, mix = null, legTV = null, legRadio = null;
+let actx = null, mix = null, legTV = null, legRadio = null, radioMeter = null;
 function audioChain() {
   if (actx || DESK || PREVIEW) return;
   try {
@@ -409,9 +410,10 @@ function audioChain() {
       const src = actx.createMediaElementSource(media), hp = actx.createBiquadFilter(), pre = actx.createGain(), shelf = actx.createBiquadFilter(), comp = actx.createDynamicsCompressor();
       hp.type = "highpass"; hp.frequency.value = 60; shelf.type = "highshelf"; shelf.frequency.value = 6000; shelf.gain.value = 0;
       comp.threshold.value = -30; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.01; comp.release.value = 0.4;
-      src.connect(hp); hp.connect(pre); pre.connect(shelf); shelf.connect(comp); comp.connect(mix); return { pre, shelf };
+      src.connect(hp); hp.connect(pre); pre.connect(shelf); shelf.connect(comp); comp.connect(mix); return { pre, shelf, hp };
     };
     legTV = leg(tapeA); legRadio = leg(radioA);
+    radioMeter = actx.createAnalyser(); radioMeter.fftSize = 2048; legRadio.hp.connect(radioMeter);   // hears songs with no measured loudness
     if (nowEp) levelTV(nowEp); levelRadio(nowRadio);
   } catch (e) { actx = null; }
 }
@@ -423,6 +425,7 @@ function setPre(leg, lufs) {
 }
 function levelTV(e) { if (actx) setPre(legTV, e && e.lufs); }
 function levelRadio(r) { if (actx) setPre(legRadio, r && r.lufs != null ? r.lufs : -14); }
+const radioLufs = () => nowRadio && nowRadio.type === "decades" ? (decNow && decNow.l != null ? decNow.l : decGuess) : nowRadio && nowRadio.lufs;
 const plainGain = lufs => Math.min(1, Math.pow(10, (-14.5 - (lufs == null ? -14 : lufs)) / 20));   // turned down when loud, never up
 let ytNow = null, ytFade = null;
 function ytVolume(v) {   // Lofi Girl's player only takes a volume, so fades are done in small steps
@@ -434,7 +437,7 @@ function applyLevels() {
   const k = hushed ? 0 : ducked ? 0.55 : 1;   // the Do It, Lady! clip fades everything out; an alert sound dips it a little
   if (actx) mix.gain.setTargetAtTime(k, actx.currentTime, 0.12);
   const rOn = soundMode === "radio" ? VOL.radio * GL : 0;
-  if (actx && radioAudio === radioA) radioA.volume = clamp01(rOn); else fadeEl(radioAudio, clamp01(rOn * k * plainGain(nowRadio && nowRadio.lufs)));
+  if (actx && radioAudio === radioA) radioA.volume = clamp01(rOn); else fadeEl(radioAudio, clamp01(rOn * k * plainGain(radioLufs())));
   if (actx && tape === tapeA) tapeA.volume = clamp01(VOL.tv * GL); else fadeEl(tape, clamp01(VOL.tv * GL * k * plainGain(nowEp && nowEp.lufs)));
   ytVolume(soundMode === "radio" ? Math.round(Math.min(100, (C.lofiGirlVolume || 95) * VOL.radio * GL * k)) : 0);   // YouTube plays near -14 LUFS at full volume
   const tvOn = !DESK && soundMode === "tv";
@@ -448,17 +451,20 @@ function duck(ms) {   // music dips a little under an alert sound
 }
 function label() {
   const t = $("taskRadio"); if (!t) return;
-  t.textContent = soundMode === "tv" ? "📺 TV on" : soundMode === "off" ? (GAME ? "🎮 Game sound only" : "🔇 Sound off") : "📻 Radio on: " + (nowRadio ? nowRadio.name : "");
-  t.title = soundMode === "radio" && nowRadio ? nowRadio.credit || "" : "";
+  const song = soundMode === "radio" && nowRadio && nowRadio.type === "decades" && decNow ? decNow : null;
+  t.textContent = soundMode === "tv" ? "📺 TV on" : soundMode === "off" ? (GAME ? "🎮 Game sound only" : "🔇 Sound off")
+    : nowRadio && nowRadio.type === "decades" ? "📻 " + nowRadio.name + (song ? ": " + songLine(song) : "") : "📻 Radio on: " + (nowRadio ? nowRadio.name : "");
+  t.title = song ? songLine(song) + (song.c ? ` (${song.c}, from archive.org)` : " (from archive.org)") : soundMode === "radio" && nowRadio ? nowRadio.credit || "" : "";
 }
 async function tuneRadio(r) {
   if (!r || DESK) return; nowRadio = r; label(); levelRadio(r); const fr = $("radioFrame");
   if (soundMode !== "radio") return;   // remembered for when the radio comes back on
   if (PREVIEW) return;
-  radioA.pause(); radioB.pause(); radioA.onended = radioA.onerror = radioB.onended = radioB.onerror = null; radioAudio = actx ? radioA : radioB;
+  radioA.pause(); radioB.pause(); radioA.onended = radioA.onerror = radioB.onended = radioB.onerror = null; radioAudio = actx ? radioA : radioB; decNow = null; decRun = null;
   if (r.type === "youtube") { radioAudio.removeAttribute("src"); ytNow = null; fr.src = "radio.html#" + (r.station || "lofigirl"); fr.onload = () => applyLevels(); return; }
   fr.removeAttribute("src");
   if (r.type === "page" && r.url) { fr.src = r.url; return; }
+  if (r.type === "decades") return decTune(r);
   let list = [];
   if (r.type === "archive") { try {   // every song in the album, one after another, starting at a random one
     const m = await meta(r.id); const fs = (m.files || []).filter(f => /VBR MP3|^MP3$/i.test(f.format || "")).sort((a, b) => a.name.localeCompare(b.name));
@@ -473,6 +479,116 @@ async function tuneRadio(r) {
     if (radioAudio === radioA) { radioA.onerror = null; radioA.pause(); radioA.removeAttribute("src"); radioAudio = radioB; return play(); }   // that server won't allow levelling: play it plain
     if (list.length > 1) setTimeout(next, 1500); };
   play();
+}
+// ---------- the decade radio stations (config.js radio, type "decades") ----------
+// Nonstop stations, never an album front to back: every song on the station is shuffled, with real recordings from those
+// years coming first (two of them to each newer song in the old style). Tuning in drops into a song already playing, on a clock
+// every scene shares, then the songs follow on one after another. The songs are in radio/decades.js and play straight from
+// archive.org. Lady K's own Archive links (my-radio.html, kept in this browser's storage on her PC) join a station, and songs
+// she removes there are skipped. A song that won't play, or stops, is skipped.
+const DEC = window.HLK_DECADES || {};
+const DEC_EPOCH = Date.parse("2026-12-26T00:00:00Z");
+const decBad = new Set();   // songs that wouldn't play since the overlay opened
+const lsJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
+const songKey = s => s.id + "/" + s.f;
+const songLine = s => `${s.t}${s.a ? " · " + s.a : ""}${s.y ? " (" + s.y + ")" : ""}`;
+const decURL = s => `https://archive.org/download/${encodeURIComponent(s.id)}/${String(s.f).split("/").map(encodeURIComponent).join("/")}`;
+function decHidden(s) {
+  const t = (s.t || "").toLowerCase();
+  return lsJSON("hlk-radio-hidden", []).some(h => { h = String(h || "").toLowerCase().trim(); return h && (h === songKey(s).toLowerCase() || h === s.id.toLowerCase() || h === t); });
+}
+function decPool(st) {
+  const mine = ((lsJSON("hlk-radio-mine", {}) || {})[st] || []).filter(s => s && s.id && s.f).map(s => Object.assign({ p: 1, mine: 1, s: 200 }, s));
+  const seen = new Set();
+  return (DEC[st] || []).concat(mine).filter(s => { const k = songKey(s); if (seen.has(k) || decBad.has(k) || decHidden(s)) return false; seen.add(k); return true; });
+}
+function seeded(str) {   // the same shuffle on every scene and every reload
+  let a = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { a = Math.imul(a ^ str.charCodeAt(i), 3432918353); a = a << 13 | a >>> 19; }
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const shuffled = (list, rnd) => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function decOrder(st, pool, cycle) {
+  const rnd = seeded(`${st}:${cycle}:${pool.length}`), real = shuffled(pool.filter(s => s.p), rnd), style = shuffled(pool.filter(s => !s.p), rnd), out = [];
+  while (real.length || style.length) { if (real.length) out.push(real.shift()); if (real.length) out.push(real.shift()); if (style.length) out.push(style.shift()); }
+  for (let i = 1; i < out.length - 1; i++) if (out[i].a && out[i].a === out[i - 1].a) [out[i], out[i + 1]] = [out[i + 1], out[i]];   // no artist twice in a row
+  return out;
+}
+const decLen = s => Math.max(30, +s.s || 200);
+function decClock(st, pool) {   // where the station is right now
+  const total = pool.reduce((n, s) => n + decLen(s), 0); if (!total) return null;
+  let t = (Date.now() - DEC_EPOCH) / 1000; const cycle = Math.floor(t / total); t -= cycle * total;
+  const order = decOrder(st, pool, cycle); let i = 0;
+  while (i < order.length - 1 && t >= decLen(order[i])) { t -= decLen(order[i]); i++; }
+  return { st, cycle, i, order, at: t };
+}
+function decTune(r) {
+  const pool = decPool(r.station);
+  if (!pool.length) { const fb = radios.find(x => x.name === (r.fallback || C.radioStart)) || radios.find(x => x.type !== "decades"); if (fb && fb !== r) { nowRadio = fb; label(); return tuneRadio(fb); } return; }
+  decRun = decClock(r.station, pool); decPlay(r, decRun.order[decRun.i], decRun.at, false);
+}
+function decNext(r, bad) {
+  if (nowRadio !== r || soundMode !== "radio" || !decRun) return;
+  if (bad && decNow) { decBad.add(songKey(decNow)); if (DEMO) addLine("", `Skipped "${decNow.t}": it wouldn't play`, null, null, true); }
+  const pool = decPool(r.station); if (!pool.length) return decTune(r);
+  decRun.i++;
+  if (decRun.i >= decRun.order.length || bad) {   // a new round, or the songs changed: shuffle again, keep going without repeats
+    const last = decNow;
+    if (decRun.i >= decRun.order.length) { decRun.cycle++; decRun.i = 0; }
+    decRun.order = decOrder(r.station, pool, decRun.cycle);
+    if (decRun.i >= decRun.order.length) decRun.i = 0;
+    if (last && decRun.order[decRun.i] && songKey(decRun.order[decRun.i]) === songKey(last)) decRun.i = (decRun.i + 1) % decRun.order.length;
+  }
+  decPlay(r, decRun.order[decRun.i], 0, false);
+}
+function decPlay(r, song, at, plain) {
+  if (!song || nowRadio !== r) return;
+  decNow = song; decGuess = null; decHeard = []; label();
+  radioA.onended = radioA.onerror = radioA.onloadedmetadata = radioB.onended = radioB.onerror = radioB.onloadedmetadata = null; radioA.pause(); radioB.pause();
+  radioAudio = actx && !plain ? radioA : radioB; const a = radioAudio; a.loop = false;
+  levelRadio({ lufs: song.l != null ? song.l : -18 });
+  a.onloadedmetadata = () => { if (at > 3 && a.duration && at < a.duration - 8) try { a.currentTime = at; } catch (e) {} };
+  a.onended = () => { if (decNow === song) decNext(r); };
+  a.onerror = () => { if (decNow !== song || nowRadio !== r) return;
+    if (a === radioA) { radioA.removeAttribute("src"); return decPlay(r, song, at, true); }   // that server won't allow levelling: play it plain
+    decNext(r, true); };
+  a.src = decURL(song); a._since = Date.now(); a._last = -1; a._stuck = 0; applyLevels(); a.play().catch(() => {});
+}
+// a stuck song (no progress for 20 seconds while it should be playing) is skipped; a song with no measured loudness is
+// listened to for a few seconds and evened out from what was heard
+setInterval(() => {
+  if (!nowRadio || nowRadio.type !== "decades" || soundMode !== "radio" || !decNow || PREVIEW) return;
+  const a = radioAudio;
+  if (!a.paused && !hushed) {
+    if (a.currentTime === a._last) { if (++a._stuck >= 4) { a._stuck = 0; decNext(nowRadio, true); return; } } else { a._stuck = 0; a._last = a.currentTime; }
+  }
+  if (decNow.l == null && a === radioA && radioMeter && !a.paused && a.currentTime > 2) {
+    const buf = new Float32Array(radioMeter.fftSize); radioMeter.getFloatTimeDomainData(buf);
+    let e = 0; for (const v of buf) e += v * v; const db = 10 * Math.log10(e / buf.length + 1e-12);
+    if (db > -60) { decHeard.push(db); if (decHeard.length > 12) decHeard.shift(); }
+    if (decHeard.length >= 3) { decGuess = 10 * Math.log10(decHeard.reduce((n, d) => n + Math.pow(10, d / 10), 0) / decHeard.length) + 1; setPre(legRadio, decGuess); }
+  }
+}, 5000);
+addEventListener("storage", e => {   // Lady K changed her songs on my-radio.html: the station picks them up without a reload
+  if (e.key !== "hlk-radio-mine" && e.key !== "hlk-radio-hidden") return;
+  if (!nowRadio || nowRadio.type !== "decades" || soundMode !== "radio" || !decRun) return;
+  if (decNow && decHidden(decNow)) return decNext(nowRadio, false);
+  const pool = decPool(nowRadio.station); if (!pool.length) return;
+  decRun.order = decOrder(nowRadio.station, pool, decRun.cycle);
+  const at = decNow ? decRun.order.findIndex(s => songKey(s) === songKey(decNow)) : -1; if (at >= 0) decRun.i = at;
+});
+// "Change the Channel" while the radio is on: the next station on the dial (config.js radioDial)
+function nextRadio(user, text) {
+  const dial = (C.radioDial || []).map(n => radios.find(r => r.name === n)).filter(r => r && (r.type !== "decades" || decPool(r.station).length));
+  let r = radioNamed(text);
+  if (!r) { let i = dial.indexOf(nowRadio); if (i < 0) i = dial.findIndex(d => d.fallback && nowRadio && d.fallback === nowRadio.name); r = dial.length ? dial[(i + 1) % dial.length] : null; }
+  if (!r) return;
+  nowRadio = r; setSound("radio", null);
+  addLine("", `${user} tuned the radio to ${r.name}`, null, null, true);
+  setTimeout(() => popup({ title: "RADIO.DIAL", w: 460, x: 1200, y: 40, ms: 7000, html: withPic("channel", [line("h3", r.name), line("div", r.type === "decades" && decNow ? "Now playing: " + songLine(decNow) : r.type === "decades" ? "Tuning in…" : "Lofi, nonstop", "big")]) }), 900);
+}
+function songCard() {
+  const s = nowRadio && nowRadio.type === "decades" && soundMode === "radio" ? decNow : null;
+  popup({ title: "NOW.PLAYING", w: 480, x: 1200, y: 40, ms: 8000, html: [line("h3", s ? s.t : nowRadio && soundMode === "radio" ? nowRadio.name : "The TV is on"), line("div", s ? `${s.a || ""}${s.y ? ", " + s.y : ""} · ${nowRadio.name}` : "", "big")].concat(s && s.c ? [line("div", `${s.c}, from archive.org`)] : s ? [line("div", "from archive.org")] : []) });
 }
 // Lofi Girl's page reports back; if YouTube won't play it, the radio falls back to the CC0 lofi album
 addEventListener("message", e => {
@@ -519,7 +635,7 @@ function ticker() {
     ...(C.viewerCommands ? ["!tv space  !tv spooky  !tv cozy  !tv computing", "!stations lists the TV stations",
 radios.length > 1 ? "!radio list for the stations" : "",
       soundMode === "tv" ? "!radio turns the music back on" : "!tv turns the TV sound on", "!ufo  !rocket  !static"]
-    : ["CHANNEL POINTS RUN THE SHOW", "Change the Channel: space, spooky, cozy or computing", "!stations lists the TV stations",
+    : ["CHANNEL POINTS RUN THE SHOW", soundMode === "radio" ? "Change the Channel: next radio station (Lofi, 40s & 50s, 60s & 70s, 80s & 90s)" : "Change the Channel: space, spooky, cozy or computing", "!stations lists the TV stations",
       soundMode === "tv" ? "TV or Radio turns the music back on" : soundMode === "off" ? "TV or Radio turns the music on" : "TV or Radio turns the TV sound on",
 "Flying Saucer  ✦  Launch a Rocket  ✦  Please Stand By"]),
     "!commands for the whole list",
@@ -615,6 +731,7 @@ const FX = {
   },
   channel(user, text) { popup({ title: "CHANNEL.EXE", w: 420, y: 160, ms: 6000, html: withPic("channel", [line("h3", "Click!"), line("div", `${user} changed the channel`, "big")]) });
     if (DESK) { toDesk(user, clean(text) ? "!tv " + clean(text) : "!nextchannel"); return addLine("", `${user} changed the channel`, null, null, true); }
+    if (soundMode === "radio" && !(clean(text) && findStation(text))) return nextRadio(user, text);   // the radio is on: next radio station
     const want = clean(text) && findStation(text) ? text : ""; changeStation(user, want); },
   rewind(user) {   // replays the last 20 seconds of the show, then catches back up with the station
     sfx("rewind"); scr.classList.add("rew"); osdMode.textContent = "◀◀ REW"; replayUntil = Date.now() + 26000;
@@ -847,7 +964,7 @@ function handle(m) {
   if (boss && c === "remove") { const i = (parseInt(arg, 10) || 1) - 1; return doodleRemove(i, user); }
   // Channel points run the show: viewers keep the commands that only list things; the rest are for you and your mods.
   // config.js "viewerCommands: true" gives viewers every command again.
-  if (!boss && !C.viewerCommands && !/^(stations|channels|whatson|nowplaying|lurk|doodles?)$/.test(c) && !((c === "tv" || c === "radio" || c === "channel") && /^list$/i.test(arg.trim()))) {
+  if (!boss && !C.viewerCommands && !/^(stations|channels|whatson|nowplaying|song|lurk|doodles?)$/.test(c) && !((c === "tv" || c === "radio" || c === "channel") && /^list$/i.test(arg.trim()))) {
     if (/^(tv|vcr|radio|sound|channel|tape|rewind|ufo|rocket|static|poll|vote)$/.test(c) && cool("pointsHint", "", false))
       addLine("", "Channel points do that now. !commands shows the rewards", null, null, true);
     return;
@@ -864,7 +981,9 @@ function handle(m) {
   // !quiet (you and your mods): TV and radio off, for a game with its own music; !radio or !tv brings one back
   if (boss && (c === "quiet" || c === "mute")) return setSound("off", user);
   if (c === "radio") { if (arg === "list") return showRadio(); if (!cool("radio", user, boss)) return; const r = radioNamed(arg); if (r) nowRadio = r; setSound("radio", user); if (r) addLine("", `${user} tuned the radio to ${r.name}`, null, null, true); return; }
-  if (c === "whatson" || c === "nowplaying") return popup({ title: "WHATSON.TXT", w: 560, x: 1200, y: 40, ms: 9000, html: [line("div", `TV: ${nowSt ? nowSt.name + (nowEp ? ", " + epName(nowEp) : "") : "-"}`, "big"), line("div", `Computer: ${nowGame ? nowGame.title : "-"}`, "big"), line("div", soundMode === "tv" ? "Sound: the TV" : `Radio: ${nowRadio ? nowRadio.name : ""}`, "big")] });
+  if (c === "song") return songCard();
+  if (boss && c === "nextsong") { if (nowRadio && nowRadio.type === "decades" && soundMode === "radio") { addLine("", `${user} skipped to the next song`, null, null, true); decNext(nowRadio, false); } return; }
+  if (c === "whatson" || c === "nowplaying") return popup({ title: "WHATSON.TXT", w: 560, x: 1200, y: 40, ms: 9000, html: [line("div", `TV: ${nowSt ? nowSt.name + (nowEp ? ", " + epName(nowEp) : "") : "-"}`, "big"), line("div", `Computer: ${nowGame ? nowGame.title : "-"}`, "big"), line("div", soundMode === "tv" ? "Sound: the TV" : `Radio: ${nowRadio ? nowRadio.name : ""}${nowRadio && nowRadio.type === "decades" && decNow ? " · " + songLine(decNow) : ""}`, "big")] });
   if (c === "ufo" && cool("ufo", user, boss)) return FX.ufo(user);
   if (c === "rocket" && cool("rocket", user, boss)) return FX.rocket(user, "");
   if (c === "static" && cool("static", user, boss)) return FX.static(user);
@@ -880,7 +999,7 @@ function handle(m) {
 function showHelp() {
   if (!C.viewerCommands) {   // channel points run the show
     const ol = el("ol"); [
-      "Change the Channel: type a station, or space, spooky, cozy or computing",
+      "Change the Channel: the next TV station, or the next radio station while the radio is on",
       "TV or Radio: swaps the sound (type a radio station to tune it)",
       DESK ? "" : "Rewind the Tape",
       "Flying Saucer · Launch a Rocket · Please Stand By", DESK ? "" : "Vote on the Next Station, then type 1, 2 or 3",
@@ -1061,6 +1180,9 @@ function demo() {
     "Recipe": () => FX.page(pick(people), "", "recipe"), "Horoscope": () => FX.horoscope(pick(people), pick(["", "", "I'm a Leo", "gemini", "born in march"])),
     "Space": () => FX.channel(pick(people), "space"), "Spooky": () => FX.channel(pick(people), "spooky"), "Cozy": () => FX.channel(pick(people), "cozy"),
     "Computing": () => FX.channel(pick(people), "computing"), "!stations": () => showStations(), "Mod types !game": () => swapGame("you", ""), "Mod types !quiet": () => handle({ user: "you", text: "!quiet", boss: true }), "TV or Radio": () => REDEEMS.sound(pick(people), ""),
+    "Radio dial": () => { if (soundMode !== "radio") setSound("radio", null); FX.channel(pick(people), ""); },
+    "Broken song": () => { if (nowRadio && nowRadio.type === "decades" && soundMode === "radio") decPlay(nowRadio, { id: "hlk-no-such-item-0000", f: "nothing.mp3", t: "A song that isn't there", a: "test", s: 60 }, 0, false); else addLine("", "Tune to a decade station first (Radio dial)", null, null, true); },
+    "Mod types !nextsong": () => handle({ user: "you", text: "!nextsong", boss: true }), "!song": () => songCard(),
     "Viewer types !ufo": () => { addLine("vhs_val", "!ufo"); handle({ user: "vhs_val", text: "!ufo", boss: false }); },
     "Mod types !ufo": () => { addLine("mod_mel", "!ufo"); handle({ user: "mod_mel", text: "!ufo", boss: true }); },
     "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"), "Follow": () => followed(pick(people)), "Gifted sub": () => FX.sub(pick(people), "gift from SpaceAgeSally", true),
