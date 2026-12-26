@@ -81,9 +81,9 @@
       if (name) change(n => { n.played = n.played || []; if (!n.played.some(g => g.toLowerCase() === name.toLowerCase())) n.played.push(name); }); return true; }
     // !brb puts the cover over the iPad picture (cover.html) and !brb 5 adds a 5-minute countdown; the full BRB screen shows the
     // same countdown. !back takes the cover off and clears the countdown.
-    // !starting puts the Starting Soon cover there instead, and !starting 10 adds a 10-minute countdown. Either one switches to the other.
+    // !starting puts the Starting Soon cover there instead (no timer, a number after it is ignored). Either one switches to the other.
     if (c === "brb") { const min = parseFloat(arg); setSettings(s => { s.brbEnd = min > 0 ? Date.now() + min * 60000 : 0; s.startEnd = 0; s.cover = true; s.coverMode = "brb"; s.coverAt = Date.now(); }); return true; }
-    if (c === "starting" || c === "startingsoon") { const min = parseFloat(arg); setSettings(s => { s.startEnd = min > 0 ? Date.now() + min * 60000 : 0; s.brbEnd = 0; s.cover = true; s.coverMode = "starting"; s.coverAt = Date.now(); }); return true; }
+    if (c === "starting" || c === "startingsoon") { setSettings(s => { s.startEnd = 0; s.brbEnd = 0; s.cover = true; s.coverMode = "starting"; s.coverAt = Date.now(); }); return true; }
     if (c === "back") { setSettings(s => { s.brbEnd = 0; s.startEnd = 0; s.cover = false; s.coverMode = ""; s.coverAt = Date.now(); }); return true; }
     if (c === "nextshow") { setSettings(s => { s.nextShow = arg.slice(0, 120); }); return true; }
     return false;
