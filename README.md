@@ -67,6 +67,7 @@ Channel points run the show: viewers use these rewards, and chat commands are a 
 | Flying Saucer | a family flying saucer swoops in large, then bobs gently away into the distance until it's gone, with a theremin that fades as it goes |
 | Hydrate Lady K | a water reminder pops up with one of five drinking clips from old films and TV, taking turns (every clip once before any repeats); add more under `hydrateClips` in config.js |
 | Please Stand By | TV static and a stand-by card |
+| Check in | A time card with the viewer's name, a punch-clock sound and a 1919 time-clock picture. Your Streamer.bot keeps the count: put the name of the user variable your Check In action counts with in `checkIn.countVariable` in `config.js` and the card shows it ("Check-in number 12"). A check-in counts as that viewer's hello for the day, so they don't also get a welcome-back card. |
 | Do It, Lady! | everything fades out, the clip plays over the drawing (`clips/do-it-lady.mp4`, from 0:20 to the end), then everything comes back |
 | Meme Machine | plays one of your clips listed under `memes` |
 | Word From Our Sponsor | one of Lady K's own ads pops up (a 1920s print ad when `look` is `"paper"`). The old title "Funny Old Ad" still works |
