@@ -32,7 +32,7 @@
   <button id="save">Save and hide</button>
   <div id="status"></div>
 </div>
-<script src="tracker.js?v=1"></script>
+<script src="tracker.js?v=2"></script>
 <script>
 /* Lady K drawing hand (test page). An OBS browser source, 1920 x 1080, on top of the drawing scene.
    It asks OBS for small pictures of the iPad source several times a second (OBS's own WebSocket server),
@@ -47,16 +47,22 @@ const hand = $("hand"); hand.src = qs.get("img") || S.img;
 const tracker = new HandTracker();
 let srcW = 0, srcH = 0, shown = false;
 
-/* ---------- moving the hand ---------- */
-let cur = null, target = null;
+/* ---------- moving the hand ----------
+   The hand stays on screen: it rests at the lower right of the iPad picture until the first stroke, then stays at the
+   last spot it saw the pencil. Through a pan, zoom, undo or menu it holds still. It hides only when OBS or the iPad
+   source can't be reached. */
+let cur = null, target = null, settleUntil = 0;
+const inBox = (x, y) => ({ x: Math.min(S.box.x + S.box.w - 4, Math.max(S.box.x + 4, x)), y: Math.min(S.box.y + S.box.h - 4, Math.max(S.box.y + 4, y)) });
+function rest() { if (!S.box) return; target = target || inBox(S.box.x + S.box.w * 0.82, S.box.y + S.box.h * 0.85); if (!cur) cur = { ...target }; }
+function showHand(on) { if (on) rest(); if (on !== shown) { hand.style.opacity = on && S.box ? 1 : 0; shown = on && !!S.box; } }
 function place(res) {
   if (!S.box) return;
-  if (!res.visible) { if (shown) { hand.style.opacity = 0; shown = false; } return; }
+  showHand(true);
+  const now = performance.now();
+  if (res.by === "view") { settleUntil = now + 500; return; }   // the picture is moving: hold still, and don't trust it until it settles
+  if (!res.raw || now < settleUntil) return;                     // nothing seen: stay where it is
   const [cl, ct, cr, cb] = S.crop || [0, 0, 0, 0], sw = srcW || 1, sh = srcH || 1;
-  const x = S.box.x + ((res.x * sw - cl) / Math.max(1, sw - cl - cr)) * S.box.w;
-  const y = S.box.y + ((res.y * sh - ct) / Math.max(1, sh - ct - cb)) * S.box.h;
-  target = { x, y }; if (!cur || !shown) cur = { x, y };
-  if (!shown) { hand.style.opacity = 1; shown = true; }
+  target = inBox(S.box.x + ((res.x * sw - cl) / Math.max(1, sw - cl - cr)) * S.box.w, S.box.y + ((res.y * sh - ct) / Math.max(1, sh - ct - cb)) * S.box.h);
 }
 (function frame() {   // eases toward the newest spot between pictures, so the hand glides instead of jumping
   if (cur && target) { cur.x += (target.x - cur.x) * 0.5; cur.y += (target.y - cur.y) * 0.5;
@@ -91,7 +97,7 @@ function connect(manual) {
     else if (m.op === 7) { const w = waiting[m.d.requestId]; if (!w) return; delete waiting[m.d.requestId];
       m.d.requestStatus.result ? w.res(m.d.responseData || {}) : w.rej(new Error(m.d.requestStatus.comment || "OBS said no")); }
   };
-  ws.onclose = e => { ok = false; if (e.code === 4009) say("OBS didn't accept the password."); else say("Not connected to OBS. Trying again in a few seconds…"); setTimeout(() => connect(false), 5000); };
+  ws.onclose = e => { ok = false; showHand(false); if (e.code === 4009) say("OBS didn't accept the password."); else say("Not connected to OBS. Trying again in a few seconds…"); setTimeout(() => connect(false), 5000); };
 }
 async function afterConnect(manual) {
   try {
@@ -122,6 +128,7 @@ async function findBox() {
       w = s ? cw * s : bw; h = s ? ch * s : bh; const [cx, cy] = anchor(t.boundsAlignment, bw - w, bh - h); x = bx + cx; y = byy + cy; }
     if (t.rotation) say("The source is rotated, which this test page can't follow. Type the box in by hand.");
     S.box = { x: Math.round(x * k), y: Math.round(y * k), w: Math.round(w * k), h: Math.round(h * k) }; S.crop = [t.cropLeft, t.cropTop, t.cropRight, t.cropBottom];
+    if (target) target = inBox(target.x, target.y); if (cur) cur = inBox(cur.x, cur.y);
     fillBox(); showBox(true); if (!t.rotation) say(`Found it in "${scene}". The pink box should sit right over the iPad picture.`);
     loop();
   } catch (e) { say("Couldn't read the scene: " + e.message); }
@@ -136,14 +143,14 @@ async function loop() {
       const r = await req("GetSourceScreenshot", { sourceName: S.source, imageFormat: "jpg", imageWidth: S.shotWidth, imageCompressionQuality: 70 });
       const img = new Image(); img.src = r.imageData; await img.decode();
       if (!srcW) { srcW = img.width; srcH = img.height; }
-      analyse(img, performance.now());
+      analyse(img, performance.now()); misses = 0;
       loopMs = loopMs * 0.9 + (performance.now() - t0) * 0.1;
-    } catch (e) { await new Promise(r => setTimeout(r, 500)); }
+    } catch (e) { if (++misses >= 4) showHand(false); await new Promise(r => setTimeout(r, 500)); }   // the iPad source is gone or not answering
     const wait = 1000 / S.fps - (performance.now() - t0); if (wait > 0) await new Promise(r => setTimeout(r, wait));
   }
   looping = false;
 }
-let loopMs = 50;
+let loopMs = 50, misses = 0;
 
 /* ---------- the setup panel ---------- */
 function fillBox() { const b = S.box || {}; $("bx").value = b.x ?? ""; $("by").value = b.y ?? ""; $("bw").value = b.w ?? ""; $("bh").value = b.h ?? ""; }
@@ -155,7 +162,7 @@ $("connect").onclick = () => { S.url = $("url").value.trim(); S.pw = $("pw").val
 $("find").onclick = findBox;
 $("showbox").onclick = () => { readBox(); showBox($("box").style.display !== "block"); };
 ["bx", "by", "bw", "bh"].forEach(id => $(id).oninput = () => { readBox(); showBox(true); });
-$("size").oninput = () => { S.size = +$("size").value; if (!shown && S.box) { cur = target = { x: S.box.x + S.box.w / 2, y: S.box.y + S.box.h / 2 }; hand.style.opacity = 1; setTimeout(() => { if (!shown) hand.style.opacity = 0; }, 1500); } };
+$("size").oninput = () => { S.size = +$("size").value; if (S.box) { rest(); hand.style.opacity = 1; } };
 $("source").onchange = () => { S.source = $("source").value; srcW = srcH = 0; tracker.reset(); };
 $("save").onclick = () => { readBox(); S.source = $("source").value || S.source; saveS(); panel(false); say(""); if (ok && S.box) loop(); };
 document.addEventListener("dblclick", () => panel($("panel").style.display !== "block"));

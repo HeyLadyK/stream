@@ -196,7 +196,7 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
 
 ## Drawing hand (test, not on the overlay yet)
 
-A cartoon hand that follows Procreate's brush cursor in the mirrored iPad picture: https://heyladyk.github.io/stream/hand/hand.html (`?demo=1` shows it on a made-up drawing). It asks OBS for a small picture of the iPad source about 20 times a second, finds the cursor dot (or, failing that, the newest marks), and moves the hand there. Panning, zooming, undo and menus hide it, and it hides about a second after you stop drawing.
+A cartoon hand that follows Procreate's brush cursor in the mirrored iPad picture: https://heyladyk.github.io/stream/hand/hand.html (`?demo=1` shows it on a made-up drawing). It asks OBS for a small picture of the iPad source about 20 times a second, finds the cursor dot (or, failing that, the newest marks), and moves the hand there. It stays on screen: before the first stroke it rests at the lower right of the iPad picture, after that it stays where you last drew, and it holds still while you pan, zoom, undo or open a menu. It hides only if OBS or the iPad source can't be reached.
 
 1. In Procreate: Actions > Prefs > Advanced cursor settings > Brush cursor visibility > **Show while painting** (or Show both).
 2. In OBS: Tools > **WebSocket Server Settings** > tick **Enable WebSocket server**. Note the port (4455) and the password (Show Connect Info).
