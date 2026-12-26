@@ -558,6 +558,7 @@ function decPlay(r, song, at, plain) {
 setInterval(() => {
   if (!nowRadio || nowRadio.type !== "decades" || soundMode !== "radio" || !decNow || PREVIEW) return;
   const a = radioAudio;
+  if (a.paused && !hushed && a.src && Date.now() - (a._since || 0) > 8000) a.play().catch(() => {});   // nudged back on if it stopped by itself
   if (!a.paused && !hushed) {
     if (a.currentTime === a._last) { if (++a._stuck >= 4) { a._stuck = 0; decNext(nowRadio, true); return; } } else { a._stuck = 0; a._last = a.currentTime; }
   }
@@ -729,9 +730,10 @@ const FX = {
     for (const ch of body) { banner.append(ch); await wait(80); }
     await wait(hold(9000)); banner.classList.remove("on");
   },
-  channel(user, text) { popup({ title: "CHANNEL.EXE", w: 420, y: 160, ms: 6000, html: withPic("channel", [line("h3", "Click!"), line("div", `${user} changed the channel`, "big")]) });
+  channel(user, text) {
+    if (!DESK && soundMode === "radio" && !(clean(text) && findStation(text))) return nextRadio(user, text);   // the radio is on: next radio station
+    popup({ title: "CHANNEL.EXE", w: 420, y: 160, ms: 6000, html: withPic("channel", [line("h3", "Click!"), line("div", `${user} changed the channel`, "big")]) });
     if (DESK) { toDesk(user, clean(text) ? "!tv " + clean(text) : "!nextchannel"); return addLine("", `${user} changed the channel`, null, null, true); }
-    if (soundMode === "radio" && !(clean(text) && findStation(text))) return nextRadio(user, text);   // the radio is on: next radio station
     const want = clean(text) && findStation(text) ? text : ""; changeStation(user, want); },
   rewind(user) {   // replays the last 20 seconds of the show, then catches back up with the station
     sfx("rewind"); scr.classList.add("rew"); osdMode.textContent = "◀◀ REW"; replayUntil = Date.now() + 26000;
@@ -1163,6 +1165,9 @@ function demo() {
   // browsers only play sound after a click, so the demo waits for one, then puts the lofi station on
   const note = el("div", "soundnote", "🔈 Click anywhere for sound (the radio starts on " + (nowRadio ? nowRadio.name : "the radio") + ")");
   panel.appendChild(note);
+  const radioNote = el("div", "small"); radioNote.style.cssText = "font:13px monospace;margin:4px 0"; panel.appendChild(radioNote);
+  setInterval(() => { const a = radioAudio; radioNote.textContent = nowRadio && nowRadio.type === "decades" && soundMode === "radio" && decNow
+    ? `radio test: ${a.paused ? "paused" : "playing"} ${Math.floor(a.currentTime / 60)}:${String(Math.floor(a.currentTime % 60)).padStart(2, "0")} of ${a.duration ? Math.floor(a.duration / 60) + ":" + String(Math.floor(a.duration % 60)).padStart(2, "0") : "?"} · ${a === radioA ? "levelled" : "plain"} · loudness ${decNow.l != null ? decNow.l : decGuess != null ? "heard " + decGuess.toFixed(1) : "?"} LUFS · ${decPool(nowRadio.station).length} songs` : ""; }, 1000);
   const firstClick = () => { removeEventListener("pointerdown", firstClick, true); if (soundMode === "radio") tuneRadio(nowRadio); applyLevels(); note.textContent = "🔊 Sound on. TV on and Radio on below swap between them, like the TV or Radio reward."; };
   addEventListener("pointerdown", firstClick, true);
   const wrow = el("div", "walls"); wrow.appendChild(el("b", "", "Wall: "));
