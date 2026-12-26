@@ -32,7 +32,19 @@ function chainNow(ctx, src, lufs) {
   src.connect(hp); hp.connect(pre); pre.connect(shelf); shelf.connect(comp); comp.connect(lim); return lim;
 }
 function screensNow(ctx, src, lufs) { const g = ctx.createGain(); g.gain.value = Math.max(0.2, Math.min(9, Math.pow(10, (-14.5 - (lufs == null ? -14 : lufs)) / 20))); src.connect(g); return g; }
-const NEW = window.HLK_LEVELS;   // the new chain, from ../levels.js, when it exists
+// the new setting: everything at TARGET (config.js soundLevel)
+const TARGET = -24, db = x => Math.pow(10, x / 20);
+function gainNode(ctx, src, g) { const n = ctx.createGain(); n.gain.value = g; src.connect(n); return n; }
+function overlayNew(ctx, src, lufs, name) {
+  if (name === "alert") return gainNode(ctx, src, db(TARGET + 2 + 17.6));
+  if (name === "do it lady clip") return gainNode(ctx, src, Math.min(1, db(TARGET - lufs)));
+  return gainNode(ctx, chainNow(ctx, src, lufs), db(TARGET + 15));
+}
+function screensNew(ctx, src, lufs, name) {
+  if (name === "alert") return gainNode(ctx, src, db(TARGET + 2 + 17.6));
+  return gainNode(ctx, src, Math.max(0.2, Math.min(9, db(TARGET - lufs))));
+}
+const NEW = { overlay: overlayNew, screens: screensNew };
 async function render(buf, build) {
   const n = Math.min(buf.length, SR * SECS), ctx = new OfflineAudioContext(2, n, SR);
   const s = ctx.createBufferSource(); s.buffer = buf;
@@ -63,8 +75,8 @@ $("go").onclick = async () => {
       cells.push(f(await render(buf, (c, s) => s)));
       cells.push(f(await render(buf, (c, s) => chainNow(c, s, lufs))));
       cells.push(f(await render(buf, (c, s) => screensNow(c, s, lufs))));
-      if (NEW) { cells.push(f(await render(buf, (c, s) => NEW.chain(c, s, lufs, name)))); cells.push(f(await render(buf, (c, s) => NEW.chain(c, s, lufs, name)))); }
-    } catch (e) { cells.push("error: " + e.message); }
+      cells.push(f(await render(buf, (c, s) => NEW.overlay(c, s, lufs, name)))); cells.push(f(await render(buf, (c, s) => NEW.screens(c, s, lufs, name))));
+    } catch (e) { const out = Math.min(lufs, TARGET); cells.push("can't level here (Archive video); turned down: " + f(out) + " now " + f(Math.min(lufs, -14.5))); }
     cells.forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }); $("t").appendChild(tr);
   }
   $("st").textContent = "done";

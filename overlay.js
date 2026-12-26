@@ -395,9 +395,14 @@ const radioA = new Audio(), radioB = new Audio(); radioA.crossOrigin = "anonymou
 let radioAudio = radioA;
 let decNow = null, decRun = null, decGuess = null, decHeard = [];   // the decade stations (further down)
 const clamp01 = v => Math.max(0, Math.min(1, v));
-// Even loudness: the TV and the radio albums go through the same leveller, so every show and song comes out near the
-// same level (about -14.5 LUFS, the same as Lofi Girl and the Do It, Lady! clip). Each show's measured loudness is in
-// tv/stations.js; each album's is its "lufs" in config.js. Alert sounds sit a little under.
+// Even loudness: everything that makes sound is set to one level, config.js soundLevel (-24 LUFS), measured with
+// tools/levels.html. Songs go through the leveller (it comes out near -15 LUFS, so a trim brings it down to the level).
+// Archive's video servers don't allow the leveller, so TV shows and ads are only turned down from their measured
+// loudness (tv/stations.js, config.js "lufs"); a show quieter than the level stays a little quiet. OBS adds the gain back
+// (README: a Gain filter of about +8 dB on this browser source). Alerts sit 2 dB over the music, which dips under them.
+const TARGET = C.soundLevel ?? -24, dbTo = db => Math.pow(10, db / 20);
+const ALERT_GAIN = dbTo(TARGET + 2 + 17.6);    // the alert sounds measure -17.6 LUFS as they play
+const YT = dbTo(TARGET + 14.5);           // Lofi Girl's player at full volume was matched to -14.5 LUFS
 let actx = null, mix = null, legTV = null, legRadio = null, radioMeter = null;
 function audioChain() {
   if (actx || DESK || PREVIEW) return;
@@ -405,7 +410,8 @@ function audioChain() {
     actx = new (window.AudioContext || window.webkitAudioContext)();
     mix = actx.createGain(); const lim = actx.createDynamicsCompressor();
     lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1;
-    mix.connect(lim); lim.connect(actx.destination);
+    const trim = actx.createGain(); trim.gain.value = dbTo(TARGET + 15);   // the leveller comes out near -15 LUFS
+    mix.connect(lim); lim.connect(trim); trim.connect(actx.destination);
     const leg = media => {
       const src = actx.createMediaElementSource(media), hp = actx.createBiquadFilter(), pre = actx.createGain(), shelf = actx.createBiquadFilter(), comp = actx.createDynamicsCompressor();
       hp.type = "highpass"; hp.frequency.value = 60; shelf.type = "highshelf"; shelf.frequency.value = 6000; shelf.gain.value = 0;
@@ -426,7 +432,7 @@ function setPre(leg, lufs) {
 function levelTV(e) { if (actx) setPre(legTV, e && e.lufs); }
 function levelRadio(r) { if (actx) setPre(legRadio, r && r.lufs != null ? r.lufs : -14); }
 const radioLufs = () => nowRadio && nowRadio.type === "decades" ? (decNow && decNow.l != null ? decNow.l : decGuess) : nowRadio && nowRadio.lufs;
-const plainGain = lufs => Math.min(1, Math.pow(10, (-14.5 - (lufs == null ? -14 : lufs)) / 20));   // turned down when loud, never up
+const plainGain = lufs => Math.min(1, dbTo(TARGET - (lufs == null ? -14 : lufs)));   // turned down to the level; a player can't go over full volume
 let ytNow = null, ytFade = null;
 function ytVolume(v) {   // Lofi Girl's player only takes a volume, so fades are done in small steps
   const fr = $("radioFrame"), from = ytNow == null ? v : ytNow; clearInterval(ytFade); let k = 0;
@@ -439,7 +445,7 @@ function applyLevels() {
   const rOn = soundMode === "radio" ? VOL.radio * GL : 0;
   if (actx && radioAudio === radioA) radioA.volume = clamp01(rOn); else fadeEl(radioAudio, clamp01(rOn * k * plainGain(radioLufs())));
   if (actx && tape === tapeA) tapeA.volume = clamp01(VOL.tv * GL); else fadeEl(tape, clamp01(VOL.tv * GL * k * plainGain(nowEp && nowEp.lufs)));
-  ytVolume(soundMode === "radio" ? Math.round(Math.min(100, (C.lofiGirlVolume || 95) * VOL.radio * GL * k)) : 0);   // YouTube plays near -14 LUFS at full volume
+  ytVolume(soundMode === "radio" ? Math.round(Math.min(100, (C.lofiGirlVolume || 95) * YT * VOL.radio * GL * k)) : 0);   // YouTube can't be measured here; set from its -14 LUFS
   const tvOn = !DESK && soundMode === "tv";
   tape.muted = !tvOn;
   if (tvOn) tape.play().catch(() => { tape.muted = true; tape.play().catch(() => {}); });
@@ -626,7 +632,7 @@ function hush(on) {
 // one short sound per alert (config.js alertSounds), a little under the music, never over the clip
 function sfx(key) {
   const f = (C.alertSounds || {})[key]; if (!f || hushed || PREVIEW) return;
-  const a = new Audio(asset(f)); a.volume = clamp01(VOL.alerts); sounds.add(a); a.onended = () => sounds.delete(a);
+  const a = new Audio(asset(f)); a.volume = clamp01(VOL.alerts * ALERT_GAIN); sounds.add(a); a.onended = () => sounds.delete(a);
   a.play().then(() => duck(Math.max(1500, (a.duration || 2) * 1000 + 300))).catch(() => sounds.delete(a));
 }
 
@@ -760,9 +766,9 @@ const FX = {
     }
     busy(dur);
     const k = (C.alertSounds || {}).ufo; let a = null;
-    if (k && !hushed && !PREVIEW) { a = new Audio(asset(k)); a.loop = true; a.volume = clamp01(VOL.alerts); sounds.add(a); a.play().then(() => duck(dur)).catch(() => {}); }
+    if (k && !hushed && !PREVIEW) { a = new Audio(asset(k)); a.loop = true; a.volume = clamp01(VOL.alerts * ALERT_GAIN); sounds.add(a); a.play().then(() => duck(dur)).catch(() => {}); }
     const t0 = performance.now(), fade = () => { if (!a) return; const t = (performance.now() - t0) / dur; if (t >= 1 || hushed) { a.pause(); sounds.delete(a); return; }
-      a.volume = clamp01(VOL.alerts * (1 - 0.96 * Math.pow(t, 1.3)) * (t > .9 ? (1 - t) * 10 : 1)); requestAnimationFrame(fade); }; fade();
+      a.volume = clamp01(VOL.alerts * ALERT_GAIN * (1 - 0.96 * Math.pow(t, 1.3)) * (t > .9 ? (1 - t) * 10 : 1)); requestAnimationFrame(fade); }; fade();
     f.animate(frames, { duration: dur, easing: "linear", fill: "forwards" }).onfinish = () => f.remove();
   },
   rocket(user, text) { FX.fly("rocket", clean(text) || user, "up", 200); },
@@ -783,7 +789,7 @@ const FX = {
     const done = () => { if (over) return; over = true; if (p) close(p); hush(false); };
     const card = () => { p = popup({ title: "DO-IT-LADY.EXE", w: 560, y: 160, ms: 0, html: [line("div", "DO IT, LADY!", "big")] }); setTimeout(done, 4500); };
     const play = () => {   // the clip itself, from clips/ on this site (0:20 to the end, levelled like everything else)
-      const v = el("video"); v.src = asset(C.doItLadyClip || "clips/do-it-lady.mp4"); v.playsInline = true; v.volume = 1;
+      const v = el("video"); v.src = asset(C.doItLadyClip || "clips/do-it-lady.mp4"); v.playsInline = true; v.volume = clamp01(plainGain(C.doItLadyLufs ?? -14.5));
       setTimeout(() => {
         p = popup({ title: "DO-IT-LADY.MP4", w: 660, x: P.x + P.w / 2 - 330, y: P.y + 60, node: v, ms: 0 });
         v.onended = done; v.onerror = () => { if (!over) { close(p); p = null; card(); } };
@@ -798,7 +804,7 @@ const FX = {
   meme(user, text) {
     const list = C.memes || []; if (!list.length) return FX.doitlady(user);
     const m = list.find(m => clean(text).toLowerCase().includes(m.name.toLowerCase())) || pick(list);
-    const v = el("video"); v.src = m.file; v.autoplay = true; v.playsInline = true;
+    const v = el("video"); v.src = m.file; v.autoplay = true; v.playsInline = true; v.volume = clamp01(plainGain(m.lufs));
     const p = popup({ title: (m.name || "MEME").toUpperCase() + ".EXE", w: 560, y: 160, node: v, ms: 0 }); v.onended = () => close(p); v.onerror = () => close(p); setTimeout(() => close(p), 20000);
   },
   classified(user) {

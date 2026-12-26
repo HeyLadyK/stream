@@ -68,6 +68,8 @@ window.HLK = {
   // TV on or Radio on: !tv turns the TV sound on and the radio off, !radio the other way round.
   // The "TV or Radio" reward swaps between them. Volumes go from 0 to 1.
   volumes: { tv: 1, radio: 1, alerts: 1 },   // 0 to 1. You or a mod can nudge these from chat: !vol tv 80, !vol radio 60, !vol alerts 40
+  soundLevel: -24,               // every sound is set to this loudness (LUFS). In OBS, a Gain filter of about +8 dB on each
+                                 // Lady K browser source brings it back up (README). Quieter than -24 here means fewer quiet TV shows.
   lofiGirlVolume: 95,
   // The gaming layout (?game=1): which sound starts there ("radio", "tv" or "off") and how loud it plays next to the
   // drawing layout (0 to 1), so it sits a little under the game's own sound. !quiet turns it off for a game with music.

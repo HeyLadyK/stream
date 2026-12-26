@@ -40,7 +40,7 @@
   let radio = null, radioWanted = true;   // the radio stops while a commercial plays
   function radioLevel() {
     if (!radio) return; let vol = 1; try { vol = (JSON.parse(localStorage.getItem("hlk-volumes") || "{}").radio); } catch (e) {} if (!(vol >= 0)) vol = (C.volumes || {}).radio ?? 1;
-    const on = onAir && radioWanted, v = on ? Math.round(Math.min(100, (C.lofiGirlVolume || 95) * vol)) : 0;
+    const on = onAir && radioWanted, v = on ? Math.round(Math.min(100, (C.lofiGirlVolume || 95) * Math.pow(10, ((C.soundLevel ?? -24) + 14.5) / 20) * vol)) : 0;
     try { radio.contentWindow.postMessage({ hlk: "radio", cmd: "volume", v }, "*"); radio.contentWindow.postMessage({ hlk: "radio", cmd: on ? "play" : "pause" }, "*"); } catch (e) {}
   }
   const station = MODE === "starting" ? "off" : (qs.get("radio") ?? S.radio ?? "lofigirl");   // Starting Soon has the TV's sound instead
@@ -82,7 +82,7 @@
   }
   addEventListener("pointerdown", () => { if (actx && actx.state === "suspended") actx.resume(); document.querySelectorAll("video").forEach(v => { if (!v.paused) v.muted = false; });
     if (DEMO && $("demoNote")) $("demoNote").textContent = "Demo: sound on."; }, true);
-  const LEVEL = -14.5;
+  const LEVEL = C.soundLevel ?? -24;   // the same level as the overlay (config.js soundLevel)
   const gainOf = lufs => Math.max(0.2, Math.min(9, Math.pow(10, (LEVEL - (lufs == null ? -14 : lufs)) / 20)));
   const volTV = () => { const v = load("hlk-volumes", {}).tv; return v >= 0 ? v : ((C.volumes || {}).tv ?? 1); };
   function startTV() {
