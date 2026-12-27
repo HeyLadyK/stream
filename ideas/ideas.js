@@ -116,7 +116,7 @@ async function drawSpin(at, by, login) {   // at: the place on the sheet to repl
   await Promise.all([roll($("r1"), "", some(all.map(x => x.a), 7, it.a), it.a, sec * .75), roll($("r2"), "", some(all.flatMap(x => x.b), 9, it.b), it.b, sec)]);
   if (mine !== sheetNo) return;   // !theme was typed while the words were rolling: this one belongs to the old sheet
   it.by = by || ""; if (login) S.round.waiting = S.round.waiting.filter(p => p.l !== login); if (again) S.items[at] = it; else S.items.push(it); S.recent.push(it.k); save();
-  $("what").textContent = `${SAY[it.s]}, number ${(again ? at : S.items.length - 1) + 1}${FREE ? " of " + MOST : ""}`;
+  $("kicker").textContent = `${SAY[it.s]}, number ${(again ? at : S.items.length - 1) + 1}${FREE ? " of " + MOST : ""}`; $("what").textContent = by ? "" : "Added to the sheet";   // the name gets the whole bottom line
 }
 async function showList(full) {
   top(); mode(true); const box = $("list"); box.replaceChildren(); box.classList.toggle("many", S.items.length > 6);

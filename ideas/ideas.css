@@ -23,7 +23,7 @@ body { overflow: hidden; }
 #r2 .cell { font: 34px/1.12 "Special Elite", "Courier New", monospace; }
 .face.one #r1 .cell { font-size: 46px; }
 .foot { margin-top: 12px; background: var(--umber); color: var(--cream); border-radius: 8px; padding: 9px 14px 7px; min-height: 40px; display: flex; justify-content: space-between; gap: 12px; font: 20px/1.15 "Special Elite", "Courier New", monospace; }
-.foot span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #what { flex: none; } #who { color: var(--gold); }
+.foot span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #what { flex: none; } #what:empty { display: none; } #who { color: var(--gold); }
 /* the lever */
 .lever { position: absolute; right: 0; top: 150px; width: 44px; height: 170px; }
 .lever i { position: absolute; left: 21px; bottom: 20px; width: 11px; height: 122px; background: #d9cfb4; border: 3px solid var(--umber); border-radius: 6px; transform-origin: 50% 100%; }
