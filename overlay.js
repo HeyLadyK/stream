@@ -802,6 +802,29 @@ const FX = {
     popup({ title: "TIME-CARD.TXT", w: 470, y: 150, x: P.x + P.w - 510, ms: 9000, html: withPic("checkin", [line("h3", `${user} checked in`),
       line("div", n ? `Check-in number ${n}. Punched in at ${t}.` : `Punched in at ${t}. Good to see you.`, "big")]) });
   },
+  // Shop alerts (shop.js): a tip or an order from Lady K's Fourthwall shop. Only the name the person chose, their message,
+  // the tip amount or what they bought ever reach this page. No name given: "Someone".
+  tip(a) {
+    const who = a.name || "Someone", amt = a.amount ? shopMoney(a.amount, a.currency) : "";
+    const html = withPic("tip", [line("h3", "New tip"), line("div", amt ? `${who} tipped ${amt}` : `${who} sent a tip`, "big")]);
+    if (a.message) html.push(line("div", `\u201c${a.message}\u201d`, "say"));
+    if (a.test) html.push(line("div", "Test from Fourthwall", "small"));
+    popup({ title: "TIP-JAR.TXT", w: 470, y: 150, x: P.x + P.w - 510, ms: 9000, cls: "shop", html });
+  },
+  order(a) {
+    const who = a.name || "Someone", what = (a.qty > 1 ? `${a.qty} x ` : "") + (a.product || "something from the shop");
+    const more = a.more ? ` and ${a.more} more ${a.more === 1 ? "thing" : "things"}` : "";
+    const t = [line("h3", "New order"), line("div", `${who} bought ${what}${more}`, "big")];
+    if (a.message) t.push(line("div", `\u201c${a.message}\u201d`, "say"));
+    if (a.test) t.push(line("div", "Test from Fourthwall", "small"));
+    let html = withPic("order", t);
+    if (a.picture) {   // the product's own picture from the shop; the magazine picture if it won't load
+      const f = el("figure", "apic"), img = el("img"); img.alt = a.product || ""; img.referrerPolicy = "no-referrer"; img.src = a.picture;
+      img.onerror = () => { const m = pic("order"); if (m) f.replaceWith(m); else f.remove(); };
+      f.append(img, el("figcaption", "", "From the Lady K shop")); html = [f, ...t];
+    }
+    popup({ title: "ORDER.TXT", w: 470, y: 150, x: P.x + P.w - 510, ms: 9000, cls: "shop", html });
+  },
   doitlady(user) {
     if (DESK) { toDesk(user, "!doitlady"); busy(4000); return; }   // the desk page plays the clip from Lady K's PC and hushes everything
     hush(true);   // everything fades out over about half a second; alerts wait until it's over
@@ -921,9 +944,9 @@ const FX = {
 // alerts and redeems wait their turn: each one starts after the one before has finished, plus a short gap
 // each one's sound starts with its picture (config.js alertSounds); the fart, memes, commercials and Do It, Lady! bring their own
 const SFX = { transmission: "transmission", channel: "channel", rocket: "rocket", static: "static", hydrate: "hydrate",
-  classified: "classified", horoscope: "horoscope", meltdown: "reactor", raid: "raid", sub: "sub", bits: "bits", doodle: "sticky", checkin: "checkin" };
+  classified: "classified", horoscope: "horoscope", meltdown: "reactor", raid: "raid", sub: "sub", bits: "bits", doodle: "sticky", checkin: "checkin", tip: "tip", order: "order" };
 ["transmission", "channel", "rocket", "ufo", "static", "hydrate", "doitlady", "meme", "printad", "page", "classified", "horoscope", "commercial",
- "meltdown", "raid", "sub", "fart", "bits", "doodle", "checkin"].forEach(k => { const f = FX[k]; if (f) FX[k] = (...a) => { jobs.push(() => { const sk = typeof SFX[k] === "function" ? SFX[k](a) : SFX[k]; if (sk) sfx(sk); return f(...a); }); pump(); }; });
+ "meltdown", "raid", "sub", "fart", "bits", "doodle", "checkin", "tip", "order"].forEach(k => { const f = FX[k]; if (f) FX[k] = (...a) => { jobs.push(() => { const sk = typeof SFX[k] === "function" ? SFX[k](a) : SFX[k]; if (sk) sfx(sk); return f(...a); }); pump(); }; });
 function showPage(url, caption, ms, crop, sound) {   // shows the page once its picture has loaded; false if it didn't
   if (!url) return Promise.resolve(false);
   return new Promise(res => {
@@ -1203,6 +1226,31 @@ function followed(user) { jobs.push(() => { sfx("follow"); const v = nextClip("h
   return popup({ title: "NEW SIGNAL", w: v ? 480 : 440, y: 160, ms: 7000, html: v ? [v, ...t] : withPic("follow", t) }); }); pump(); }
 if (SB.on && !PREVIEW && !DEMO) sbConnect();
 
+/* ---------- shop alerts: tips and orders from Lady K's Fourthwall shop (shop.js and the shop-alerts Worker) ---------- */
+// Off unless the OBS address has ?shop=<Worker address>&shopkey=<key>. The key lives only in OBS, never in these files.
+// ?shop=demo on the #demo page runs the same path against a pretend Worker inside the page.
+function shopMoney(n, cur) { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur || "USD" }).format(n); } catch (e) { return "$" + Number(n).toFixed(2); } }
+const SHOPQ = new URLSearchParams(location.search), SHOPC = C.shopAlerts || {};
+let shopDemo = null;
+function shopAlert(a) { if (!ONAIR) return; if (a.type === "tip") FX.tip(a); else FX.order(a); }
+if (window.HLKShop && SHOPQ.get("shop") && SHOPC.on !== false && !PREVIEW) {
+  let fetchImpl, seen = false;
+  if (SHOPQ.get("shop") === "demo") {   // a pretend Worker: the #demo buttons drop made-up tips and orders into it
+    const list = []; let down = false;
+    shopDemo = { add: e => list.push({ seq: list.length + 1, at: Date.now(), ...e }), drop: v => { down = v; } };
+    fetchImpl = async u => { if (down) throw new Error("dropped");
+      const q = new URL(u).searchParams, after = Number(q.get("after"));
+      return { ok: true, status: 200, json: async () => ({ now: Date.now(), latest: list.length, events: after >= 0 ? list.filter(e => e.seq > after).slice(0, 10) : [] }) }; };
+  }
+  HLKShop.start({ base: SHOPQ.get("shop"), key: SHOPQ.get("shopkey") || "", fetchImpl, everySeconds: SHOPC.checkSeconds || 5,
+    showMessages: SHOPC.showMessages !== false, maxMessage: SHOPC.maxMessage || 100, onAlert: shopAlert,
+    onState: st => {
+      if (st === "connected" && !seen) { seen = true; addLine("", "Shop alerts connected", null, null, true); }
+      if (st === "wrong key") addLine("", "Shop alerts: the key in the OBS address doesn't match the one in Cloudflare", null, null, true);
+      if (DEMO) addLine("", "Shop alerts: " + st, null, null, true);
+    } });
+}
+
 /* ---------- on air or off air (OBS) ---------- */
 addEventListener("obsSourceActiveChanged", e => { const on = !!(e.detail && e.detail.active); if (on === ONAIR) return; ONAIR = on; hush(!on); });
 
@@ -1253,8 +1301,16 @@ function demo() {
     "Viewer types !ufo": () => { addLine("vhs_val", "!ufo"); handle({ user: "vhs_val", text: "!ufo", boss: false }); },
     "Mod types !ufo": () => { addLine("mod_mel", "!ufo"); handle({ user: "mod_mel", text: "!ufo", boss: true }); },
     "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"), "Follow": () => followed(pick(people)), "Gifted sub": () => FX.sub(pick(people), "gift from SpaceAgeSally", true),
-    "Raid": () => FX.raid("SpaceAgeSally", 23), "Check in": () => checkIn(pick(people)), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => { const t = "thanks for the raid!! this ghost is getting a hat"; addLine("LadyK", t, "#e2382c"); if (C.showMyTyping) ladySays(t); }, "!commands": () => showHelp()
+    "Raid": () => FX.raid("SpaceAgeSally", 23), "Check in": () => checkIn(pick(people)), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => { const t = "thanks for the raid!! this ghost is getting a hat"; addLine("LadyK", t, "#e2382c"); if (C.showMyTyping) ladySays(t); }, "!commands": () => showHelp(),
+    "Shop tip": () => shopTry({ type: "tip", name: pick(people), message: "love watching you draw", amount: 5, currency: "USD" }),
+    "Shop tip, no name": () => shopTry({ type: "tip", name: "", message: "", amount: 12.5, currency: "USD" }),
+    "Shop order": () => shopTry({ type: "order", name: pick(people), message: "for my sister", product: "Heart Eyes Sticker", qty: 2, more: 1, picture: "" }),
+    "Shop order, long note": () => shopTry({ type: "order", name: "a@b.com", product: "Krampusnacht Print", qty: 1, more: 0, picture: "",
+      message: "check www.example.com this is a really long message that goes on and on about how much I love the art and the music and the old ads and the little fart sounds" }),
+    "Shop connection drops": () => { if (shopDemo) { shopDemo.drop(true); setTimeout(() => shopDemo.drop(false), 15000); } else addLine("", "Open the demo with ?shop=demo to try this", null, null, true); }
   };
+  // with ?shop=demo the made-up alert goes through the pretend Worker and the same checks as the real thing
+  function shopTry(e) { if (shopDemo) shopDemo.add(e); else shopAlert(HLKShop.card(e, { showMessages: SHOPC.showMessages !== false, maxMessage: SHOPC.maxMessage || 100 })); }
   for (const [label, fn] of Object.entries(btns)) { const b = el("button", "", label); b.type = "button"; b.onclick = fn; panel.appendChild(b); }
 }
 window.HLK_FX = FX;

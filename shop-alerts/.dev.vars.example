@@ -1,0 +1,4 @@
+# Paste the "secret token" from Fourthwall > Settings > For Developers
+FOURTHWALL_SECRET=
+# Make up a long word (8 characters or more). The same word goes at the end of the overlay address in OBS.
+OVERLAY_KEY=

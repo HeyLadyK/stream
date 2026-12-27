@@ -91,7 +91,8 @@ window.HLK = {
     rewind: -17.4, sub: -17.6, sticky: -17.9, ad: -18.1, "welcome-back": -18.2, channel: -18.4, static: -18.6, hello: -18.6,
     checkin: -18.0, transmission: -18.8, hydrate: -19.0, reactor: -19.1, follow: -19.1, classified: -19.2, ufo: -19.3, page: -19.4,
     "fart-01": -16.5, "fart-02": -19.1, "fart-03": -17.3, "fart-04": -16.4, "fart-05": -16.5, "fart-06": -16.4, "fart-07": -16.4, "fart-08": -16.4,
-    "fart-09": -16.5, "fart-10": -21.3, "fart-11": -16.4, "fart-12": -18.5, "fart-14": -16.6, "fart-15": -16.5, "fart-16": -17.3, "fart-17": -16.9 },
+    "fart-09": -16.5, "fart-10": -21.3, "fart-11": -16.4, "fart-12": -18.5, "fart-14": -16.6, "fart-15": -16.5, "fart-16": -17.3, "fart-17": -16.9,
+    tip: -17.4, order: -17.5 },
   // One short sound per alert, under the music. Swap a file, or put "" to silence one.
   // The FART reward plays one of these, a different one each time. Delete a line to drop a sound; with none left it's silent.
   // 04, 05, 12 and 14 came tagged as from an album (Jix, "Real Toots/Farts", 2021).
@@ -127,7 +128,9 @@ window.HLK = {
     "hello": "sounds/hello.mp3",
     "reactor": "sounds/reactor.mp3",
     "poll": "sounds/poll.mp3",
-    "checkin": "sounds/checkin.mp3"   // a punch clock and its bell, made for this overlay (free to use)
+    "checkin": "sounds/checkin.mp3",   // a punch clock and its bell, made for this overlay (free to use)
+    "tip": "sounds/tip.mp3",           // coins dropping in a jar, made for this overlay (free to use)
+    "order": "sounds/order.mp3"        // a cash register drawer and bell, made for this overlay (free to use)
   },
 
   // ---------- ALERT PICTURES ----------
@@ -148,7 +151,19 @@ window.HLK = {
     "reactor": { file: "art/alerts/reactor.jpg", source: "Ladies' Home Journal, July 1930", what: "Evening-dressed partygoers watching fireworks" },
     "fart": { file: "art/alerts/fart-face.jpg", source: "2000 AD Yearbooks ad, 1993", what: "A painted face with puffed-out cheeks" },   // probably still under copyright (Lady K's pick)
     "checkin": { file: "art/alerts/checkin.jpg", source: "The Nation's Business, March 1919 (International Time Recording Co. ad)", what: "Factory workers clocking in at a tall time clock" },   // second choice: checkin-2.jpg, or put your own picture in art/alerts
-    "horoscope": { file: "art/alerts/horoscope.jpg", source: "Collier's, January 1 1910", what: "Wheel of the zodiac signs" }
+    "horoscope": { file: "art/alerts/horoscope.jpg", source: "Collier's, January 1 1910", what: "Wheel of the zodiac signs" },
+    "tip": { file: "art/wall-art/art-10.webp", source: "Art by Lady K", what: "Lady K's heart-eyes guy" },
+    "order": { file: "art/alerts/gift-2.jpg", source: "Good Housekeeping, December 1916", what: "A shop girl wrapping a gift" }   // shown when the product's own picture can't be
+  },
+
+  // ---------- SHOP ALERTS (tips and orders from your Fourthwall shop) ----------
+  // Off until the overlay's address in OBS ends with &shop=<your Worker address>&shopkey=<your key> (setup in shop-alerts/README.md).
+  // Messages come from strangers: links are taken out and long ones cut. showMessages: false shows no messages at all.
+  shopAlerts: {
+    on: true,
+    showMessages: true,
+    maxMessage: 100,      // longest message shown, in letters
+    checkSeconds: 5       // how often the overlay asks for new tips and orders
   },
 
   // ---------- SPEEDS (all in seconds) ----------
