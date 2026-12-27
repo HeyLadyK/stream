@@ -52,6 +52,8 @@ const STANDIN = {   // simple test shapes, not art
   "gear/crown": `<path d="M720 640V330L860 470L1000 270L1140 470L1280 330V640Z" fill="#f2c230" stroke="#7a5a10" stroke-width="34" stroke-linejoin="round"/>`,
   "gear/bow tie": `<path d="M830 1210L1000 1280L830 1350Z M1170 1210L1000 1280L1170 1350Z" ${BLUE}/>`,
   "gear/glasses": `<circle cx="890" cy="950" r="112" fill="none" stroke="#3c5876" stroke-width="40"/><circle cx="1130" cy="950" r="112" fill="none" stroke="#3c5876" stroke-width="40"/><path d="M1002 930H1018" fill="none" stroke="#3c5876" stroke-width="40"/>`,
+  "extra/sleeping face": `<path d="M850 940Q910 1010 970 940M1050 940Q1110 1010 1170 940M965 1110Q1010 1140 1055 1110" ${LINE}/>`,
+  "extra/floating Z": `<path d="M680 600H1320V790L960 1210H1320V1400H680V1210L1040 790H680Z" ${GRAY}/>`,
   "extra/cloud": `<path d="M720 1190A150 150 0 0 1 730 890A210 210 0 0 1 1110 800A180 180 0 0 1 1330 960A130 130 0 0 1 1290 1190Z" ${GRAY}/>`,
   "gear/balloon": `<path d="M1590 1270L1700 830" fill="none" stroke="#3c5876" stroke-width="22"/><circle cx="1700" cy="640" r="200" ${BLUE}/>`,
   "gear/roller skates": `<rect x="1050" y="1690" width="270" height="110" ${BLUE}/><circle cx="1110" cy="1845" r="36" fill="#3c5876"/><circle cx="1260" cy="1845" r="36" fill="#3c5876"/>`
@@ -347,7 +349,7 @@ const HINT = D.hint === false ? 0 : D.hintSeconds || 12; let telling = null;
 // once for each viewer, while the reward is on, and only if they've never changed him. One bubble at a time
 const untold = r => HINT && !telling && (!r || (isPlain(r) && (!r.told || Date.now() - r.told < 10000)));
 function greet(a) {
-  if (telling || a.act) return; telling = a; a.to = LANE.x1 + 30; a.mode = "walk"; a.dir = 1;
+  if (telling || a.act) return; telling = a; a.to = Math.max(LANE.x1 + 30, pile() + 45); a.mode = "walk"; a.dir = 1;
 }
 function bubble(a) {   // he has stopped at the left: the words come up beside him, over nothing but the strip he walks on
   const b = $("hint"), [x, y] = String(D.hintText || "Redeem {reward} to dress me up.").split("{reward}"); b.replaceChildren(x, el("b", "", TIERS[BASIC].reward), y || "");
@@ -372,7 +374,7 @@ function sniff() {   // has the overlay just started a sound? With no overlay ab
   const c = cue(), now = Date.now(); if (c !== heard) { heard = c; if (gas.length) toot(gas.shift().k); else heardAt = now; }
   while (gas.length && now - gas[0].at > gas[0].wait) toot(gas.shift().k);
 }
-function toot(k) { const a = actors.get(k); if (!S.off && a) a.toot(); }
+function toot(k) { const a = actors.get(k); if (!S.off && a) { a.wake(); a.toot(); } }
 // With fartDudes on in ../config.js the overlay shows no face picture. It asks here first ("hlk-fart-cue": whose turn it is); the answer
 // ("hlk-fart-ans") says he's on screen and how long until the puff, so the sound lands on it. No answer: the overlay writes the name instead.
 let lastCue = null;
@@ -397,7 +399,7 @@ function spoken(m) {   // a chat line as he'd say it, or "" when there's nothing
 function unsay(test) { actors.forEach(a => { if (a.words && test(a.words, a)) a.quiet(); }); unsaid.push([test, Date.now()]); if (unsaid.length > 20) unsaid.shift(); }
 const unsaid = [];   // a message can be deleted while the Worker is still being asked about its viewer
 function place(a, b) {   // the first spot that's free: over his name, else low down beside him. False when there's none
-  const W = LANE.right, H = LANE.floor - LANE.top, busy = [...noteBoxes], hit = (l, t, w, h) => busy.some(r => l < r[2] + 4 && l + w > r[0] - 4 && t < r[3] + 4 && t + h > r[1] - 4);
+  const W = LANE.right, H = LANE.floor - LANE.top, busy = pile() ? [...noteBoxes, [0, H - NEST.top(), pile(), H]] : [...noteBoxes], hit = (l, t, w, h) => busy.some(r => l < r[2] + 4 && l + w > r[0] - 4 && t < r[3] + 4 && t + h > r[1] - 4);
   actors.forEach(o => { if (o !== a && o.words && o.words.rect) busy.push(o.words.rect); }); const hint = $("hint"); if (hint.classList.contains("up")) busy.push([hint.offsetLeft, hint.offsetTop - LANE.top, hint.offsetLeft + hint.offsetWidth, hint.offsetTop - LANE.top + hint.offsetHeight]);
   const set = (cls, l, t, w, h) => { b.className = "say " + cls; b.style.left = l + "px"; b.style.top = t + "px"; b.style.setProperty("--tail", Math.max(12, Math.min(w - 12, a.x - l)) + "px"); a.words.rect = [l, t, l + w, t + h]; return true; };
   const lines = Math.min(2, Math.floor((a.tagY - 17) / 20)); if (lines > 0) { b.className = "say over"; b.style.setProperty("--lines", lines); const w = b.offsetWidth, h = b.offsetHeight, t = a.tagY - h - 7;
@@ -411,7 +413,8 @@ const actors = new Map();
 const px = n => n.toFixed(2) + "px";
 class Dude {
   constructor(k, x) {
-    this.k = k; this.x = x; this.y = 0; this.dir = 1; this.mode = "walk"; this.t = 0; this.step = Math.random() * 6; this.hops = 0; this.hopT = 0; this.lastHop = 0;
+    this.k = k; this.x = x; this.y = 0; this.lift = 0; this.sit = 0;   // lift: how far up the pile he is. sit: 0 standing, 1 sitting asleep
+    this.dir = 1; this.mode = "walk"; this.t = 0; this.step = Math.random() * 6; this.hops = 0; this.hopT = 0; this.lastHop = 0;
     this.node = el("div", "dude"); this.fig = el("div", "fig"); this.tag = el("div", "tag"); this.node.append(this.fig, this.tag); yard.appendChild(this.node); this.dress(); this.go();
   }
   rec() { return S.who[this.k] || { n: this.k }; }
@@ -430,7 +433,8 @@ class Dude {
     const leg = () => { const d = limb("legs/" + L.legs, [], HIP); d.append(...on("feet")); return d; };
     this.legFar = leg(); this.legNear = leg(); this.armFar = limb("hands/" + L.hands, [], SHOULDER); this.armNear = limb("hands/" + L.hands, on("hand"), SHOULDER);
     const torso = this.torso = el("div", "limb"); torso.style.transformOrigin = `50% ${px((HIP[1] + 0) * u)}`;
-    const face = el("div", "limb"), [fx, fy, fs] = (PARTS.body[L.body] || {}).face || f.face; face.style.transformOrigin = `50% ${px(1010 * u)}`; face.style.transform = `translate(${px(fx * u)}, ${px(fy * u)}) scale(${fs || 1})`; face.append(...[...off.filter(id => PART(id) === "face"), ...(L.face ? ["face/" + L.face] : [])].map(id => img(id, cls(id))), ...on("eyes"));   // glasses move with the face
+    const eyes = this.dozing() ? "extra/sleeping face" : L.face && "face/" + L.face, before = this.blink; this.blink = null;
+    const face = el("div", "limb"), [fx, fy, fs] = (PARTS.body[L.body] || {}).face || f.face; face.style.transformOrigin = `50% ${px(1010 * u)}`; face.style.transform = `translate(${px(fx * u)}, ${px(fy * u)}) scale(${fs || 1})`; face.append(...[...off.filter(id => PART(id) === "face"), ...(before && before !== eyes ? [before] : [])].map(id => img(id, id === before ? "gone" : cls(id))), ...(eyes ? [img(eyes, before && before !== eyes ? "fade" : cls(eyes))] : []), ...on("eyes"));   // glasses move with the face
     const hats = el("div", "limb"), lift = f.top + 25 - BRIM; hats.style.transform = `translate(${px((f.hat - 1000) * u)}, ${px(lift * u)})`; hats.append(...on("head"));
     const neck = el("div", "limb"); neck.style.transform = `translate(${px(f.neck[0] * u)}, ${px(f.neck[1] * u)})`; neck.append(...on("neck"));
     const other = all.filter(id => !["head", "neck", "eyes", "hand", "feet"].includes(GEAR[id].slot)).map(gear);
@@ -443,6 +447,25 @@ class Dude {
   name(extra, off) {
     const n = this.rec().n || this.k; this.tag.replaceChildren(document.createTextNode(n.length > 18 ? n.slice(0, 17) + "\u2026" : n)); if (extra) this.tag.append(" ", el("b", "", (off ? "" : "+ ") + extra));
     this.half = this.tag.offsetWidth / 2; clearTimeout(this.nt); if (extra) this.nt = setTimeout(() => this.name(), 6000);
+  }
+  dozing() { return !!this.bed && this.bed.phase === "asleep"; }
+  // nobody has heard from his viewer for a while: over to the corner, up onto the pile, down on his bottom, eyes shut. now: he's there already (after a reload)
+  nod(now) {
+    hush(this); this.quiet(); this.hops = 0; BED.push(this); const [x, h, dir] = nest(BED.length - 1); this.bed = { phase: "go", t: 0 };
+    if (!now) { this.mode = "walk"; this.to = x; return; }
+    this.mode = "nap"; this.x = x; this.lift = h; this.dir = dir; this.sit = 1; this.tuck(); this.bed.phase = "asleep"; this.node.classList.add("nap"); this.dress();
+  }
+  tuck() { const i = BED.indexOf(this); $("bed").appendChild(this.node); this.node.style.zIndex = NEST.z[i]; Object.assign(this.bed, { t: 0, x0: this.x, h0: this.lift, to: nest(i) }); }
+  move() { if (this.bed.phase === "go") { this.to = nest(BED.indexOf(this))[0]; return; } this.bed.next = true; }   // someone under him got up: he comes down into that place
+  wake() {   // his viewer is back
+    const b = this.bed; if (!b) return; const i = BED.indexOf(this), last = BED.pop(); if (last !== this) { BED[i] = last; last.move(); }
+    const shut = this.dozing(); this.bed = null; this.mode = "rest"; this.t = 2.5; if (b.phase === "go") return; this.node.style.zIndex = ""; this.node.classList.remove("nap"); yard.appendChild(this.node); if (shut) { this.blink = "extra/sleeping face"; this.dress(); }
+  }
+  nap(dt) {
+    const b = this.bed, e = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }; b.t += dt; if (b.next && (b.phase === "asleep" || b.phase === "sit")) { b.next = false; this.tuck(); b.phase = b.phase === "asleep" ? "asleep" : "sit"; b.slide = true; }
+    const [x, h, dir] = b.to;
+    if (b.phase === "climb" || b.slide) { const long = b.slide ? 2.2 : 1.6, p = e(b.t / long); this.x = b.x0 + (x - b.x0) * p; this.lift = b.h0 + (h - b.h0) * p + (h > b.h0 ? 10 * Math.sin(Math.PI * p) : 0); if (b.t >= long) { this.dir = dir; b.t = 0; if (b.slide) b.slide = false; else b.phase = "sit"; } }
+    else if (b.phase === "sit") { this.sit = Math.min(1, this.sit + dt / 1.8); if (this.sit >= 1 && b.t > 2.6) { this.blink = "face/" + looks(this.rec()).face; b.phase = "asleep"; this.node.classList.add("nap"); this.dress(); } }
   }
   hop(n, now) { if (this.act || this.gas || this.mode === "leave" || (!now && Date.now() - this.lastHop < 4000)) return; this.lastHop = Date.now(); this.hops = Math.max(this.hops, n); }
   go() { this.to = spot(this); this.mode = "walk"; if (Math.abs(this.to - this.x) > 2) this.dir = this.to > this.x ? 1 : -1; }
@@ -457,6 +480,7 @@ class Dude {
   }
   // he stops, gets bigger so everyone sees whose he is, bends forward, and a small cloud puffs out behind. Then back to his own size and on he walks
   toot() {
+    this.wake();
     if (this.act || this.gas || this.mode === "leave") return; hush(this); this.quiet(); this.hops = 0; this.hopT = 0;
     const tall = this.box * (FEET - this.top / U), big = Math.max(1, Math.min(GAS.size || 1.6, (LANE.floor - LANE.top - 32) / tall)), R = LANE.right, x = this.x;
     if (x < 200) this.dir = -1; else if (x > R - 200) this.dir = 1;   // near an edge he turns, so the cloud has room
@@ -469,10 +493,10 @@ class Dude {
     if (!this.gas) return; this.gas = null; this.puff.remove(); this.node.classList.remove("loud"); this.tag.style.top = this.tagY + "px"; if (!on) return;
     yard.appendChild(this.node); this.name(); this.go();
   }
-  leave() { hush(this); this.quiet(); this.calm(true); if (this.act) { this.act.steps = []; this.act.bye = true; return; } this.mode = "leave"; this.to = -SIZE * 1.4; this.dir = -1; this.hops = 0; }
+  leave() { this.wake(); hush(this); this.quiet(); this.calm(true); if (this.act) { this.act.steps = []; this.act.bye = true; return; } this.mode = "leave"; this.to = -SIZE * 1.4; this.dir = -1; this.hops = 0; }
   // his turn: up from the bottom (or out of nowhere), dressed one thing at a time, then down again
   star(q, here) {
-    hush(this); this.quiet(); this.calm();
+    this.wake(); hush(this); this.quiet(); this.calm();
     const s0 = this.box / BIG; this.act = q; q.x0 = this.x; q.s0 = s0; q.phase = here ? "rise" : "in"; q.t = 0; this.hops = 0; this.hopT = 0; this.dir = 1; this.mode = "rest"; this.t = 0;
     front.appendChild(this.node); this.node.classList.add("big");
     if (!here && q.steps[0].fly && PART(q.steps[0].fly) === "body") { this.dress(); this.piece(); } else { this.dress(); if (!here) this.fig.classList.add("fade"); }
@@ -497,7 +521,7 @@ class Dude {
     this.fig.classList.remove("fade", "gone"); this.node.classList.remove("big"); yard.appendChild(this.node); this.dress(); if (q.note) this.name(q.note, /^(no |\S+ is for subs)/.test(q.note)); if (q.bye || S.off) this.leave(); else { this.go(); this.hop(1, true); } setTimeout(next, 800);
   }
   tick(dt) {
-    if (this.words) this.chat();
+    if (this.words) this.chat(); if (this.mode === "nap") this.nap(dt); else if (this.sit || this.lift) { this.sit = Math.max(0, this.sit - dt / .9); this.lift = Math.max(0, this.lift - dt * 110); }
     let y = 0, swing = 0, arms = 0, lean = 0, big = 1;
     if (this.act) { const [h, s] = this.turn(dt); y = -h; big = s; this.step += dt * 1.6; if (this.act) { arms = 5 * Math.sin(this.step); lean = .8 * Math.sin(this.step * .7); this.tag.style.top = LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - 38 + "px"; } } const u = this.u, f = this.f, g = this.gas; let bend = 0;
     if (g) {
@@ -512,24 +536,44 @@ class Dude {
       }
     }
     if (!this.act && !g && this.mode === "rest") { this.t -= dt; if (this.t <= 0) { hush(this); this.go(); } }
-    if (!this.act && !g && this.mode !== "rest") {
+    if (!this.act && !g && this.mode !== "rest" && this.mode !== "nap" && !this.sit) {
       const v = SPEED * (this.glide ? 1.35 : 1) * dt, d = this.to - this.x; this.dir = d < 0 ? -1 : 1;
-      if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } this.mode = "rest"; if (telling === this) { this.dir = 1; this.t = HINT; bubble(this); } else this.t = hidden(this.x) ? 5 : rnd(REST[0], REST[1]); }
+      if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } if (this.bed) { this.mode = "nap"; this.tuck(); this.bed.phase = "climb"; } else { this.mode = "rest"; if (telling === this) { this.dir = 1; this.t = HINT; bubble(this); } else this.t = hidden(this.x) ? 5 : rnd(REST[0], REST[1]); } }
       else { this.x += Math.sign(d) * v; if (this.glide) lean = 3; else { this.step += dt * 4.6; const w = Math.sin(this.step); swing = 23 * w; arms = 13 * w; y = -2.5 * Math.abs(Math.cos(this.step)); lean = 1.6 * w; } }
     }
     let up = 0; const room = Math.max(5, Math.min(HOP, this.tagY - 2));
-    if (this.hops > 0) { this.hopT += dt / 0.62; if (this.hopT >= 1) { this.hopT = 0; this.hops--; } else { up = Math.sin(Math.PI * this.hopT); y = -room * up; swing = swing * (1 - up) + 20 * up; } }
+    if (this.hops > 0 && this.sit < .3) { this.hopT += dt / 0.62; if (this.hopT >= 1) { this.hopT = 0; this.hops--; } else { up = Math.sin(Math.PI * this.hopT); y = -room * up; swing = swing * (1 - up) + 20 * up; } }
+    const s = this.sit * this.sit * (3 - 2 * this.sit); if (s) { const i = Math.max(0, BED.indexOf(this)); big *= 1 + (NEST.size / this.usual() - 1) * s; this.breath = (this.breath || Math.random() * 6) + dt * 1.5; lean = lean * (1 - s) + s * (NEST.tilt[i] + Math.sin(this.breath)); swing *= 1 - s; y += 380 * u * big * s; } y -= this.lift;   // asleep: everyone the same size, breathing slowly
     this.node.style.transform = `translate(${this.x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     this.fig.style.transform = `scale(${(this.dir * big).toFixed(4)}, ${big.toFixed(4)})`;
-    this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, 0) rotate(${swing.toFixed(1)}deg)`;
-    this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, 0) rotate(${(-swing).toFixed(1)}deg)`;
+    this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, 0) rotate(${(swing - 84 * s).toFixed(1)}deg)`;
+    this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, 0) rotate(${(-swing - 70 * s).toFixed(1)}deg)`;
     this.torso.style.transform = `translate(0, ${px(f.dy * u)}) rotate(${lean.toFixed(1)}deg)`;
-    this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u)}, 0) rotate(${(-arms - 55 * up + 22 * bend).toFixed(1)}deg)`;
-    this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u)}, 0) rotate(${(-arms + 55 * up - 22 * bend).toFixed(1)}deg) scaleX(-1)`;
+    this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u)}, 0) rotate(${(-arms - 55 * up + 22 * bend + 46 * s).toFixed(1)}deg)`;
+    this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u)}, 0) rotate(${(-arms + 55 * up - 22 * bend - 46 * s).toFixed(1)}deg) scaleX(-1)`;
     const inn = Math.max(0, Math.min(1, 1 + this.x / (SIZE / 2)));   // the name stays readable at the edges, and slides off with him when he goes
     this.tag.style.left = Math.max(0, this.half + 4 - this.x) * inn + Math.min(0, LANE.right - 6 - this.half - this.x) + "px";
   }
-  remove() { hush(this); this.quiet(); clearTimeout(this.nt); this.node.remove(); if (actors.get(this.k) === this) actors.delete(this.k); }
+  remove() { this.wake(); hush(this); this.quiet(); clearTimeout(this.nt); this.node.remove(); if (actors.get(this.k) === this) actors.delete(this.k); }
+}
+/* ---------- the nap corner: quiet ones go and sleep in a small pile at the left ---------- */
+// Three rows, so the whole pile stays in the strip under the drawing and the pick menu. When somebody gets up, the one on top takes the empty place.
+const NAP = D.nap || {}, NAPMS = (NAP.minutes || 10) * 60000, NAPS = NAP.on === false ? 0 : Math.max(0, Math.min(6, NAP.most == null ? 6 : NAP.most)), BED = [];
+const NEST = { size: SIZE * (NAP.size || 1), spots: [[0, 0, 1], [1, 0, 1], [.5, 1, 1], [2, 0, -1], [1.5, 1, -1], [1, 2, 1]], tilt: [-7, 5, -5, 7, 6, -9], z: [3, 4, 2, 5, 2, 1], top: () => NEST.size * .45 + (BED.length ? Math.max(...BED.map((a, i) => nest(i)[1])) : 0) };
+function nest(i) { const [c, r, dir] = NEST.spots[i], k = NEST.size / 170; return [(46 + 62 * c) * k, 50 * r * k, dir]; }
+const pile = () => BED.length ? Math.max(...BED.map((a, i) => nest(i)[0])) + NEST.size * .24 : 0;   // how far right it reaches
+function naps() {   // once a second
+  if (!ready || !NAPS || S.off) return; const now = Date.now(), quiet = a => now - ((S.who[a.k] || {}).at || 0); actors.forEach(a => { if (a.bed && quiet(a) < NAPMS) a.wake(); });
+  if (onNow || BED.length >= NAPS || BED.some(a => a.bed.phase === "go" || a.bed.phase === "climb")) return;   // one at a time
+  const tired = [...actors.values()].filter(a => !a.bed && a.mode === "rest" && mayNap(a) && quiet(a) > NAPMS).sort((p, q) => quiet(q) - quiet(p))[0]; if (tired) tired.nod();
+}
+const mayNap = a => (NAP.mine || a.k !== low(C.channel)) && !a.act && !a.gas && !a.words && telling !== a && !VIEW.has(a.k) && !S.menus.some(m => m.k === a.k);
+let lastZ = 0, whoseZ = 0;
+function zs() {   // one Z at a time drifts up from the pile, each from the next one asleep
+  const up = BED.filter(a => a.dozing() && !a.bed.slide), now = Date.now(); if (!up.length || now - lastZ < (NAP.zSeconds || 2) * 1000) return; lastZ = now; const a = up[whoseZ++ % up.length];
+  const z = el("div", "z"), i = el("img"), [x1, y1, x2, y2] = BOX["extra/floating Z"], k = 1 / Math.max(x2 - x1, y2 - y1, 300), wide = NEST.size * .27; i.alt = ""; i.src = PIC["extra/floating Z"];
+  Object.assign(i.style, { width: U * k * 100 + "%", left: 50 - (x1 + x2) / 2 * k * 100 + "%", top: 50 - (y1 + y2) / 2 * k * 100 + "%" }); z.append(i);
+  Object.assign(z.style, { width: wide + "px", height: wide + "px", left: Math.max(14, Math.min(180 - wide - 14, a.x + a.dir * wide * .5 - wide / 2)) + "px", top: LANE.floor - a.lift - NEST.size * (1500 - a.f.top - a.f.dy) / U - wide + "px" }); $("zs").append(z); setTimeout(() => z.remove(), 7200);
 }
 // a place to stand: away from the others, and not behind a doodle note if there's room elsewhere
 let covered = [];   // [left, right] of each note
@@ -537,7 +581,7 @@ const hidden = x => covered.some(([a, b]) => x > a - 34 && x < b + 34);
 function spot(me) {
   let best = me.x, score = -1e9;
   for (let i = 0; i < 40; i++) {
-    const x = rnd(LANE.x1, LANE.x2); let near = 1e9; actors.forEach(o => { if (o !== me && o.mode !== "leave") near = Math.min(near, Math.abs((o.mode === "walk" ? o.to : o.x) - x)); });
+    const x = rnd(Math.max(LANE.x1, pile() + 40), LANE.x2); let near = 1e9; actors.forEach(o => { if (o !== me && o.mode !== "leave") near = Math.min(near, Math.abs((o.mode === "walk" ? o.to : o.x) - x)); });
     const s = Math.min(near, 130) - (hidden(x) ? 60 : 0) - (Math.abs(x - me.x) < 90 ? 40 : 0) + Math.random() * 12;
     if (s > score) { score = s; best = x; }
   }
@@ -545,10 +589,10 @@ function spot(me) {
 }
 function show(k, at) {   // bring him on, from the left edge (or already standing there after a reload)
   if (S.off || !ready) return; let a = actors.get(k);
-  if (a && a.mode !== "leave") return a;
+  if (a && a.mode !== "leave") { a.wake(); return a; }
   if (a) { a.mode = "walk"; a.go(); return a; }
   const here = [...actors.values()].filter(o => o.mode !== "leave");
-  if (here.length >= MOST) here.filter(o => !VIEW.has(o.k)).sort((p, q) => (isPlain(q.rec()) - isPlain(p.rec())) || (p.rec().at || 0) - (q.rec().at || 0)).slice(0, here.length - MOST + 1).forEach(o => { o.leave(); });
+  if (here.length >= MOST) here.filter(o => !VIEW.has(o.k)).sort((p, q) => (!!q.bed - !!p.bed) || (isPlain(q.rec()) - isPlain(p.rec())) || (p.rec().at || 0) - (q.rec().at || 0)).slice(0, here.length - MOST + 1).forEach(o => { o.leave(); });
   const line = Math.min(...[...actors.values()].filter(o => o.x < 0 && o.mode !== "leave").map(o => o.x - 95), -SIZE / 2);   // several at once come on in single file
   a = new Dude(k, at == null ? line : at); actors.set(k, a); return a;
 }
@@ -558,7 +602,7 @@ function sync() {   // after a reload, or when the other scene's page changed so
   shows(); menus();
   actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); else if (!a.act && a._w !== a.sign()) a.dress(); });
   Object.entries(S.who).filter(([k, r]) => isOut(r) && !actors.has(k) && !VIEW.has(k)).sort((p, q) => q[1].at - p[1].at).slice(0, Math.max(0, MOST - actors.size)).forEach(([k, r]) => { if (r.told && Date.now() - r.told < 10000 && untold(r)) { const a = show(k); if (a) greet(a); return; }   // the other scene's page just heard them
-    const a = show(k, 0); if (a) { a.x = spot(a); a.mode = "rest"; a.t = rnd(3, 15); } });
+    const a = show(k, 0); if (a && Date.now() - (r.at || 0) > NAPMS && BED.length < NAPS && mayNap(a)) return a.nod(true); if (a) { a.x = spot(a); a.mode = "rest"; a.t = rnd(3, 15); } });
 }
 
 /* ---------- the doodle notes: he passes behind them, so the words stay readable ---------- */
@@ -680,16 +724,16 @@ const dressAll = () => actors.forEach(a => a.dress());
 async function start() {
   notes(); setInterval(notes, 1000); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { mask(); actors.forEach(a => a.name()); });
   const all = []; TYPES.forEach(t => Object.entries(PARTS[t] || {}).forEach(([n, d]) => all.push(loadPart(t, n, d.file)))); Object.entries(GEAR).forEach(([n, d]) => all.push(loadPart("gear", n, d.file)));
-  all.push(loadPart("extra", "cloud", GAS.cloud)); await Promise.all(all);
+  all.push(loadPart("extra", "cloud", GAS.cloud), loadPart("extra", "sleeping face", NAP.face), loadPart("extra", "floating Z", NAP.z)); await Promise.all(all);
   change(s => { for (const [k, r] of Object.entries(s.who)) if (isPlain(r) && !r.bye && Date.now() - (r.at || 0) > 60 * 86400000) delete s.who[k]; });   // plain ones nobody has used in two months
   change(s => { s.menus = s.menus.filter(m => Date.now() - Math.max(m.at, m.until) < 1800000); });
-  ready = true; sync(); requestAnimationFrame(frame); setInterval(menus, 500);
+  ready = true; sync(); requestAnimationFrame(frame); setInterval(menus, 500); setInterval(naps, 1000); setInterval(zs, 250);
   setInterval(() => actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); }), 30000);   // quiet for a long while: he strolls off
   addEventListener("storage", e => { if (e.key === KEY) sync(); if (e.key === "hlk-fart-cue") called(); if (e.key === "hlk-fart") sniff(); }); setInterval(() => { called(); sniff(); }, 120);
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker();
 }
-const api = { pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=11"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=12"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();

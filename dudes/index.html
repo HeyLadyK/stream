@@ -37,6 +37,10 @@
   .dude .puff { position: absolute; left: 0; top: 0; opacity: 0; } .dude .puff img { position: absolute; }
   .dude.loud .tag { font-size: 28px; padding: 1px 9px 3px; }
   .dude .tag { position: absolute; white-space: nowrap; transform: translateX(-50%); padding: 1px 7px 2px; background: #2a1a0e; color: #efe3c4; font: 20px/1 VT323, monospace; border-radius: 3px; }
+  /* the nap corner. Names go while they sleep, so the pile stays readable, and come back when they wake */
+  #bed { position: absolute; left: 0; top: 0; z-index: 0; } .dude .tag { transition: opacity .8s; } .dude.nap .tag { opacity: 0; }
+  #zs { position: absolute; left: 0; top: 0; pointer-events: none; } #zs .z { position: absolute; opacity: 0; animation: zz 7s linear both; } #zs .z img { position: absolute; }
+  @keyframes zz { 0% { transform: translate(0, 10px) scale(.4) rotate(-6deg); opacity: 0; } 15% { opacity: .95; } 35% { transform: translate(13px, -52px) scale(.68) rotate(5deg); } 65% { transform: translate(-9px, -112px) scale(.95) rotate(-5deg); opacity: .8; } 100% { transform: translate(9px, -185px) scale(1.2) rotate(6deg); opacity: 0; } }
   .dude .tag b { font-weight: normal; color: #ffd27a; }
   /* what a new viewer's dude says, beside him in the strip he walks on */
   #hint { position: absolute; opacity: 0; transition: opacity .6s; pointer-events: none; white-space: nowrap; padding: 6px 14px 8px; background: #efe3c4; color: #2a1a0e; border: 3px solid #2a1a0e; border-radius: 16px; box-shadow: 3px 4px 0 rgba(0,0,0,.35); font: 28px/1 VT323, monospace; }
@@ -88,7 +92,8 @@
 <div id="stage">
   <div id="back" hidden></div>
   <div id="notes" aria-hidden="true"></div>
-  <div id="yard"></div>
+  <div id="yard"><div id="bed"></div></div>
+  <div id="zs"></div>
   <div id="talk"></div>
   <div id="hint"></div>
   <div id="menu"></div>
@@ -97,7 +102,7 @@
 <div id="panel" hidden></div>
 <script src="../config.js?v=69"></script>
 <script src="../shop.js?v=3"></script>
-<script src="dudes-config.js?v=14"></script>
-<script src="dudes.js?v=20"></script>
+<script src="dudes-config.js?v=15"></script>
+<script src="dudes.js?v=21"></script>
 </body>
 </html>

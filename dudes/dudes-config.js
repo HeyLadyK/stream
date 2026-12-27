@@ -118,6 +118,20 @@ window.HLK_DUDES = {
     puffAfter: 0.6     // seconds from the sound's cue to the puff: the time he gets to grow and bend
   },
 
+  // ---------- THE NAP CORNER ----------
+  // When a viewer hasn't typed anything for a while, theirs walks to the left corner, sits down on the pile and falls asleep, and slow Z's
+  // drift up. He wakes the moment they chat or redeem something. Names are hidden while they sleep. After quietMinutes (below) he goes home.
+  nap: {
+    on: true,
+    minutes: 10,       // how long someone has to be quiet
+    most: 6,           // asleep at once, six at most (three rows, so the pile stays below the drawing). Any more keep strolling
+    face: "",          // Lady K's drawing of the sleeping face, "art/sleeping.png". Everyone asleep has this one. "" shows a plain stand-in
+    z: "",             // Lady K's drawing of one Z, "art/z.png". The page makes it drift, grow and fade
+    zSeconds: 2,       // a new Z this often, from the whole pile together
+    size: 1,           // how big they are asleep (1 is the usual size, for grown ones too)
+    mine: false        // true lets Lady K's own one fall asleep too
+  },
+
   // ---------- HOW THEY BEHAVE ----------
   size: 170,             // the canvas's height on stream, in pixels (he's about two thirds of it; the rest is hat room)
   sizeInGame: 150,       // the same in the gaming layout (?game=1), where there's a little less room

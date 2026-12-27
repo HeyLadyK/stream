@@ -52,7 +52,14 @@ window.HLK_DUDES_DEMO = api => {
     let n = 0; const fix = setInterval(() => { try { f.contentDocument.querySelectorAll(".tag").forEach(t => { if (/ did it$/.test(t.textContent)) t.textContent = name + " did it"; }); } catch (e) {} if (++n > 100) clearInterval(fix); }, 50);   // the overlay's own demo button makes up a name
     tell(had ? name + " redeemed FART" : name + " redeemed FART with nobody on screen, so the overlay plays the sound and writes the name"); };
   btn(d, "FART", () => fart(who)); btn(d, "Someone with nobody on screen", () => fart("just_lurking"));
-  d = row("8. More to try");
+  d = row("8. They go quiet, and nap in the left corner");
+  // the ten minutes are skipped here: their last message is made to look older than it is
+  const old = names => api.change(s => names.forEach((p, i) => { const r = s.who[p.toLowerCase()]; if (r) r.at = Date.now() - api.NAPMS - 60000 + i * 1000; }));
+  const all = (names, then) => { names.forEach(p => { if (!api.actors.has(p.toLowerCase())) type(p, "hello!"); }); setTimeout(() => { old(names); names.forEach(p => { const a = api.actors.get(p.toLowerCase()); if (a && !a.act && !a.gas && !a.bed) { a.quiet(); if (a.x > 60) a.mode = "rest"; } }); then(); }, 200); };
+  btn(d, "Quiet for ten minutes", () => all([who], () => tell(who + " has been quiet, so theirs walks over to the corner")));
+  btn(d, "Six asleep already (skips the walk)", () => all(people.slice(0, 6), () => { people.slice(0, 6).forEach(p => { const a = api.actors.get(p.toLowerCase()); if (a && !a.bed && !a.act && api.BED.length < 6) a.nod(true); }); tell("Six quiet viewers, asleep in the corner"); }));
+  btn(d, "They chat again (he wakes up)", () => type(who, "I'm back!"));
+  d = row("9. More to try");
   btn(d, "A crowd: 14 viewers chat", () => people.forEach((p, i) => setTimeout(() => { type(p, "hello!"); if (i % 4) redeem(p, CUSTOM, "surprise" + (i % 3 ? ", " + Object.keys(api.GEAR)[i % Object.keys(api.GEAR).length] : "")); if (i % 5 === 1) redeem(p, GROW); }, i * 500)));
   btn(d, "Two redeem at once, and pick", () => { redeem("TapeHead88", CUSTOM); redeem("GlitterGhoul", CUSTOM); setTimeout(() => type("TapeHead88", "2 6"), 3000); setTimeout(() => type("GlitterGhoul", "3 5 7"), 5000); });
   btn(d, "Four come in at once (they take turns)", () => [["TapeHead88", "banana, sleepy"], ["GlitterGhoul", "top hat"], ["radarlove", "eyeball, grumpy, bow tie"], ["orbit_olive", "surprise"]].forEach(([p, t]) => redeem(p, CUSTOM, t)));
@@ -62,12 +69,12 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "Lady K types !dude", () => type("LadyK", "!dude", "broadcaster/1")); btn(d, "A viewer types !dudes off (ignored)", () => type("vhs_val", "!dudes off"));
   btn(d, "Start over", () => { localStorage.removeItem(api.KEY); location.reload(); });
   const press = t => { try { const b = [...f.contentDocument.querySelectorAll("#demoPanel button")].find(b => b.textContent === t); if (b) b.click(); tell(b ? `Overlay: ${t}` : "The overlay is still loading"); } catch (e) { tell("The overlay behind isn't reachable here"); } };
-  d = row("9. With the overlay's own alerts and notes");
+  d = row("10. With the overlay's own alerts and notes");
   (api.GAME ? [] : [["Add a doodle note", "Doodle request"], ["Take a doodle note off", "Mod types !done"]]).concat([["Hydrate alert", "Hydrate"], ["Magazine page", "Magazine page"], ["Horoscope", "Horoscope"], ["Shop tip", "Shop tip"], ["Commercial", "Commercial"], ["Flying saucer", "UFO"]]).forEach(([t, b]) => btn(d, t, () => press(b)));
 
   // try drawings straight from the iPad or PC: the files stay in this browser, nothing is uploaded
-  const ORDER = [...api.TYPES.flatMap(t => Object.keys(api.PARTS[t]).map(n => [t, n])), ...Object.keys(api.GEAR).map(n => ["gear", n])];
-  d = row("10. Try your own drawings");
+  const ORDER = [...api.TYPES.flatMap(t => Object.keys(api.PARTS[t]).map(n => [t, n])), ...Object.keys(api.GEAR).map(n => ["gear", n]), ["extra", "sleeping face"], ["extra", "floating Z"], ["extra", "cloud"]];
+  d = row("11. Try your own drawings");
   d.appendChild(el("p", "", "Pick the PNGs together. They're only shown on this page, never uploaded, and a reload clears them. A file with a part's name in it (banana, grumpy) goes to that part. Files numbered by Procreate are read in this order: " + ORDER.map(([, n], i) => `${i + 1} ${n}`).join(", ") + "."));
   const inp = el("input"); inp.type = "file"; inp.accept = "image/png,image/webp"; inp.multiple = true; inp.setAttribute("aria-label", "Your drawings"); d.appendChild(inp);
   const tried = el("div"); tried.id = "tried"; d.appendChild(tried);
@@ -80,7 +87,7 @@ window.HLK_DUDES_DEMO = api => {
     const got = new Map(), lines = [], sizes = new Set();
     for (const file of [...inp.files]) { const s = slotOf(file.name) || ORDER.find(o => !got.has(o)), p = s && await look(file);   // a name that says nothing takes the next empty place
       if (!s) { lines.push(`${file.name}: no place left for this one`); continue; } if (!p) { lines.push(`${file.name}: couldn't be opened`); continue; }
-      got.set(s, p.url); sizes.add(p.w + " x " + p.h); lines.push(`${file.name}: ${s[0] === "gear" ? "" : s[0] + ", "}${s[1]}${p.solid ? " (its background isn't see-through: hide the Background layer and export again)" : ""}${p.w !== p.h ? " (not a square canvas)" : ""}`); }
+      got.set(s, p.url); sizes.add(p.w + " x " + p.h); lines.push(`${file.name}: ${/gear|extra/.test(s[0]) ? "" : s[0] + ", "}${s[1]}${p.solid ? " (its background isn't see-through: hide the Background layer and export again)" : ""}${p.w !== p.h ? " (not a square canvas)" : ""}`); }
     if (sizes.size > 1) lines.push(`These have different sizes (${[...sizes].join(", ")}), so parts may not line up. Export them all from one canvas.`);
     for (const [[t, n], url] of got) await api.loadPart(t, n, url);
     api.dressAll(); if (!api.actors.size) type(who, "hi everyone!"); tried.textContent = lines.join("\n") || "No pictures picked";
