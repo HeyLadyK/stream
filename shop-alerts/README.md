@@ -23,8 +23,8 @@ says whether both secrets are set. The word and the token stay in Cloudflare and
 
 Twitch sends the Doodle Request Power-up and channel point rewards straight to this Worker, with no Streamer.bot. The
 overlay shows a doodle alert and puts the viewer's words on a sticky note; the Doodle Dudes page uses the rewards. Customize
-my dude takes a body, face and accessories, like `banana, grumpy, bow tie`. Sub perks: subs change their Doodle Dude for
-free and can pick a gold crown (like `banana, crown`), Tier 2 gets one free doodle a calendar month, Tier 3 one a stream
+my dude brings up a pick menu on stream, and the viewer types numbers from it in chat. If they pick nothing, their points
+go back. Sub perks: subs change their Doodle Dude for free and can pick a gold crown, Tier 2 gets one free doodle a calendar month, Tier 3 one a stream
 (three free doodles a stream in all), and the point comes back. The bot posts from your own account, and every message it
 writes starts with [Bot] so people know you didn't type it. It answers !perks and, only once you turn it on, posts one
 message about every 15 minutes while you're live, taking turns, and only if someone has chatted since the last one.
@@ -47,6 +47,8 @@ Nothing posts in chat and no reward is made until you press its button in steps 
    Twitch, switched off. Don't make them by hand in Twitch: only the app that made a reward can give its points back.
    Then type !perks in your chat to try the bot: the answer comes from your account, starting with [Bot]. When you're
    happy, press Turn the sub perks on.
+   Made them before the pick menu came? Press Update the rewards (wording and text box only) once: Customize my dude and
+   the subs' one stop asking for text. The cost, and whether they're on, stay as they are.
 7. **Same page:** read the bot's messages. Each has its own button, and Tips and Doodle Slots start off. When you're happy
    with them, press Turn the bot's messages on.
 8. **Twitch:** turn the Doodle Request Power-up on and try it once yourself: your own use shows on stream and costs you no

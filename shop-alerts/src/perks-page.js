@@ -2,7 +2,7 @@
 import { PERKS } from "./perks-config.js";
 import { getSetting } from "./twitch.js";
 import { put, helix } from "./tokens.js";
-import { NEEDS, rewardIds, makeRewards, switchRewards } from "./perks.js";
+import { NEEDS, rewardIds, makeRewards, switchRewards, wanted } from "./perks.js";
 import { BOT } from "./bot-messages.js";
 import { page, perksOn, botOn, messages } from "./bot.js";
 
@@ -27,14 +27,14 @@ export async function perksPage(req, url, env, sameKey, f = fetch) {
       r.data.forEach(s => { if (s.user_id !== me) n[Math.min(3, Math.max(1, Number(s.tier) / 1000)) - 1]++; }); c = (r.body.pagination || {}).cursor || ""; more = !!c; if (!c) break; }
     if (n[0] >= 0) counts = `Subs right now: ${n[0]} at Tier 1, ${n[1]} at Tier 2, ${n[2]} at Tier 3${more ? " (of the first 500)" : ""}.`; }
   const btn = (d, t) => `<form method="post" action="/perks"><input type="hidden" name="key" value="${esc(key)}"><input type="hidden" name="do" value="${d}"><button>${t}</button></form>`;
-  const made = Object.keys(PERKS.rewards).every(k => ids[k]);
+  const made = wanted().every(([k]) => ids[k]);
   return page("Sub perks and the chat bot", [
     ...said.map(s => `<p><b>${esc(s)}</b></p>`),
     `<h2>Connections</h2>`,
     !me ? "Your channel: not connected yet. Open /twitch/connect." : missing.length ? `Your channel: ${esc(await get("twitch_login"))}, but Twitch still needs: ${missing.join(", ")}. Open /twitch/connect again.` : `Your channel: ${esc(await get("twitch_login"))}, connected. ${counts}`,
     me ? `The bot (posts from your account, each line starting with [Bot]): hears chat: ${esc(hears || "not yet")}. ${esc(await get("bot_note"))}` : "The bot: connect your channel first.",
-    `<h2>The rewards</h2><ul>${Object.entries(PERKS.rewards).map(([k, w]) => `<li>${esc(w.title)}: ${w.cost} ${w.cost === 1 ? "point, given back" : "points"}${ids[k] ? " (made)" : ""}</li>`).join("")}</ul>`,
-    me && !missing.length ? (made ? btn("dudes-on", "Turn the two Doodle Dude rewards on") + btn("dudes-off", "Turn the two Doodle Dude rewards off") : btn("make", "Make these rewards on Twitch, switched off")) : "Connect your channel to make them.",
+    `<h2>The rewards</h2><ul>${wanted().map(([k, w]) => `<li>${esc(w.title)}: ${w.cost} ${w.cost === 1 ? "point, given back" : "points"}${ids[k] ? " (made)" : ""}</li>`).join("")}</ul>`,
+    me && !missing.length ? (made ? btn("dudes-on", "Turn the two Doodle Dude rewards on") + btn("dudes-off", "Turn the two Doodle Dude rewards off") + btn("make", "Update the rewards (wording and text box only)") : btn("make", "Make these rewards on Twitch, switched off")) : "Connect your channel to make them.",
     `<h2>Sub perks: ${on ? "on" : "off"}</h2>`, "On means the two sub rewards show in your channel points menu, and the bot answers this when someone types !perks:", `<p><i>${esc(PERKS.perksLine)}</i></p>`,
     btn(on ? "off" : "on", on ? "Turn the sub perks off" : "Turn the sub perks on"),
     `<h2>The bot's messages: ${talk ? "on" : "off"}</h2>`, `While you're live, the bot posts one of these about every ${BOT.everyMinutes} minutes, taking turns. It skips the ones that are off.`,

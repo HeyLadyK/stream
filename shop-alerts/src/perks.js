@@ -93,17 +93,39 @@ async function claim(env, ev, tier, live) {
   return "";
 }
 
+/* The Doodle Dudes page says how a pick menu ended. Something picked: the redeem is ticked off. Nothing: the points go back.
+   Twitch only allows this once for each redeem, so the drawing and gaming pages can both say it. */
+export async function menuEnded(env, id, picked, f = fetch) {
+  if (!/^[\w-]{8,80}$/.test(String(id || ""))) return "no id";
+  const me = await channel(env), ids = await rewardIds(env);
+  for (const [k, w] of Object.entries(PERKS.rewards)) if (w.menu && ids[k]) {
+    const q = `channel_points/custom_rewards/redemptions?broadcaster_id=${me}&reward_id=${ids[k]}&id=${encodeURIComponent(id)}`;
+    const r = await helix(env, "owner", "PATCH", q, { status: picked ? "FULFILLED" : "CANCELED" }, f);
+    if (r.status !== 200 || !r.data[0]) continue;   // a sub's free one (already given back), another reward's, or already dealt with
+    if (!picked) await say(env, `@${r.data[0].user_name || r.data[0].user_login} ${PERKS.say.noPick}`, null, f);
+    return picked ? "used" : "given back";
+  }
+  return "nothing to do";
+}
+
 /* ---------- making the rewards and switching them ---------- */
-export async function makeRewards(env, f = fetch) {   // only from Lady K's button. Every one is made switched off
+export const wanted = () => Object.entries(PERKS.rewards).filter(([, w]) => !w.later);
+// what a reward says and asks for. A perk or a menu one waits in the queue, because points can only be given back from there
+const shape = w => ({ prompt: w.prompt, is_user_input_required: !!w.text, should_redemptions_skip_request_queue: !(w.perk || w.menu) });
+export async function makeRewards(env, f = fetch) {   // only from Lady K's button. New ones are made switched off; ones already made get their wording and text box brought up to date
   const me = await channel(env), ids = await rewardIds(env), out = [];
   const have = await helix(env, "owner", "GET", `channel_points/custom_rewards?broadcaster_id=${me}&only_manageable_rewards=true`, null, f);
   if (have.status !== 200) return ["Twitch said " + have.status + ". Connect again and allow every line."];
-  for (const [k, w] of Object.entries(PERKS.rewards)) {
+  for (const [k, w] of wanted()) {
     const old = have.data.find(x => x.id === ids[k]) || have.data.find(x => x.title.toLowerCase() === w.title.toLowerCase());
-    if (old) { ids[k] = old.id; out.push(`${w.title}: already made`); continue; }
+    if (old) {
+      ids[k] = old.id; const now = shape(w);
+      if (Object.keys(now).every(x => old[x] === now[x])) { out.push(`${w.title}: already made`); continue; }
+      const r = await helix(env, "owner", "PATCH", `channel_points/custom_rewards?broadcaster_id=${me}&id=${old.id}`, now, f);
+      out.push(`${w.title}: ${r.status === 200 ? "updated" : "not updated (Twitch said " + r.status + ")"}`); continue;
+    }
     delete ids[k];
-    const r = await helix(env, "owner", "POST", `channel_points/custom_rewards?broadcaster_id=${me}`, { title: w.title, cost: w.cost, prompt: w.prompt, is_enabled: false,
-      is_user_input_required: !!w.text, should_redemptions_skip_request_queue: !w.perk }, f);   // a perk waits in the queue for a second, because points can only be given back from there
+    const r = await helix(env, "owner", "POST", `channel_points/custom_rewards?broadcaster_id=${me}`, { title: w.title, cost: w.cost, is_enabled: false, ...shape(w) }, f);
     if (r.status === 200 && r.data[0]) { ids[k] = r.data[0].id; out.push(`${w.title}: made, switched off`); }
     else out.push(`${w.title}: not made (${/DUPLICATE/i.test(JSON.stringify(r.body)) ? "a reward with that name was made in Twitch; delete it there first" : "Twitch said " + r.status})`);
   }
@@ -112,7 +134,7 @@ export async function makeRewards(env, f = fetch) {   // only from Lady K's butt
 }
 export async function switchRewards(env, perk, on, f = fetch) {
   const me = await channel(env), ids = await rewardIds(env); let ok = true;
-  for (const [k, w] of Object.entries(PERKS.rewards)) if (!!w.perk === perk) {
+  for (const [k, w] of wanted()) if (!!w.perk === perk) {
     if (!ids[k]) { ok = false; continue; }
     const r = await helix(env, "owner", "PATCH", `channel_points/custom_rewards?broadcaster_id=${me}&id=${ids[k]}`, { is_enabled: on }, f);
     if (r.status !== 200) ok = false;

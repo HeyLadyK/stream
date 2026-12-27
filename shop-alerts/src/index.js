@@ -15,6 +15,7 @@
 import { receiveTwitch, connect, done, statusLines } from "./twitch.js";
 import { tick } from "./bot.js";
 import { perksPage } from "./perks-page.js";
+import { menuEnded } from "./perks.js";
 
 const MAX_BODY = 256 * 1024;      // a real order message is far smaller
 const KEEP = 200;                 // newest alerts kept; older ones are deleted
@@ -131,6 +132,15 @@ async function events(url, env) {
   return json({ now: Date.now(), latest, events: list }, 200, OPEN);
 }
 
+// the Doodle Dudes page: a pick menu closed. { id: the redeem's id, picked: true or false }
+async function menuUsed(req, url, env) {
+  if (req.method !== "POST") return json({ error: "send a POST" }, 405, { ...OPEN, allow: "POST" });
+  if (!(await sameKey(url.searchParams.get("key"), env.OVERLAY_KEY))) return json({ error: "wrong key" }, 401, OPEN);
+  const raw = await req.text(); if (raw.length > 400) return json({ error: "too big" }, 413, OPEN);
+  let b; try { b = JSON.parse(raw) || {}; } catch (e) { return json({ error: "not JSON" }, 400, OPEN); }
+  return json({ ok: true, result: await menuEnded(env, b.id, b.picked === true) }, 200, OPEN);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -141,6 +151,7 @@ export default {
       if (path === "/twitch/connect") return await connect(url, env, sameKey);
       if (path === "/twitch/done") return await done(url, env);
       if (path === "/perks") return await perksPage(req, url, env, sameKey);
+      if (path === "/used") return await menuUsed(req, url, env);
       if (path === "/events") {
         if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...OPEN, "access-control-allow-methods": "GET" } });
         return await events(url, env);

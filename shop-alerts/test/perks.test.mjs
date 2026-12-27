@@ -15,7 +15,7 @@ const subSecret = createHmac("sha256", CSECRET).update("lady-k eventsub").digest
 const ME = "1337";
 
 function twitchWorld() {
-  const w = { subs: {}, live: null, rewards: [], back: [], said: [], eventsub: [], who: { id: ME, login: "ladyk" }, down: false, expireOwner: false, refreshes: 0, calls: 0 };
+  const w = { subs: {}, live: null, rewards: [], back: [], used: [], said: [], eventsub: [], who: { id: ME, login: "ladyk" }, down: false, expireOwner: false, refreshes: 0, calls: 0 };
   w.fetch = async (u, o = {}) => {
     w.calls++; const url = new URL(u), res = (j, s = 200) => new Response(s === 204 ? null : JSON.stringify(j), { status: s }), body = o.body ? String(o.body) : "";
     if (url.pathname === "/oauth2/token") {
@@ -33,7 +33,7 @@ function twitchWorld() {
       if (o.method === "GET") return res({ data: w.rewards });
       if (o.method === "POST") { const b = JSON.parse(body); if (w.taken === b.title) return res({ message: "CREATE_CUSTOM_REWARD_DUPLICATE_REWARD" }, 400); const r = { id: "rw" + (w.rewards.length + 1), ...b }; w.rewards.push(r); return res({ data: [r] }); }
       if (o.method === "PATCH") { const r = w.rewards.find(x => x.id === q.get("id")); Object.assign(r, JSON.parse(body)); return res({ data: [r] }); } }
-    if (p === "channel_points/custom_rewards/redemptions") { assert.ok(owner); assert.equal(JSON.parse(body).status, "CANCELED"); if (w.back.includes(q.get("id"))) return res({}, 400); w.back.push(q.get("id")); return res({ data: [{}] }); }
+    if (p === "channel_points/custom_rewards/redemptions") { assert.ok(owner); const st = JSON.parse(body).status, rid = q.get("id"); if (w.wrongReward && w.wrongReward !== q.get("reward_id")) return res({}, 404); if (w.back.includes(rid) || w.used.includes(rid)) return res({}, 400); (st === "CANCELED" ? w.back : w.used).push(rid); return res({ data: [{ user_login: "u9", user_name: "U9" }] }); }
     if (p === "chat/messages") { assert.equal(tok, "app-1", "the bot badge needs the app's token"); const b = JSON.parse(body); assert.equal(b.sender_id, ME, "the bot posts from her account"); assert.ok(b.message.startsWith("[Bot] "), "every line starts with [Bot]"); w.said.push(b.message.slice(6)); return res({ data: [{ message_id: "x", is_sent: true }] }); }
     if (p === "eventsub/subscriptions") { const b = JSON.parse(body); w.eventsub.push(b); return res({ data: [{}] }, 202); }
     return res({}, 404);
@@ -86,6 +86,23 @@ test("looking at the page changes nothing; the button makes four rewards, switch
   await press("make"); await press("make"); assert.equal(w.rewards.length, 4); assert.ok(w.rewards.every(r => r.is_enabled === false));
   await press("on"); assert.deepEqual(w.rewards.map(r => r.is_enabled), [false, false, true, true]);
   await press("dudes-on"); assert.ok(w.rewards.every(r => r.is_enabled)); await press("off"); assert.deepEqual(w.rewards.map(r => r.is_enabled), [true, true, false, false]);
+});
+test("rewards made before the pick menu: the button takes the text box off and changes nothing else", async t => {
+  const { w, go, press } = await set(t, { made: false }); await press("make"); const [c, , sc, d] = w.rewards;
+  for (const r of [c, sc]) Object.assign(r, { is_user_input_required: true, prompt: "Type the body", should_redemptions_skip_request_queue: r === c }); c.cost = 350; c.is_enabled = true; const others = JSON.stringify([w.rewards[1], d]);
+  const page = await (await go("/perks?key=" + KEY)).text(); assert.match(page, /Update the rewards/); assert.equal(c.is_user_input_required, true, "looking changes nothing");
+  const said = await press("make"); assert.match(said, /Customize my dude: updated/); assert.match(said, /Grow my dude: already made/); assert.equal(w.rewards.length, 4);
+  assert.deepEqual([c.is_user_input_required, c.should_redemptions_skip_request_queue, c.cost, c.is_enabled, sc.is_user_input_required, sc.is_enabled], [false, false, 350, true, false, false]);
+  assert.equal(JSON.stringify([w.rewards[1], d]), others); assert.equal(d.is_user_input_required, true, "a free doodle still says what to draw");
+  assert.match(await press("make"), /Customize my dude: already made/); assert.ok(!/1,?000/.test(page), "the 1,000 one isn't on the page yet");
+});
+test("a pick menu that closes: picks tick the redeem off, nothing picked gives the points back, once", async t => {
+  const { w, go } = await set(t); const used = (body, key = KEY) => go("/used?key=" + key, { method: "POST", body: JSON.stringify(body) }), what = async b => (await (await used(b)).json()).result;
+  w.wrongReward = w.rewards[0].id;
+  assert.equal((await used({ id: "redeem-0001", picked: false }, "nope")).status, 401); assert.equal((await go("/used?key=" + KEY)).status, 405); assert.equal((await go("/used?key=" + KEY, { method: "POST", body: "{" })).status, 400); assert.deepEqual([w.back, w.used], [[], []]);
+  assert.equal(await what({ id: "redeem-0001", picked: true }), "used"); assert.equal(await what({ id: "redeem-0001", picked: false }), "nothing to do"); assert.deepEqual(w.used, ["redeem-0001"]); assert.equal(w.said.length, 0);
+  assert.equal(await what({ id: "redeem-0002", picked: false }), "given back"); assert.equal(await what({ id: "redeem-0002", picked: false }), "nothing to do"); assert.deepEqual(w.back, ["redeem-0002"]); assert.deepEqual(w.said, ["@U9 " + PERKS.say.noPick]);
+  assert.equal(await what({ id: "../x", picked: true }), "no id"); assert.equal(await what({ picked: true }), "no id");
 });
 test("a reward already made by hand is reported, not duplicated", async t => {
   const { w, press } = await set(t, { made: false }); w.taken = PERKS.rewards.grow.title; assert.match(await press("make"), /Grow my dude: not made \(a reward with that name/);
@@ -163,6 +180,7 @@ test("the subs message points to !perks only once the perks are on", async t => 
   await press("bot-on"); heard(e); await tick(e); await press("on"); past("last_post", 16 * 60000); heard(e); await tick(e); assert.deepEqual(w.said, [subs.text, subs.withPerks]); assert.doesNotMatch(subs.text, /!perks/);
 });
 test("what the bot says fits Twitch's 500 characters, and months turn over on her clock", () => {
+  for (const r of Object.values(PERKS.rewards)) assert.ok(r.prompt.length <= 200 && r.title.length <= 45, r.title);   // Twitch's limits
   for (const s of [PERKS.perksLine, ...Object.values(PERKS.say), ...TALK.messages.flatMap(m => [m.text, m.withPerks || ""])]) assert.ok(s.length < 470);
   assert.equal(month(Date.parse("2027-01-01T07:59:00Z")), "2026-12"); assert.equal(month(Date.parse("2027-01-01T08:01:00Z")), "2027-01");
 });
