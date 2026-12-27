@@ -19,10 +19,14 @@ and the overlay asks it for new ones every 5 seconds. Emails, addresses, last na
 The test from step 3 shows a card that says "Test from Fourthwall". The Worker's own page (its address on its own)
 says whether both secrets are set. The word and the token stay in Cloudflare and OBS: never put them in these files.
 
-## Doodle Request Power-ups from Twitch (once, after the setup above)
+## Twitch: Doodle Request, channel point rewards, sub perks and the bot (once, after the setup above)
 
-A viewer uses the Doodle Request Power-up, the overlay shows the doodle alert and puts what they typed on a sticky
-note. Twitch sends it straight to this Worker, with no Streamer.bot.
+Twitch sends the Doodle Request Power-up and channel point rewards straight to this Worker, with no Streamer.bot. The
+overlay shows a doodle alert and puts the viewer's words on a sticky note; the Doodle Dudes page uses the rewards. Sub perks:
+subs change their Doodle Dude for free, Tier 2 gets one free doodle a calendar month, Tier 3 one a stream (three free doodles
+a stream in all), and the point comes back. Your own bot account answers !perks and, only once you turn it on, posts one
+message about every 15 minutes while you're live, taking turns, and only if someone has chatted since the last one.
+Nothing posts in chat and no reward is made until you press its button in steps 9 and 10.
 
 1. **Twitch:** go to https://dev.twitch.tv/console, choose Log in with Twitch, then Applications > Register Your Application.
    Name: anything, for example Lady K Overlay. OAuth Redirect URLs: the Worker's address with /twitch/done on the end.
@@ -31,13 +35,26 @@ note. Twitch sends it straight to this Worker, with no Streamer.bot.
 2. **Twitch:** choose Manage on the new app. Copy the Client ID. Choose New Secret and copy the Client Secret.
 3. **Cloudflare:** the Worker > Settings > Variables and Secrets > Add. Type Secret, name TWITCH_CLIENT_ID, value the
    Client ID. Add again: TWITCH_CLIENT_SECRET with the Client Secret. Choose Deploy.
-4. **Browser:** open the Worker's address with `/twitch/connect?key=<your word>` on the end. Twitch asks you to allow
-   the app to see your Bits (bits:read). Choose Authorize. The page should say Connected to Twitch.
-5. **Twitch:** turn the Doodle Request Power-up on. Try it once yourself: your own use shows on stream too and costs you no Bits.
-   Suggested in the Power-up's settings (your call): a 15 minute cooldown and one per viewer per stream.
+4. **Browser, signed in to Twitch as you:** open the Worker's address with `/twitch/connect?key=<your word>` on the end.
+   The page says what each permission is for. Choose Continue to Twitch, then Authorize. Twitch lists four lines: Bits,
+   channel point rewards, subscriptions and letting a chat bot in. The page should say Connected to Twitch, with both
+   Doodle Request and channel point rewards "coming to this Worker".
+5. **Twitch, in a private window:** make the bot its own account at twitch.tv. The same email as yours is fine.
+6. **Same private window, signed in as the bot:** open the Worker's address with `/twitch/connect-bot?key=<your word>`
+   on the end and choose Authorize. The page should say The bot is connected.
+7. **Add the bot's name** to `bots` in `../config.js`, so the overlay gives it no welcome card and no Doodle Dude.
+8. **OBS:** add the same `&shop=<the Worker's address>&shopkey=<your word>` to the end of the Doodle Dudes source's address.
+9. **Browser, as you:** open the Worker's address with `/perks?key=<your word>` on the end. Press Make these rewards on
+   Twitch, switched off. Don't make them by hand in Twitch: only the app that made a reward can give its points back.
+   Then type !perks in your chat to try the bot. When you're happy, press Turn the sub perks on.
+10. **Same page:** read the bot's messages. Each has its own button, and Tips and Doodle Slots start off. When you're happy
+    with them, press Turn the bot's messages on.
+11. **Twitch:** turn the Doodle Request Power-up on and try it once yourself: your own use shows on stream and costs you no
+    Bits. Suggested in the Power-up's settings (your call): a 15 minute cooldown and one per viewer per stream.
 
-The Worker's own page then says "Twitch Power-ups: connected". If you ever disconnect the app on Twitch
-(Settings > Connections), Power-ups stop; do step 4 again to start them.
+Kept in the database: your Twitch sign-in, encrypted, and a scrambled viewer number for each free doodle used. To stop
+everything: Twitch > Settings > Connections > the app > Disconnect (and the same on the bot's account). Do step 4 again to start.
+The bot's messages and how often it posts are in `src/bot-messages.js`; perk wording, costs and limits in `src/perks-config.js`.
 
 ## Settings
 

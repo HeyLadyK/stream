@@ -20,7 +20,9 @@
     const name = /@/.test(String(e.name || "")) ? "" : tidy(e.name, 32);
     if (e.type === "powerup")   // a Twitch Power-up: the viewer's words are the request, so they always show (tidied, no links)
       return { type: "powerup", seq: e.seq, name, test: e.test === true, id: tidy(e.id, 80), title: tidy(e.title, 40),
-        bits: Math.max(0, Math.floor(Number(e.bits) || 0)), message: tidy(e.message, 120) };
+        bits: Math.max(0, Math.floor(Number(e.bits) || 0)), free: e.free === true, message: tidy(e.message, 120) };
+    if (e.type === "redeem")   // a channel point reward: the dudes page uses these, the overlay skips them
+      return { type: "redeem", seq: e.seq, id: tidy(e.id, 80), title: tidy(e.title, 45), login: tidy(e.login, 32), name, message: tidy(e.message, 200) };
     const out = { type: e.type === "order" ? "order" : "tip", seq: e.seq, name, test: e.test === true,
       message: opt.showMessages === false ? "" : tidy(e.message, opt.maxMessage || 100) };
     if (out.type === "tip") {

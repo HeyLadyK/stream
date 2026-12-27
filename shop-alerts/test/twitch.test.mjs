@@ -5,6 +5,7 @@ import { createHmac } from "node:crypto";
 import worker from "../src/index.js";
 import { done } from "../src/twitch.js";
 import { fakeD1, KEY, ask } from "./helpers.mjs";
+const twitchLink = async r => r.headers.get("location") || ((await r.text()).match(/id="go" href="([^"]+)"/) || [])[1].replace(/&amp;/g, "&");
 
 const CID = "abc123clientid", CSECRET = "made-up-client-secret-0987654321";
 const env = () => ({ DB: fakeD1(), FOURTHWALL_SECRET: "x".repeat(20), OVERLAY_KEY: KEY, TWITCH_CLIENT_ID: CID, TWITCH_CLIENT_SECRET: CSECRET });
@@ -78,25 +79,27 @@ test("Twitch stopping the subscription shows on the Worker's page", async () => 
   assert.match(page, /Twitch app set: yes/);
 });
 
-test("connect needs the overlay key, then sends Lady K to Twitch asking only for bits:read", async () => {
+test("connect needs the overlay key, then sends Lady K to Twitch asking for only the four permissions it uses", async () => {
   const e = env();
   assert.equal((await worker.fetch(new Request(BASE + "/twitch/connect?key=nope"), e)).status, 401);
   const r = await worker.fetch(new Request(BASE + "/twitch/connect?key=" + KEY), e);
-  assert.equal(r.status, 302);
-  const to = new URL(r.headers.get("location"));
+  assert.equal(r.status, 200);
+  const html = await r.clone().text();
+  for (const s of ["bits:read", "channel:manage:redemptions", "channel:read:subscriptions", "channel:bot", "encrypted", "Disconnect"]) assert.ok(html.includes(s), "page explains " + s);
+  const to = new URL(await twitchLink(r));
   assert.equal(to.origin + to.pathname, "https://id.twitch.tv/oauth2/authorize");
-  assert.equal(to.searchParams.get("scope"), "bits:read"); assert.equal(to.searchParams.get("client_id"), CID);
+  assert.equal(to.searchParams.get("scope"), "bits:read channel:manage:redemptions channel:read:subscriptions channel:bot"); assert.equal(to.searchParams.get("client_id"), CID);
   assert.equal(to.searchParams.get("redirect_uri"), BASE + "/twitch/done");
 });
 
-test("coming back from Twitch signs up for Power-ups with the app's token and keeps no Twitch token", async () => {
+test("coming back from Twitch signs up for Power-ups with the app's token and keeps her sign-in only encrypted", async () => {
   const e = env();
-  const st = new URL((await worker.fetch(new Request(BASE + "/twitch/connect?key=" + KEY), e)).headers.get("location")).searchParams.get("state");
+  const st = new URL(await twitchLink(await worker.fetch(new Request(BASE + "/twitch/connect?key=" + KEY), e))).searchParams.get("state");
   const calls = [];
   const f = async (u, o = {}) => {
     calls.push({ u, o });
     const res = (j, s = 200) => new Response(JSON.stringify(j), { status: s });
-    if (u.endsWith("/oauth2/token") && String(o.body).includes("authorization_code")) return res({ access_token: "user-token-xyz" });
+    if (u.endsWith("/oauth2/token") && String(o.body).includes("authorization_code")) return res({ access_token: "user-token-xyz", refresh_token: "refresh-token-xyz", expires_in: 14000, scope: ["bits:read"] });
     if (u.endsWith("/oauth2/token")) return res({ access_token: "app-token-abc" });
     if (u.endsWith("/helix/users")) return res({ data: [{ id: "1337", login: "ladyk" }] });
     if (u.endsWith("/eventsub/subscriptions")) return res({ data: [{}] }, 202);
@@ -110,7 +113,22 @@ test("coming back from Twitch signs up for Power-ups with the app's token and ke
   assert.equal(b.type, "channel.custom_power_up_redemption.add"); assert.equal(b.condition.broadcaster_user_id, "1337");
   assert.equal(b.transport.callback, BASE + "/twitch"); assert.equal(b.transport.secret, subSecret);
   const kept = JSON.stringify(e.DB.raw.prepare("SELECT * FROM settings").all());
-  assert.ok(!kept.includes("token"), "no token kept"); assert.ok(kept.includes("1337"));
+  for (const t of ["user-token-xyz", "refresh-token-xyz", "app-token-abc"]) assert.ok(!kept.includes(t), t + " kept in the open"); assert.ok(kept.includes("1337"));
+});
+
+test("if Twitch refuses the channel point subscription, Doodle Request still connects and the page says which", async () => {
+  const e = env();
+  const st = new URL(await twitchLink(await worker.fetch(new Request(BASE + "/twitch/connect?key=" + KEY), e))).searchParams.get("state");
+  const f = async (u, o = {}) => {
+    const res = (j, s = 200) => new Response(JSON.stringify(j), { status: s });
+    if (u.endsWith("/oauth2/token")) return res({ access_token: "tok", refresh_token: "ref", expires_in: 14000, scope: ["bits:read"] });
+    if (u.endsWith("/helix/users")) return res({ data: [{ id: "1337", login: "ladyk" }] });
+    if (u.endsWith("/eventsub/subscriptions")) return JSON.parse(o.body).type.startsWith("channel.custom_power_up") ? res({ data: [{}] }, 202) : res({ message: "missing scope" }, 403);
+    return res({}, 404);
+  };
+  const r = await done(new URL(BASE + "/twitch/done?code=c0de&state=" + st), e, f);
+  const html = await r.text();
+  assert.equal(r.status, 200); assert.match(html, /Partly connected/); assert.match(html, /Power-ups: coming to this Worker/); assert.match(html, /Channel point rewards: Twitch said 403/);
 });
 
 test("a made-up or stale return from Twitch is turned away", async () => {

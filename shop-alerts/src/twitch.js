@@ -7,18 +7,27 @@
      TWITCH_CLIENT_ID      the app's Client ID
      TWITCH_CLIENT_SECRET  the app's Client Secret (the secret Twitch signs its messages with is made from it)
    Addresses:
-     GET  /twitch/connect?key=<overlay key>  Lady K opens this once; Twitch asks her to allow the app (bits:read)
+     GET  /twitch/connect?key=<overlay key>  Lady K opens this once: a page says what the app may do, then Twitch asks her to allow it
      GET  /twitch/done                       where Twitch sends her back; this signs up for the Power-up messages
      POST /twitch                            where Twitch sends Power-ups
-   No Twitch token is kept: the one from her sign-in is used once to learn her channel's number, then dropped.
+   Her sign-in is kept, encrypted, by tokens.js (through onConnected in perks.js), for sub tiers and giving points back.
+   Channel point redeems come the same way, as "redeem" cards: { type: "redeem", id, title, login, name, message }.
+   The overlay skips them; the Doodle Dudes page uses them. */
 
-   Channel point rewards could come the same way later: add channel.channel_points_custom_reward_redemption.add
-   to SUBSCRIBE and to TYPES, and channel:read:redemptions to SCOPES. Not turned on. */
+import { perkRedeem, onConnected } from "./perks.js";
+import { onChat } from "./bot.js";
 
 const enc = new TextEncoder();
 const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
-const SCOPES = ["bits:read"];
-const SUBSCRIBE = [{ type: "channel.custom_power_up_redemption.add", version: "1" }];
+const SCOPES = ["bits:read", "channel:manage:redemptions", "channel:read:subscriptions", "channel:bot"];
+const WHY = {   // what Twitch's permission screen lists, in plain words, for the page before it
+  "bits:read": "See when someone uses Bits or the Doodle Request Power-up, so the doodle shows on stream.",
+  "channel:manage:redemptions": "See channel point rewards being used, make the reward buttons you press on the perks page, and give a sub's point back.",
+  "channel:read:subscriptions": "See who subscribes and at which tier, so sub perks go to the right people.",
+  "channel:bot": "Let your own bot account read and post in your chat."
+};
+const NAMES = { "channel.custom_power_up_redemption.add": "Doodle Request and other Power-ups", "channel.channel_points_custom_reward_redemption.add": "Channel point rewards" };
+const SUBSCRIBE = [{ type: "channel.custom_power_up_redemption.add", version: "1" }, { type: "channel.channel_points_custom_reward_redemption.add", version: "1" }];
 const MAX_AGE = 10 * 60000;   // Twitch's advice: turn away anything older than 10 minutes (a replay)
 
 async function hmac(key, text) {
@@ -53,7 +62,12 @@ export function powerUpCard(ev, tidy, tidyName) {
   return { type: "powerup", id: String(ev.id || "").slice(0, 80), title: tidy(p.title, 40), bits: Math.max(0, Math.floor(Number(p.bits) || 0)),
     name: tidyName(ev.user_name || ev.user_login), message: tidy(ev.user_input, 120), test: ev.user_id && ev.user_id === ev.broadcaster_user_id };
 }
-const TYPES = { "channel.custom_power_up_redemption.add": powerUpCard };
+const REDEEM = "channel.channel_points_custom_reward_redemption.add";
+export function redeemCard(ev, tidy, tidyName) {
+  const p = ev.reward || {};
+  return { type: "redeem", id: String(ev.id || "").slice(0, 80), title: tidy(p.title, 45), login: tidy(ev.user_login, 32), name: tidyName(ev.user_name || ev.user_login), message: tidy(ev.user_input, 200) };
+}
+const TYPES = { "channel.custom_power_up_redemption.add": powerUpCard, [REDEEM]: redeemCard };
 
 /* ---------- POST /twitch: Twitch's messages ---------- */
 export async function receiveTwitch(req, env, { store, tidy, tidyName, json, maxBody }) {
@@ -77,10 +91,12 @@ export async function receiveTwitch(req, env, { store, tidy, tidyName, json, max
   }
   if (kind === "revocation") { await setSetting(env.DB, "twitch_status", "stopped by Twitch: " + String(sub.status || "unknown").slice(0, 40)); return new Response(null, { status: 204 }); }
   if (kind !== "notification") return new Response(null, { status: 204 });
-  const make = TYPES[sub.type], ev = m.event || {};
+  if (sub.type === "channel.chat.message") { await onChat(env, m.event || {}); return new Response(null, { status: 204 }); }
+  const make = TYPES[sub.type]; let ev = m.event || {};
   if (!make || !ev.id) return new Response(null, { status: 204 });
   const mine = await getSetting(env.DB, "twitch_channel");
   if (mine && String(ev.broadcaster_user_id) !== mine) return new Response(null, { status: 204 });   // not Lady K's channel
+  if (sub.type === REDEEM && !(ev = await perkRedeem(env, ev, { store, tidy, tidyName }))) return new Response(null, { status: 204 });   // a sub perk, dealt with (perks.js)
   await store(env, "tw:" + String(ev.id).slice(0, 100), make(ev, tidy, tidyName));   // same redemption twice: kept once
   return new Response(null, { status: 204 });
 }
@@ -106,7 +122,13 @@ export async function connect(url, env, sameKey) {
   if (!(await sameKey(url.searchParams.get("key"), env.OVERLAY_KEY))) return page("Wrong key", ["Put your overlay key after key= in the address."], 401);
   const q = new URLSearchParams({ response_type: "code", client_id: env.TWITCH_CLIENT_ID, redirect_uri: url.origin + "/twitch/done",
     scope: SCOPES.join(" "), state: await newState(env), force_verify: "true" });
-  return new Response(null, { status: 302, headers: { location: "https://id.twitch.tv/oauth2/authorize?" + q, "cache-control": "no-store" } });
+  const go = "https://id.twitch.tv/oauth2/authorize?" + q;
+  return page("Connect your Twitch channel", [
+    "Twitch will ask you to allow this app. Here is what each line on its screen is for:",
+    ...SCOPES.map(s => "<b>" + esc(s) + "</b>: " + esc(WHY[s])),
+    "Your sign-in is kept in this Worker's database, encrypted, so it can check sub tiers and give points back. It is never shown on any page or sent anywhere else.",
+    "To disconnect later: on Twitch, Settings > Connections, find the app and choose Disconnect. Everything that needs it stops.",
+    `<a id="go" href="${esc(go)}" style="font-weight:bold">Continue to Twitch</a> (this link works for 15 minutes)`]);
 }
 
 export async function done(url, env, f = fetch) {
@@ -117,16 +139,18 @@ export async function done(url, env, f = fetch) {
   if (!code) return page("Not connected", ["Twitch didn't send a code. Open the connect address again."], 400);
   const form = o => ({ method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o) });
   const id = env.TWITCH_CLIENT_ID, secret = env.TWITCH_CLIENT_SECRET;
-  // 1. her sign-in, used once to learn the channel's number, then dropped (never stored)
+  // 1. her sign-in: learns the channel's number, then onConnected keeps it, encrypted (tokens.js)
   const ut = await f("https://id.twitch.tv/oauth2/token", form({ client_id: id, client_secret: secret, code, grant_type: "authorization_code", redirect_uri: url.origin + "/twitch/done" }));
   if (!ut.ok) return page("Not connected", ["Twitch didn't accept the sign-in (" + ut.status + "). Check the app's OAuth Redirect URL is " + esc(url.origin) + "/twitch/done and try again."], 502);
-  const user = await (await f("https://api.twitch.tv/helix/users", { headers: { authorization: "Bearer " + (await ut.json()).access_token, "client-id": id } })).json();
+  const tokens = await ut.json();
+  const user = await (await f("https://api.twitch.tv/helix/users", { headers: { authorization: "Bearer " + tokens.access_token, "client-id": id } })).json();
   const me = (user.data || [])[0];
   if (!me || !me.id) return page("Not connected", ["Couldn't read the channel from Twitch. Try again."], 502);
   // 2. the app's own token signs up for the messages (Twitch checks the channel allowed the app in step 1)
   const at = await f("https://id.twitch.tv/oauth2/token", form({ client_id: id, client_secret: secret, grant_type: "client_credentials" }));
   if (!at.ok) return page("Not connected", ["Twitch didn't accept the app's Client ID and Secret (" + at.status + "). Check both in Cloudflare."], 502);
   const app = (await at.json()).access_token;
+  await onConnected(env, tokens, me);
   await setSetting(env.DB, "twitch_channel", me.id); await setSetting(env.DB, "twitch_login", me.login || "");
   await setSetting(env.DB, "twitch_status", "waiting for Twitch to check this address");
   const results = [];
@@ -135,13 +159,13 @@ export async function done(url, env, f = fetch) {
       headers: { authorization: "Bearer " + app, "client-id": id, "content-type": "application/json" },
       body: JSON.stringify({ type: s.type, version: s.version, condition: { broadcaster_user_id: me.id },
         transport: { method: "webhook", callback: url.origin + "/twitch", secret: await eventsubSecret(env) } }) });
-    results.push(r.status === 202 ? "signed up" : r.status === 409 ? "already signed up" : "Twitch said " + r.status);
-  }
-  const ok = results.every(x => /signed up/.test(x));
-  if (ok && results.every(x => x === "already signed up")) await setSetting(env.DB, "twitch_status", "connected");
-  return page(ok ? "Connected to Twitch" : "Not connected yet", [
-    ok ? `Power-ups on ${esc(me.login || "your channel")} now come to this Worker and on to the overlay.` : "Power-ups: " + esc(results.join(", ")) + ". Try again in a minute.",
-    "You can close this page."], ok ? 200 : 502);
+    results.push({ name: NAMES[s.type] || s.type, ok: r.status === 202 || r.status === 409, again: r.status === 409, said: r.status });
+  }   // each is its own request, so Doodle Request works even if Twitch refuses the other
+  const all = results.every(x => x.ok), any = results.some(x => x.ok);
+  if (all && results.every(x => x.again)) await setSetting(env.DB, "twitch_status", "connected");
+  return page(all ? "Connected to Twitch" : any ? "Partly connected" : "Not connected yet", [
+    ...results.map(x => `${esc(x.name)}: ${x.ok ? "coming to this Worker" : "Twitch said " + x.said + ". Open the connect address again in a minute."}`),
+    `Channel: ${esc(me.login || "yours")}.`, "You can close this page."], any ? 200 : 502);
 }
 
 export async function statusLines(env) {

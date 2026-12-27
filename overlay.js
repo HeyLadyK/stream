@@ -708,7 +708,7 @@ const puSeen = (() => { try { return JSON.parse(localStorage.getItem("hlk-pu-see
 function powerUp(a) {
   if (!sameTitle(a.title, DOODLE_TITLE)) return;   // another Power-up: nothing here for it yet
   if (a.id) { if (puSeen.includes(a.id)) return; puSeen.push(a.id); puSeen.splice(0, Math.max(0, puSeen.length - 50)); try { localStorage.setItem("hlk-pu-seen", JSON.stringify(puSeen)); } catch (e) {} }
-  doodleAdd(a.name || "someone", a.message, a.bits || DOODLE_BITS);
+  doodleAdd(a.name || "someone", a.message, a.free ? 0 : a.bits || DOODLE_BITS);   // a sub's free doodle counts no bits
 }
 let doodles = (() => { try { return JSON.parse(localStorage.getItem("hlk-doodles") || "[]"); } catch (e) { return []; } })();
 const saveDoodles = () => { try { localStorage.setItem("hlk-doodles", JSON.stringify(doodles)); } catch (e) {} };
@@ -961,7 +961,7 @@ const FX = {
     busy(ms); await wait(ms); [c, tag].forEach(n => n.remove());   // the next alert waits until this one is gone
   },
   doodle(user, text, n) {   // the painting whale (doodleClip in config.js), looping
-    charge(Math.ceil((n || DOODLE_BITS) / 10));
+    if (n !== 0) charge(Math.ceil((n || DOODLE_BITS) / 10));
     const t = [line("h3", "Doodle request!"), line("div", text, "big"), line("div", `from ${user} · a ${DOODLE_MIN}-minute sketch, coming up. Thank you!`)];
     let v = null; if (C.doodleClip) { v = el("video", "hydclip"); v.src = asset(C.doodleClip); v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.play().catch(() => {}); }
     popup({ title: "DOODLE.REQ", w: v ? 500 : 480, y: 150, ms: 8000, html: v ? [v].concat(t) : withPic("sticky", t) });
@@ -1130,6 +1130,8 @@ function parse(raw) {
   out.prefix = m[1]; out.cmd = m[2]; out.text = m[4] || ""; return out;
 }
 function onIrc(msg) {
+  const from = (msg.prefix || "").split("!")[0].toLowerCase();
+  if (msg.cmd === "PRIVMSG" && (C.bots || []).some(b => String(b).toLowerCase() === from)) return ONAIR ? addLine(msg.tags["display-name"] || from, msg.text, msg.tags.color, msg.tags.emotes) : undefined;   // a chat bot: its line shows in the chat and nothing else happens
   if (window.HLKT && !DEMO && !PREVIEW) HLKT.irc(msg);   // the stream's tally for the end credits (counted once, on air or not)
   if (!ONAIR) return;   // the other scene is on air and answers
   const t = msg.tags, user = t["display-name"] || (msg.prefix || "").split("!")[0];
@@ -1270,7 +1272,7 @@ if (SB.on && !PREVIEW && !DEMO) sbConnect();
 function shopMoney(n, cur) { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur || "USD" }).format(n); } catch (e) { return "$" + Number(n).toFixed(2); } }
 const SHOPQ = new URLSearchParams(location.search), SHOPC = C.shopAlerts || {};
 let shopDemo = null;
-function shopAlert(a) { if (!ONAIR) return; if (a.type === "powerup") return powerUp(a); if (a.type === "tip") FX.tip(a); else FX.order(a); }
+function shopAlert(a) { if (!ONAIR) return; if (a.type === "redeem") return; if (a.type === "powerup") return powerUp(a); if (a.type === "tip") FX.tip(a); else FX.order(a); }
 if (window.HLKShop && SHOPQ.get("shop") && SHOPC.on !== false && !PREVIEW) {
   let fetchImpl, seen = false;
   if (SHOPQ.get("shop") === "demo") {   // a pretend Worker: the #demo buttons drop made-up tips and orders into it

@@ -1,0 +1,17 @@
+/* What the chat bot says while Lady K is live, one message at a time, taking turns in this order.
+   Change the words here, push, and Cloudflare updates itself. on: how a message starts out. The buttons on /perks win over it.
+   Nothing is posted until she presses "Turn the bot's messages on" on /perks. */
+export const BOT = {
+  everyMinutes: 15,       // one message this often while she's live (Cloudflare looks every 5 minutes)
+  firstAfterMinutes: 10,  // not in the first minutes of a stream
+  messages: [
+    { id: "socials", name: "Socials", on: true, text: "Lady K posts finished doodles on Instagram: instagram.com/ladyk_art" },
+    { id: "shop", name: "Shop", on: true, text: "Stickers, tees and mugs of Lady K's art are in the shop. https://heyladyk-shop.fourthwall.com" },
+    // tips: turn it on once tips show up on her stream (the overlay's tip alerts are set in OBS)
+    { id: "tips", name: "Tips", on: false, text: "Want to leave a tip? It shows up on stream. https://heyladyk-shop.fourthwall.com/pages/tip" },
+    // subs: the second line takes over by itself once the sub perks are on
+    { id: "subs", name: "Subs", on: true, text: "Subs get 10% off the shop. Log in with Twitch at checkout.", withPerks: "Subs get 10% off the shop. Type !perks for the rest." },
+    // slots: turn it on once Doodle Slots is on stream
+    { id: "slots", name: "Doodle Slots", on: false, text: "Come back for the first stream of the month and play Doodle Slots to help pick what Lady K draws." }
+  ]
+};
