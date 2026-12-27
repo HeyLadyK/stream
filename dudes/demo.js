@@ -41,14 +41,14 @@ window.HLK_DUDES_DEMO = api => {
   const tried = el("div"); tried.id = "tried"; d.appendChild(tried);
   const ORDER = ["stand", "walk1", "walk2", "hop", "tophat", "skates", "balloon", "bowtie"], SAY = { stand: "standing", walk1: "first step", walk2: "second step", hop: "hop" };
   const slotOf = name => { const q = name.toLowerCase().replace(/\.\w+$/, ""), s = q.replace(/[^a-z0-9]/g, "");
-    if (/stand/.test(s)) return "stand"; if (/(walk|step)0*1$/.test(s)) return "walk1"; if (/(walk|step)0*2$/.test(s)) return "walk2"; if (/hop|jump/.test(s)) return "hop";
+    if (/stand/.test(s)) return "stand"; if (/(walk|step)0*1$/.test(s)) return "walk1"; if (/(walk|step)0*2$/.test(s)) return "walk2"; if (/(^|[^a-z])(hop|jump)([^a-z]|$)/.test(q)) return "hop";
     const g = Object.keys(api.GEAR).find(id => s.includes(id) || s.includes((api.GEAR[id].name || "").toLowerCase().replace(/[^a-z0-9]/g, ""))) || (/hat/.test(s) && "tophat") || (/skate/.test(s) && "skates"); if (g) return g;
     const n = q.match(/(\d+)\D*$/); return n ? ORDER[+n[1] - 1] || null : null; };
   const look = file => new Promise(res => { const url = URL.createObjectURL(file), i = new Image(); i.onerror = () => res(null); i.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 40; const x = c.getContext("2d"); x.drawImage(i, 0, 0, 40, 40); res({ url, w: i.naturalWidth, h: i.naturalHeight, solid: x.getImageData(0, 0, 1, 1).data[3] > 250 }); }; i.src = url; });
   inp.onchange = async () => {
     const got = {}, lines = [], sizes = new Set();
-    for (const file of [...inp.files]) { const s = slotOf(file.name), p = s && await look(file);
-      if (!s) { lines.push(`${file.name}: not sure what this one is, so it was skipped`); continue; } if (!p) { lines.push(`${file.name}: couldn't be opened`); continue; }
+    for (const file of [...inp.files]) { const s = slotOf(file.name) || ORDER.find(o => !got[o]), p = s && await look(file);   // a name that says nothing takes the next empty place
+      if (!s) { lines.push(`${file.name}: no place left for this one`); continue; } if (!p) { lines.push(`${file.name}: couldn't be opened`); continue; }
       got[s] = p.url; sizes.add(p.w + " x " + p.h); lines.push(`${file.name}: ${SAY[s] || api.GEAR[s].name}${p.solid ? " (its background isn't see-through: hide the Background layer and export again)" : ""}${p.w !== p.h ? " (not a square canvas)" : ""}`); }
     if (sizes.size > 1) lines.push(`These have different sizes (${[...sizes].join(", ")}), so gear may not line up. Export them all from one canvas.`);
     if (got.stand || got.walk1) await api.loadSet("dude", { stand: got.stand || got.walk1, walk1: got.walk1, walk2: got.walk2, hop: got.hop });

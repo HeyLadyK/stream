@@ -262,6 +262,6 @@ async function start() {
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot();
 }
 const api = { irc, redeemed, S: () => S, read, actors, sync, loadSet, dressAll, GEAR, REWARDS: D.rewards || {}, KEY, GAME, SETS, LANE };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=1"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=2"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();
