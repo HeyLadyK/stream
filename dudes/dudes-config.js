@@ -52,8 +52,8 @@ window.HLK_DUDES = {
   // Someone who only picks a hat sees the hat float onto the one they have. Redeems take turns. Free plain ones just walk in.
   show: true,                 // false: parts change right where he stands, with no entrance
   showSize: 460,              // how big he is while he's being dressed (the canvas's height in pixels; size below is his usual one)
-  showSpot: [156, 800],       // where his feet are then: pixels from the left and from the top. This is left of where the alerts pop up
-  showSpotInGame: [172, 800], // the same in the gaming layout
+  showSpot: [172, 800],       // where his feet are then: pixels from the left and from the top. This is left of where the alerts pop up
+  showSpotInGame: [176, 800], // the same in the gaming layout
   floatSeconds: 2,            // how long each part takes to float into place
   pauseSeconds: 0.9,          // how long it's looked at before the next one comes
   dropSeconds: 1,             // the drop to the bottom

@@ -21,7 +21,7 @@ const LANE = GAME ? { x1: 62, x2: 1240, right: 1312, floor: 1037, top: 853 } : {
 const yard = $("yard"), stage = $("stage");
 Object.assign(yard.style, { top: LANE.top + "px", width: LANE.right + "px", height: LANE.floor + 6 - LANE.top + "px" });
 // the big entrance on a redeem: how big, where, how slow (dudes-config.js)
-const BIG = D.show === false ? 0 : D.showSize || 460, [BX, BY] = (GAME ? D.showSpotInGame : D.showSpot) || [156, 800], FLOAT = D.floatSeconds || 2, PAUSE = D.pauseSeconds == null ? .9 : D.pauseSeconds, FALL = D.dropSeconds || 1, WAITING = D.showWaiting == null ? 4 : D.showWaiting;
+const BIG = D.show === false ? 0 : D.showSize || 460, [BX, BY] = (GAME ? D.showSpotInGame : D.showSpot) || [172, 800], FLOAT = D.floatSeconds || 2, PAUSE = D.pauseSeconds == null ? .9 : D.pauseSeconds, FALL = D.dropSeconds || 1, WAITING = D.showWaiting == null ? 4 : D.showWaiting;
 const front = $("show"); front.style.top = LANE.top + "px"; front.style.setProperty("--float", FLOAT + "s");
 
 /* ---------- the parts: Lady K's drawings, or plain gray stand-ins until there are any ---------- */
@@ -261,7 +261,7 @@ class Dude {
     if (!here && q.steps[0].fly && PART(q.steps[0].fly) === "body") { this.dress(); this.piece(); } else { this.dress(); if (!here) this.fig.classList.add("fade"); }
   }
   piece() {   // the next thing they picked
-    const q = this.act, s = q.steps.shift(); this.fig.classList.remove("fade", "gone"); VIEW.set(this.k, s.look); q.phase = "piece"; q.t = 0; q.long = s.fly ? FLOAT + PAUSE : 1.1 + PAUSE; this.dress(null, false, s.fly, s.off); this.name(s.fly ? NAME(s.fly) : "no " + NAME(s.off[0]), !s.fly);
+    const q = this.act, s = q.steps.shift(); this.fig.classList.remove("fade", "gone"); VIEW.set(this.k, s.look); q.phase = "piece"; q.t = 0; q.long = (s.fly ? FLOAT : 1.1) + PAUSE + (q.steps.length ? 0 : .6); this.dress(null, false, s.fly, s.off); this.name(s.fly ? NAME(s.fly) : "no " + NAME(s.off[0]), !s.fly);
   }
   turn(dt) {   // [how far up his feet are, how big he is] at this moment
     const q = this.act, up = LANE.floor - BY, ease = p => p * p * (3 - 2 * p), small = this.usual() / BIG; q.t += dt;
