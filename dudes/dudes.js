@@ -563,7 +563,7 @@ const NEST = { size: SIZE * (NAP.size || 1), spots: [[0, 0, 1], [1, 0, 1], [.5, 
 function nest(i) { const [c, r, dir] = NEST.spots[i], k = NEST.size / 170; return [(46 + 62 * c) * k, 50 * r * k, dir]; }
 const pile = () => BED.length ? Math.max(...BED.map((a, i) => nest(i)[0])) + NEST.size * .24 : 0;   // how far right it reaches
 function naps() {   // once a second
-  if (!ready || !NAPS || S.off) return; const now = Date.now(), quiet = a => now - ((S.who[a.k] || {}).at || 0); actors.forEach(a => { if (a.bed && quiet(a) < NAPMS) a.wake(); });
+  if (!ready || !NAPS || S.off) return; const now = Date.now(), quiet = a => now - ((S.who[a.k] || {}).at || 0); actors.forEach(a => { if (a.bed && (quiet(a) < NAPMS || S.menus.some(m => m.k === a.k))) a.wake(); });
   if (onNow || BED.length >= NAPS || BED.some(a => a.bed.phase === "go" || a.bed.phase === "climb")) return;   // one at a time
   const tired = [...actors.values()].filter(a => !a.bed && a.mode === "rest" && mayNap(a) && quiet(a) > NAPMS).sort((p, q) => quiet(q) - quiet(p))[0]; if (tired) tired.nod();
 }
@@ -573,7 +573,8 @@ function zs() {   // one Z at a time drifts up from the pile, each from the next
   const up = BED.filter(a => a.dozing() && !a.bed.slide), now = Date.now(); if (!up.length || now - lastZ < (NAP.zSeconds || 2) * 1000) return; lastZ = now; const a = up[whoseZ++ % up.length];
   const z = el("div", "z"), i = el("img"), [x1, y1, x2, y2] = BOX["extra/floating Z"], k = 1 / Math.max(x2 - x1, y2 - y1, 300), wide = NEST.size * .27; i.alt = ""; i.src = PIC["extra/floating Z"];
   Object.assign(i.style, { width: U * k * 100 + "%", left: 50 - (x1 + x2) / 2 * k * 100 + "%", top: 50 - (y1 + y2) / 2 * k * 100 + "%" }); z.append(i);
-  Object.assign(z.style, { width: wide + "px", height: wide + "px", left: Math.max(14, Math.min(180 - wide - 14, a.x + a.dir * wide * .5 - wide / 2)) + "px", top: LANE.floor - a.lift - NEST.size * (1500 - a.f.top - a.f.dy) / U - wide + "px" }); $("zs").append(z); setTimeout(() => z.remove(), 7200);
+  const left = Math.max(14, Math.min(180 - wide - 14, a.x + a.dir * wide * .5 - wide / 2)); z.style.setProperty("--lane", (whoseZ % 2 ? 30 : 104) - left + "px");   // two lanes, so they don't run into each other
+  Object.assign(z.style, { width: wide + "px", height: wide + "px", left: left + "px", top: LANE.floor - a.lift - NEST.size * (1500 - a.f.top - a.f.dy) / U - wide + "px" }); $("zs").append(z); setTimeout(() => z.remove(), 7200);
 }
 // a place to stand: away from the others, and not behind a doodle note if there's room elsewhere
 let covered = [];   // [left, right] of each note
@@ -603,6 +604,7 @@ function sync() {   // after a reload, or when the other scene's page changed so
   actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); else if (!a.act && a._w !== a.sign()) a.dress(); });
   Object.entries(S.who).filter(([k, r]) => isOut(r) && !actors.has(k) && !VIEW.has(k)).sort((p, q) => q[1].at - p[1].at).slice(0, Math.max(0, MOST - actors.size)).forEach(([k, r]) => { if (r.told && Date.now() - r.told < 10000 && untold(r)) { const a = show(k); if (a) greet(a); return; }   // the other scene's page just heard them
     const a = show(k, 0); if (a && Date.now() - (r.at || 0) > NAPMS && BED.length < NAPS && mayNap(a)) return a.nod(true); if (a) { a.x = spot(a); a.mode = "rest"; a.t = rnd(3, 15); } });
+  actors.forEach(a => { if (!a.bed && !a.act && a.mode === "rest" && !a.sit && a.t < 15 && a.x < pile() && Date.now() - born < 3000) a.x = spot(a); });   // just loaded: nobody starts out in front of the pile
 }
 
 /* ---------- the doodle notes: he passes behind them, so the words stay readable ---------- */
@@ -718,7 +720,7 @@ function worker() {
 function hear(a) { const what = a.type === "redeem" && rewards[squash(a.title)]; if (what) redeem(what, a.login || a.name, a.name || a.login, a.message, a.id ? "wk" + a.id : null, "wk"); }
 
 /* ---------- start ---------- */
-let ready = false, lastT = 0;
+let ready = false, lastT = 0; const born = Date.now();
 function frame(t) { const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t; [...actors.values()].forEach(a => a.tick(dt)); requestAnimationFrame(frame); }
 const dressAll = () => actors.forEach(a => a.dress());
 async function start() {
