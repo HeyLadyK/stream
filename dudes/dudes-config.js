@@ -18,12 +18,12 @@ window.HLK_DUDES = {
   // Each part is one drawing by Lady K, all on the same square canvas (template.png shows where each one goes).
   // file: "" shows a plain gray stand-in. words: other things a viewer might type for it (small misspellings are fine).
   // The name before the colon is what viewers type. To add one, add a line.
-  // face: [right, down, size] moves the face for one body, if the usual spot doesn't suit it (canvas pixels, 1 = full size).
+  // The face finds its own spot on each body. face: [right, down, size] on a body sets it by hand (canvas pixels, 1 = full size).
   choose: ["body", "face"],   // what viewers pick, besides the accessories below. The arms and legs are the same on everyone
   parts: {
     body: {           // just the shape, with no face, arms or legs
       "heart":   { file: "", words: ["love"] },
-      "banana":  { file: "", words: ["fruit"], face: [-125, -40, 0.62] },
+      "banana":  { file: "", words: ["fruit"] },
       "eyeball": { file: "", words: ["eye"] }
     },
     face: {

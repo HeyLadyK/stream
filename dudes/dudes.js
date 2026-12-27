@@ -63,12 +63,17 @@ function pixels(src) {   // which of 200 x 200 squares have anything drawn in th
 }
 const first = (from, to, step, ok) => { for (let v = from; step > 0 ? v <= to : v >= to; v += step) if (ok(v)) return v; return null; };
 function fitBody(op) {   // so any shape works: legs and arms start at the body's own edge, and a hat sits on its own top
-  const f = { gap: 130, dy: 0, left: 670, right: 1330, top: 700, hat: 1000 }; if (!op) return f;
+  const f = { gap: 130, dy: 0, left: 670, right: 1330, top: 700, hat: 1000, face: [0, 0, 1], neck: [0, 0] }; if (!op) return f;
   for (let g = 130; g >= 20; g -= 10) { const l = first(1990, 700, -10, y => op(1000 - g, y)), r = first(1990, 700, -10, y => op(1000 + g, y)); if (l != null && r != null) { f.gap = g; f.dy = Math.max(-400, Math.min(450, HIP[1] + 40 - Math.min(l, r))); break; } }
   const rows = [1040, 1060, 1080, 1100, 1120], R = rows.map(y => first(1990, 0, -10, x => op(x, y))).filter(v => v != null), L = rows.map(y => first(0, 1990, 10, x => op(x, y))).filter(v => v != null);
   if (R.length) { f.right = Math.max(...R) - 45; f.left = Math.min(...L) + 45; if (f.left > f.right) f.left = f.right = (f.left + f.right) / 2; }
   const t = first(0, 1990, 10, y => first(820, 1180, 10, x => op(x, y)) != null);
   if (t != null) { f.top = t; const xs = []; for (let x = 700; x <= 1300; x += 10) if (op(x, t + 30)) xs.push(x); if (xs.length) f.hat = (xs[0] + xs[xs.length - 1]) / 2; }
+  // a body drawn off the guide lines, or a narrow one: the face and a bow tie move onto it. One drawn on the guide is left exactly as it is
+  const any = y => first(0, 1990, 10, x => op(x, y)) != null, y1 = first(0, 1990, 10, any), y2 = first(1990, 0, -10, any); if (y1 == null) return f;
+  const at = (part, y0, slack) => { const y = y1 + (y2 - y1) * part, ls = [], rs = []; [-40, 0, 40].forEach(d => { const a = first(0, 1990, 10, x => op(x, y + d)), b = first(1990, 0, -10, x => op(x, y + d)); if (a != null) { ls.push(a); rs.push(b); } });
+    if (!ls.length) return [0, 0, 1]; const l = Math.min(...ls), r = Math.max(...rs), dx = (l + r) / 2 - 1000, dy = y - y0; return [Math.abs(dx) > 60 ? dx : 0, Math.abs(dy) > slack ? dy : 0, Math.min(1, (r - l) / 380)]; };
+  f.face = at(.43, 1010, 110); f.neck = at(.76, 1280, 110);
   return f;
 }
 async function loadPart(type, name, file) {   // a drawing that won't load falls back to the stand-in, so a typo never leaves a blank
@@ -247,10 +252,11 @@ class Dude {
     const leg = () => { const d = limb("legs/" + L.legs, [], HIP); d.append(...on("feet")); return d; };
     this.legFar = leg(); this.legNear = leg(); this.armFar = limb("hands/" + L.hands, [], SHOULDER); this.armNear = limb("hands/" + L.hands, on("hand"), SHOULDER);
     const torso = this.torso = el("div", "limb"); torso.style.transformOrigin = `50% ${px((HIP[1] + 0) * u)}`;
-    const face = el("div", "limb"), [fx, fy, fs] = (PARTS.body[L.body] || {}).face || [0, 0, 1]; face.style.transformOrigin = `50% ${px(1010 * u)}`; face.style.transform = `translate(${px(fx * u)}, ${px(fy * u)}) scale(${fs || 1})`; face.append(...[...off.filter(id => PART(id) === "face"), ...(L.face ? ["face/" + L.face] : [])].map(id => img(id, cls(id))));
+    const face = el("div", "limb"), [fx, fy, fs] = (PARTS.body[L.body] || {}).face || f.face; face.style.transformOrigin = `50% ${px(1010 * u)}`; face.style.transform = `translate(${px(fx * u)}, ${px(fy * u)}) scale(${fs || 1})`; face.append(...[...off.filter(id => PART(id) === "face"), ...(L.face ? ["face/" + L.face] : [])].map(id => img(id, cls(id))));
     const hats = el("div", "limb"), lift = f.top + 25 - BRIM; hats.style.transform = `translate(${px((f.hat - 1000) * u)}, ${px(lift * u)})`; hats.append(...on("head"));
+    const neck = el("div", "limb"); neck.style.transform = `translate(${px(f.neck[0] * u)}, ${px(f.neck[1] * u)})`; neck.append(...on("neck"));
     const other = all.filter(id => !["head", "neck", "hand", "feet"].includes(GEAR[id].slot)).map(gear);
-    torso.append(this.armFar, this.armNear, img("body/" + L.body, cls("body/" + L.body)), face, ...on("neck"), ...other, hats);
+    torso.append(this.armFar, this.armNear, img("body/" + L.body, cls("body/" + L.body)), face, neck, ...other, hats);
     this.fig.replaceChildren(this.legFar, this.legNear, torso);
     if (grew && was && !act && this.fig.animate) this.fig.animate([{ scale: String(was / box) }, { scale: "1" }], { duration: 900, easing: "ease-in-out" });
     const top = this.top = Math.min(f.top, ...worn.filter(id => GEAR[id].slot === "head").map(id => TOPS["gear/" + id] + lift)) + f.dy;   // the name sits just above his hat, or his head
