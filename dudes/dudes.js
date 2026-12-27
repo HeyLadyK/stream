@@ -20,6 +20,9 @@ const MOST = Math.max(1, D.most || 10), QUIET = (D.quietMinutes || 120) * 60000;
 const LANE = GAME ? { x1: 62, x2: 1240, right: 1312, floor: 1037, top: 853 } : { x1: 62, x2: 1165, right: 1230, floor: 1037, top: 820 };
 const yard = $("yard"), stage = $("stage");
 Object.assign(yard.style, { top: LANE.top + "px", width: LANE.right + "px", height: LANE.floor + 6 - LANE.top + "px" });
+// the big entrance on a redeem: how big, where, how slow (dudes-config.js)
+const BIG = D.show === false ? 0 : D.showSize || 460, [BX, BY] = (GAME ? D.showSpotInGame : D.showSpot) || [156, 800], FLOAT = D.floatSeconds || 2, PAUSE = D.pauseSeconds == null ? .9 : D.pauseSeconds, FALL = D.dropSeconds || 1, WAITING = D.showWaiting == null ? 4 : D.showWaiting;
+const front = $("show"); front.style.top = LANE.top + "px"; front.style.setProperty("--float", FLOAT + "s");
 
 /* ---------- the parts: Lady K's drawings, or plain gray stand-ins until there are any ---------- */
 // Everything is drawn on one 2000 x 2000 canvas. One arm hangs from the shoulder dot and one leg from the hip dot; the page
@@ -109,7 +112,7 @@ function read4(text) {
 
 /* ---------- who has a dude and what he looks like: kept in this browser's storage (OBS keeps it between streams) ---------- */
 const KEY = DEMO ? "hlk-dudes-demo" : "hlk-dudes";
-const blank = () => ({ v: 2, off: false, who: {}, done: [], links: {} });
+const blank = () => ({ v: 2, off: false, who: {}, done: [], links: {}, shows: [] });
 let S = null;
 function read() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2 && s.who) return Object.assign(blank(), s); } catch (e) {} return S || blank(); }
 // read fresh, change, write: the drawing and gaming scenes can both be loaded, and both hear every redeem. A redeem is only
@@ -120,6 +123,9 @@ const BYE = 12 * 3600000, SAMESTREAM = 3 * 3600000;
 const isOut = r => r && r.out && Date.now() - (r.at || 0) < Math.min(QUIET, SAMESTREAM);
 const isPlain = r => !r.p && !r.big && !(r.g && Object.keys(r.g).length);
 const looks = r => Object.fromEntries(TYPES.map(t => { const have = PARTS[t] || {}, want = r.p && r.p[t]; return [t, want && have[want] ? want : have[PLAIN[t]] ? PLAIN[t] : Object.keys(have)[0]]; }));
+
+const wears = r => { const g = r.g || {}; return Object.keys(GEAR).filter(id => g[GEAR[id].slot || id] === id); };
+const outfit = r => ({ L: looks(r), worn: wears(r) });
 
 function find(login, name) {   // by Twitch login; a display name in another alphabet can differ from it
   const l = low(login), n = low(name); if (S.who[l]) return l; if (S.who[n]) return n; return l || n;
@@ -139,12 +145,12 @@ function once(s, key, k, kind, src) {   // false if this redeem has been counted
 // a redeem always does something: what they typed, and a surprise for a body or face they left out and never picked before.
 // Only an accessory typed: just that goes on, and he stays as he is
 function redeem(kind, login, name, text, key, src) {
-  if (!low(login) && !low(name)) return; let k, note = "", fresh = null, was = true;
+  if (!low(login) && !low(name)) return; let k, note = "", was = true;
   change(s => {
     const id = find(login, name); if (!once(s, key || `${id}:${kind}:${text}:${Math.floor(Date.now() / 5000)}`, id, kind, src || "cmd")) { k = null; return; }
     let r; [k, r] = touch(s, login, name); const roll = dice(key || id + Date.now());
     if (kind === "grow") { const top = GROW.length - 1; was = (r.big || 0) < top; r.big = Math.min(top, (r.big || 0) + 1); note = was ? "bigger" : "full size already"; return; }
-    const want = read4(text), now = looks(r), had = r.p || {}, p = Object.assign({}, had, want.parts), got = [];
+    const want = read4(text), from = outfit(r), now = from.L, had = r.p || {}, p = Object.assign({}, had, want.parts), got = [];
     const other = t => { const rest = Object.keys(PARTS[t] || {}).filter(n => n !== now[t]); if (rest.length) got.push(p[t] = rest[roll(rest.length)]); };   // never the one he has already
     r.g = r.g || {};
     if (want.reroll) {   // "surprise": something new for everything they didn't name
@@ -154,10 +160,49 @@ function redeem(kind, login, name, text, key, src) {
     else if (!want.said.length && PICK.length) { const open = PICK.filter(t => !had[t]); (open.length ? open : [PICK[roll(PICK.length)]]).forEach(other); }
     if (got.length) note = "surprise: " + got.join(", ");
     if (Object.keys(p).length) r.p = p; want.off.forEach(g => { const sl = GEAR[g].slot || g; if (r.g[sl] === g) delete r.g[sl]; }); want.gear.forEach(g => { r.g[GEAR[g].slot || g] = g; });
-    fresh = want.gear[0] || null; note = note || want.said.slice(0, 3).join(", ");
+    note = note || want.said.slice(0, 3).join(", ");
+    plan(s, k, from, [...PICK.filter(t => want.parts[t]).map(t => t + "/" + want.parts[t]), ...want.gear.map(g => "gear/" + g)], note, key);
   });
-  if (!k) return sync(); const had = actors.has(k), a = show(k); if (!a) return;
-  a.dress(had ? fresh : null, had && kind === "grow" && was); a.name(note); if (had) setTimeout(() => a.hop(was ? 1 : 3, true), 900);
+  if (!k) return sync(); if (kind !== "grow") return shows();
+  const had = actors.has(k), a = show(k); if (!a) return;
+  if (!a.act) a.dress(null, had && was); a.name(note); if (had) setTimeout(() => a.hop(was ? 1 : 3, true), 900);
+}
+
+/* ---------- the big entrance ---------- */
+// A redeem writes down what changed, next to the dudes themselves, so the drawing and gaming scenes both play it.
+function plan(s, k, from, picks, note, key) {
+  s.shows.push({ id: key || k + Date.now() + Math.random(), k, from, to: outfit(s.who[k]), picks, note, at: Date.now() }); s.shows.splice(0, Math.max(0, s.shows.length - 20));
+}
+const PART = t => t.slice(0, t.indexOf("/")), NAME = t => t.slice(t.indexOf("/") + 1);
+function steps(from, to, picks) {   // one thing at a time: the body, the face, then each accessory
+  const out = [], cur = { L: { ...from.L }, worn: [...from.worn] }, slot = g => GEAR[g].slot || g, same = TYPES.every(t => from.L[t] === to.L[t]) && String(from.worn) === String(to.worn);
+  const moves = t => from.L[t] !== to.L[t] || (same && picks.includes(t + "/" + to.L[t]));   // picking what he already has still shows it
+  const step = (fly, off) => out.push({ fly, off, look: { L: { ...cur.L }, worn: [...cur.worn] } });
+  TYPES.filter(moves).forEach(t => { const old = cur.L[t]; cur.L[t] = to.L[t]; step(t + "/" + to.L[t], t === "face" && !moves("body") ? ["face/" + old] : []); if (t === "body" && moves("face")) out[out.length - 1].look.L.face = null; });
+  const added = to.worn.filter(g => !from.worn.includes(g) || (same && picks.includes("gear/" + g))), lost = from.worn.filter(g => !to.worn.includes(g));
+  lost.filter(g => !added.some(a => slot(a) === slot(g))).forEach(g => { cur.worn = cur.worn.filter(x => x !== g); step(null, ["gear/" + g]); });
+  added.forEach(g => { const old = lost.filter(x => slot(x) === slot(g)); cur.worn = [...cur.worn.filter(x => x !== g && !old.includes(x)), g]; step("gear/" + g, old.map(x => "gear/" + x)); });
+  return out;
+}
+const VIEW = new Map(), line = [], played = new Set(S.shows.map(x => x.id)); let onNow = null;   // VIEW: how someone waiting for their turn looks until then
+function shows() {   // whatever has been redeemed and not shown on this page yet
+  if (!ready) return;
+  S.shows.filter(x => !played.has(x.id)).forEach(x => {
+    played.add(x.id); if (S.off || !S.who[x.k]) return;
+    const list = BIG ? steps(x.from, x.to, x.picks) : [], mine = (onNow && onNow.k === x.k && onNow.open && onNow) || line.find(q => q.k === x.k);
+    if (list.length && mine) { mine.steps.push(...list); mine.note = x.note; return; }   // the same viewer again: it joins the one that's on or waiting
+    if (list.length && line.length < WAITING) { line.push({ k: x.k, steps: list, note: x.note, at: Date.now() }); if (!VIEW.has(x.k)) VIEW.set(x.k, x.from); return; }
+    onTheSpot(x.k, x.to.worn.find(g => !x.from.worn.includes(g)), x.note);
+  });
+  next();
+}
+function onTheSpot(k, fresh, note) { const had = actors.has(k), a = show(k); if (!a) return; a.dress(had ? fresh : null); a.name(note); if (had) setTimeout(() => a.hop(1, true), 900); }
+function next() {
+  while (!onNow && line.length) {
+    const q = line.shift(), late = Date.now() - q.at > 120000, here = actors.has(q.k), a = !late && show(q.k, BX);
+    if (!a) { VIEW.delete(q.k); if (late) { const b = show(q.k); if (b) b.dress(); } continue; }   // the page was asleep (another scene was up): he just has his things on
+    onNow = q; q.open = true; a.star(q, here);
+  }
 }
 const SKIP = new Set((D.skip || []).map(low));
 function chatted(login, name, mine) {   // he hops. The first time someone chats they get a plain one, free; on later streams the same one comes back
@@ -178,39 +223,67 @@ class Dude {
     this.node = el("div", "dude"); this.fig = el("div", "fig"); this.tag = el("div", "tag"); this.node.append(this.fig, this.tag); yard.appendChild(this.node); this.dress(); this.go();
   }
   rec() { return S.who[this.k] || { n: this.k }; }
-  worn() { const g = this.rec().g || {}; return Object.keys(GEAR).filter(id => g[GEAR[id].slot || id] === id); }
+  worn() { return wears(this.rec()); }
   sign() { const r = this.rec(); return JSON.stringify([looks(r), this.worn(), r.big || 0, r.n]); }
-  dress(fresh, grew) {
-    const r = this.rec(), L = looks(r), worn = this.worn(), was = this.box; this._w = this.sign();
-    const box = this.box = SIZE * (GROW[Math.min(r.big || 0, GROW.length - 1)] || 1), u = this.u = box / U, f = this.f = FIT[L.body] || fitBody(null);
+  usual() { return SIZE * (GROW[Math.min(this.rec().big || 0, GROW.length - 1)] || 1); }
+  dress(fresh, grew, fly, off = []) {
+    const { L, worn } = VIEW.get(this.k) || outfit(this.rec()), was = this.box, act = this.act, body = fly && PART(fly) === "body"; this._w = this.sign();
+    const box = this.box = act ? BIG : this.usual(), u = this.u = box / U, f = this.f = FIT[L.body] || fitBody(null);
     this.glide = worn.some(id => GEAR[id].glide);
     Object.assign(this.fig.style, { width: box + "px", height: box + "px", left: -box / 2 + "px", top: LANE.floor - LANE.top - box * FEET + "px" });
     const img = (id, cls) => { const i = el("img", cls); i.alt = ""; i.src = PIC[id]; return i; };
-    const on = slot => worn.filter(id => GEAR[id].slot === slot).map(id => img("gear/" + id, id === fresh ? "drop" : ""));
-    const limb = (id, extra, at) => { const d = el("div", "limb"); d.style.transformOrigin = `${px(at[0] * u)} ${px(at[1] * u)}`; d.append(...extra, img(id)); return d; };
+    const cls = id => id === fly ? "float" : body ? "late" : off.includes(id) ? PART(id) === "gear" ? "away" : "gone" : "", gear = id => img("gear/" + id, id === fresh ? "drop" : cls("gear/" + id));
+    const all = [...off.filter(id => PART(id) === "gear").map(NAME), ...worn], on = slot => all.filter(id => GEAR[id].slot === slot).map(gear);
+    const limb = (id, extra, at) => { const d = el("div", "limb"); d.style.transformOrigin = `${px(at[0] * u)} ${px(at[1] * u)}`; d.append(...extra, img(id, cls(id))); return d; };
     const leg = () => { const d = limb("legs/" + L.legs, [], HIP); d.append(...on("feet")); return d; };
     this.legFar = leg(); this.legNear = leg(); this.armFar = limb("hands/" + L.hands, [], SHOULDER); this.armNear = limb("hands/" + L.hands, on("hand"), SHOULDER);
     const torso = this.torso = el("div", "limb"); torso.style.transformOrigin = `50% ${px((HIP[1] + 0) * u)}`;
-    const face = L.face ? img("face/" + L.face) : el("i"), [fx, fy, fs] = (PARTS.body[L.body] || {}).face || [0, 0, 1]; face.style.transformOrigin = `50% ${px(1010 * u)}`; face.style.transform = `translate(${px(fx * u)}, ${px(fy * u)}) scale(${fs || 1})`;
+    const face = el("div", "limb"), [fx, fy, fs] = (PARTS.body[L.body] || {}).face || [0, 0, 1]; face.style.transformOrigin = `50% ${px(1010 * u)}`; face.style.transform = `translate(${px(fx * u)}, ${px(fy * u)}) scale(${fs || 1})`; face.append(...[...off.filter(id => PART(id) === "face"), ...(L.face ? ["face/" + L.face] : [])].map(id => img(id, cls(id))));
     const hats = el("div", "limb"), lift = f.top + 25 - BRIM; hats.style.transform = `translate(${px((f.hat - 1000) * u)}, ${px(lift * u)})`; hats.append(...on("head"));
-    const other = worn.filter(id => !["head", "neck", "hand", "feet"].includes(GEAR[id].slot)).map(id => img("gear/" + id, id === fresh ? "drop" : ""));
-    torso.append(this.armFar, this.armNear, img("body/" + L.body), face, ...on("neck"), ...other, hats);
+    const other = all.filter(id => !["head", "neck", "hand", "feet"].includes(GEAR[id].slot)).map(gear);
+    torso.append(this.armFar, this.armNear, img("body/" + L.body, cls("body/" + L.body)), face, ...on("neck"), ...other, hats);
     this.fig.replaceChildren(this.legFar, this.legNear, torso);
-    if (grew && was && this.fig.animate) this.fig.animate([{ scale: String(was / box) }, { scale: "1" }], { duration: 900, easing: "ease-in-out" });
-    const top = Math.min(f.top, ...worn.filter(id => GEAR[id].slot === "head").map(id => TOPS["gear/" + id] + lift)) + f.dy;   // the name sits just above his hat, or his head
+    if (grew && was && !act && this.fig.animate) this.fig.animate([{ scale: String(was / box) }, { scale: "1" }], { duration: 900, easing: "ease-in-out" });
+    const top = this.top = Math.min(f.top, ...worn.filter(id => GEAR[id].slot === "head").map(id => TOPS["gear/" + id] + lift)) + f.dy;   // the name sits just above his hat, or his head
     this.tagY = Math.max(1, LANE.floor - LANE.top - box * (FEET - top / U) - 25); this.tag.style.top = this.tagY + "px"; this.name();
   }
-  name(extra) {
-    const n = this.rec().n || this.k; this.tag.replaceChildren(document.createTextNode(n.length > 18 ? n.slice(0, 17) + "\u2026" : n)); if (extra) this.tag.append(" ", el("b", "", "+ " + extra));
+  name(extra, off) {
+    const n = this.rec().n || this.k; this.tag.replaceChildren(document.createTextNode(n.length > 18 ? n.slice(0, 17) + "\u2026" : n)); if (extra) this.tag.append(" ", el("b", "", (off ? "" : "+ ") + extra));
     this.half = this.tag.offsetWidth / 2; clearTimeout(this.nt); if (extra) this.nt = setTimeout(() => this.name(), 6000);
   }
-  hop(n, now) { if (this.mode === "leave" || (!now && Date.now() - this.lastHop < 4000)) return; this.lastHop = Date.now(); this.hops = Math.max(this.hops, n); }
+  hop(n, now) { if (this.act || this.mode === "leave" || (!now && Date.now() - this.lastHop < 4000)) return; this.lastHop = Date.now(); this.hops = Math.max(this.hops, n); }
   go() { this.to = spot(this); this.mode = "walk"; if (Math.abs(this.to - this.x) > 2) this.dir = this.to > this.x ? 1 : -1; }
-  leave() { this.mode = "leave"; this.to = -SIZE * 1.4; this.dir = -1; this.hops = 0; }
+  leave() { if (this.act) { this.act.steps = []; this.act.bye = true; return; } this.mode = "leave"; this.to = -SIZE * 1.4; this.dir = -1; this.hops = 0; }
+  // his turn: up from the bottom (or out of nowhere), dressed one thing at a time, then down again
+  star(q, here) {
+    const s0 = this.box / BIG; this.act = q; q.x0 = this.x; q.s0 = s0; q.phase = here ? "rise" : "in"; q.t = 0; this.hops = 0; this.hopT = 0; this.dir = 1; this.mode = "rest"; this.t = 0;
+    front.appendChild(this.node); this.node.classList.add("big");
+    if (!here && q.steps[0].fly && PART(q.steps[0].fly) === "body") { this.dress(); this.piece(); } else { this.dress(); if (!here) this.fig.classList.add("fade"); }
+  }
+  piece() {   // the next thing they picked
+    const q = this.act, s = q.steps.shift(); this.fig.classList.remove("fade", "gone"); VIEW.set(this.k, s.look); q.phase = "piece"; q.t = 0; q.long = s.fly ? FLOAT + PAUSE : 1.1 + PAUSE; this.dress(null, false, s.fly, s.off); this.name(s.fly ? NAME(s.fly) : "no " + NAME(s.off[0]), !s.fly);
+  }
+  turn(dt) {   // [how far up his feet are, how big he is] at this moment
+    const q = this.act, up = LANE.floor - BY, ease = p => p * p * (3 - 2 * p), small = this.usual() / BIG; q.t += dt;
+    if (q.phase === "rise") { const p = Math.min(1, q.t / 1.3), e = ease(p); this.x = q.x0 + (BX - q.x0) * e; if (p >= 1) this.after(); return [up * e, q.s0 + (1 - q.s0) * e]; }
+    if (q.phase === "drop") { const p = Math.min(1, q.t / FALL); if (p >= 1) { this.land(); return [0, 1]; } return [up * (1 - p * p), 1 + (small - 1) * ease(p)]; }
+    if ((q.phase === "in" && q.t > 1.3) || (q.phase === "swap" && q.t > .5) || (q.phase === "piece" && q.t > q.long)) this.after();
+    return [up, 1];
+  }
+  after() {
+    const q = this.act; if (!q.steps.length) { q.phase = "drop"; q.t = 0; q.open = false; return; }
+    if (q.phase !== "swap" && q.steps[0].fly && PART(q.steps[0].fly) === "body") { q.phase = "swap"; q.t = 0; this.fig.classList.remove("fade"); this.fig.classList.add("gone"); return; }   // the old one fades, then the new body comes
+    this.piece();
+  }
+  land() {
+    const q = this.act; this.act = null; onNow = null; const again = line.some(x => x.k === this.k); if (!again) VIEW.delete(this.k);
+    this.fig.classList.remove("fade", "gone"); this.node.classList.remove("big"); yard.appendChild(this.node); this.dress(); if (q.note) this.name(q.note); if (q.bye || S.off) this.leave(); else { this.go(); this.hop(1, true); } setTimeout(next, 800);
+  }
   tick(dt) {
-    let y = 0, swing = 0, arms = 0, lean = 0; const u = this.u, f = this.f;
-    if (this.mode === "rest") { this.t -= dt; if (this.t <= 0) this.go(); }
-    if (this.mode !== "rest") {
+    let y = 0, swing = 0, arms = 0, lean = 0, big = 1;
+    if (this.act) { const [h, s] = this.turn(dt); y = -h; big = s; this.step += dt * 1.6; if (this.act) { arms = 5 * Math.sin(this.step); lean = .8 * Math.sin(this.step * .7); this.tag.style.top = LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - 38 + "px"; } } const u = this.u, f = this.f;
+    if (!this.act && this.mode === "rest") { this.t -= dt; if (this.t <= 0) this.go(); }
+    if (!this.act && this.mode !== "rest") {
       const v = SPEED * (this.glide ? 1.35 : 1) * dt, d = this.to - this.x; this.dir = d < 0 ? -1 : 1;
       if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } this.mode = "rest"; this.t = rnd(REST[0], REST[1]); if (hidden(this.x)) this.t = 5; }
       else { this.x += Math.sign(d) * v; if (this.glide) lean = 3; else { this.step += dt * 4.6; const w = Math.sin(this.step); swing = 23 * w; arms = 13 * w; y = -2.5 * Math.abs(Math.cos(this.step)); lean = 1.6 * w; } }
@@ -218,7 +291,7 @@ class Dude {
     let up = 0; const room = Math.max(5, Math.min(HOP, this.tagY - 2));
     if (this.hops > 0) { this.hopT += dt / 0.62; if (this.hopT >= 1) { this.hopT = 0; this.hops--; } else { up = Math.sin(Math.PI * this.hopT); y = -room * up; swing = swing * (1 - up) + 20 * up; } }
     this.node.style.transform = `translate(${this.x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-    this.fig.style.transform = `scaleX(${this.dir})`;
+    this.fig.style.transform = `scale(${(this.dir * big).toFixed(4)}, ${big.toFixed(4)})`;
     this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, 0) rotate(${swing.toFixed(1)}deg)`;
     this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, 0) rotate(${(-swing).toFixed(1)}deg)`;
     this.torso.style.transform = `translate(0, ${px(f.dy * u)}) rotate(${lean.toFixed(1)}deg)`;
@@ -246,15 +319,16 @@ function show(k, at) {   // bring him on, from the left edge (or already standin
   if (a && a.mode !== "leave") return a;
   if (a) { a.mode = "walk"; a.go(); return a; }
   const here = [...actors.values()].filter(o => o.mode !== "leave");
-  if (here.length >= MOST) here.sort((p, q) => (isPlain(q.rec()) - isPlain(p.rec())) || (p.rec().at || 0) - (q.rec().at || 0)).slice(0, here.length - MOST + 1).forEach(o => { o.leave(); });
+  if (here.length >= MOST) here.filter(o => !VIEW.has(o.k)).sort((p, q) => (isPlain(q.rec()) - isPlain(p.rec())) || (p.rec().at || 0) - (q.rec().at || 0)).slice(0, here.length - MOST + 1).forEach(o => { o.leave(); });
   const line = Math.min(...[...actors.values()].filter(o => o.x < 0 && o.mode !== "leave").map(o => o.x - 95), -SIZE / 2);   // several at once come on in single file
   a = new Dude(k, at == null ? line : at); actors.set(k, a); return a;
 }
 function sync() {   // after a reload, or when the other scene's page changed something
   S = read(); if (!ready) return;
-  if (S.off) return actors.forEach(a => a.leave());
-  actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); else if (a._w !== a.sign()) a.dress(); });
-  Object.entries(S.who).filter(([k, r]) => isOut(r) && !actors.has(k)).sort((p, q) => q[1].at - p[1].at).slice(0, Math.max(0, MOST - actors.size)).forEach(([k]) => { const a = show(k, 0); if (a) { a.x = spot(a); a.mode = "rest"; a.t = rnd(3, 15); } });
+  if (S.off) { line.splice(0).forEach(q => { if (!onNow || q.k !== onNow.k) VIEW.delete(q.k); }); return actors.forEach(a => a.leave()); }
+  shows();
+  actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); else if (!a.act && a._w !== a.sign()) a.dress(); });
+  Object.entries(S.who).filter(([k, r]) => isOut(r) && !actors.has(k) && !VIEW.has(k)).sort((p, q) => q[1].at - p[1].at).slice(0, Math.max(0, MOST - actors.size)).forEach(([k]) => { const a = show(k, 0); if (a) { a.x = spot(a); a.mode = "rest"; a.t = rnd(3, 15); } });
 }
 
 /* ---------- the doodle notes: he passes behind them, so the words stay readable ---------- */
@@ -291,7 +365,7 @@ function redeemed(d) {   // a Streamer.bot RewardRedemption
 // Twitch only puts a redeem in chat when the reward asks for text, so that has to be on.
 function command(text, login, name, id) {
   const m = text.trim().match(/^!(dudes?)\b\s*(.*)$/i); if (!m) return false; const arg = m[2].trim(), key = id ? "cmd" + id : null;
-  if (/^off$/i.test(arg)) { change(s => { s.off = true; }); actors.forEach(a => a.leave()); return true; }
+  if (/^off$/i.test(arg)) { change(s => { s.off = true; }); sync(); return true; }
   if (/^on$/i.test(arg)) { change(s => { s.off = false; }); sync(); return true; }
   const l = arg.match(/^link\s+(customize|grow)$/i); if (l) { change(s => { s.pend = [l[1].toLowerCase(), Date.now()]; }); return true; }
   const p = arg.match(/^(bye|give|grow)\s+@?(\S+)\s*(.*)$/i), who = p && ((S.who[low(p[2])] || {}).n || p[2].replace(/^@/, ""));
@@ -366,7 +440,7 @@ async function start() {
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot();
 }
-const api = { irc, redeemed, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS: D.rewards || {}, KEY, GAME, FIT, LANE };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=6"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { irc, redeemed, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS: D.rewards || {}, KEY, GAME, FIT, LANE };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=7"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();

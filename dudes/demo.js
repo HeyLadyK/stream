@@ -35,6 +35,7 @@ window.HLK_DUDES_DEMO = api => {
   d = row("4. They redeem " + GROW); btn(d, GROW, () => redeem(who, GROW));
   d = row("5. More to try");
   btn(d, "A crowd: 14 viewers chat", () => people.forEach((p, i) => setTimeout(() => { type(p, "hello!"); if (i % 4) redeem(p, CUSTOM, "surprise" + (i % 3 ? ", " + Object.keys(api.GEAR)[i % Object.keys(api.GEAR).length] : "")); if (i % 5 === 1) redeem(p, GROW); }, i * 500)));
+  btn(d, "Four redeem at once (they take turns)", () => [["TapeHead88", "banana, sleepy"], ["GlitterGhoul", "top hat"], ["radarlove", "eyeball, grumpy, bow tie"], ["orbit_olive", "surprise"]].forEach(([p, t]) => redeem(p, CUSTOM, t)));
   btn(d, "Reload the page (they stay as they are)", () => location.reload());
   btn(d, "A mod types !dude bye", () => type("mod_mel", "!dude bye @" + who, "moderator/1"));
   btn(d, "Lady K types !dudes off", () => type("LadyK", "!dudes off", "broadcaster/1")); btn(d, "Lady K types !dudes on", () => type("LadyK", "!dudes on", "broadcaster/1"));
@@ -42,7 +43,7 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "Start over", () => { localStorage.removeItem(api.KEY); location.reload(); });
   const press = t => { try { const b = [...f.contentDocument.querySelectorAll("#demoPanel button")].find(b => b.textContent === t); if (b) b.click(); tell(b ? `Overlay: ${t}` : "The overlay is still loading"); } catch (e) { tell("The overlay behind isn't reachable here"); } };
   d = row("6. With the overlay's own alerts and notes");
-  (api.GAME ? [] : [["Add a doodle note", "Doodle request"], ["Take a doodle note off", "Mod types !done"]]).concat([["Hydrate alert", "Hydrate"], ["Magazine page", "Magazine page"], ["Horoscope", "Horoscope"], ["Flying saucer", "UFO"]]).forEach(([t, b]) => btn(d, t, () => press(b)));
+  (api.GAME ? [] : [["Add a doodle note", "Doodle request"], ["Take a doodle note off", "Mod types !done"]]).concat([["Hydrate alert", "Hydrate"], ["Magazine page", "Magazine page"], ["Horoscope", "Horoscope"], ["Shop tip", "Shop tip"], ["Commercial", "Commercial"], ["Flying saucer", "UFO"]]).forEach(([t, b]) => btn(d, t, () => press(b)));
 
   // try drawings straight from the iPad or PC: the files stay in this browser, nothing is uploaded
   const ORDER = [...api.TYPES.flatMap(t => Object.keys(api.PARTS[t]).map(n => [t, n])), ...Object.keys(api.GEAR).map(n => ["gear", n])];

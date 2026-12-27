@@ -6,6 +6,7 @@ https://heyladyk.github.io/stream/dudes/ puts a little character along the botto
 
 - The first time someone chats, a plain Doodle Dude walks out with their name over his head. It's free and nobody has to do anything. Chat bots don't get one.
 - **Customize my dude**: the viewer types a body, a face and any accessories, like `banana, grumpy, top hat`. If they name only a body or a face, the other one is a surprise the first time and stays as it is after that. `surprise` changes both and adds an accessory. `no top hat` takes the hat off. The arms and legs are the same on everyone.
+- On that redeem he shows big at the left, the parts they picked float in one at a time, then he drops to the bottom and walks. Someone who only picks a hat sees the hat float onto the one they have. Redeems take turns, and the spot is left of where the overlay's alerts pop up, so both can show together. Size, spot and speed are under THE BIG ENTRANCE in `dudes-config.js`. A free plain one just walks in.
 - Small misspellings work. Words it doesn't know are skipped, and if nothing in the text matches, he gets a surprise body or face so the points aren't wasted.
 - **Grow my dude** makes him a size bigger, three times at most.
 - He hops when his viewer chats. At most 12 stay on screen (`most`); an extra one sends off a quiet plain one first, and that Doodle Dude comes back when his viewer chats.
@@ -15,7 +16,7 @@ https://heyladyk.github.io/stream/dudes/ puts a little character along the botto
 
 Add a **Browser** source to the drawing scene with the address above, width 1920, height 1080. Put it at the **top** of the Sources list, above the overlay. Leave **Shutdown source when not visible** unticked, so a redeem during a break still counts. The gaming scene gets its own source with https://heyladyk.github.io/stream/dudes/?game=1. Both share the same Doodle Dudes.
 
-They stay on a strip above the taskbar: never over the iPad picture or game, the ticker or the chat, and they pass behind doodle notes.
+They stay on a strip above the taskbar: never over the iPad picture or game, the ticker or the chat, and they pass behind doodle notes. Only the big entrance goes above the strip: for a few seconds it covers a bit of the drawing's lower left corner, and in the gaming layout it's on the monitor's edge.
 
 ## Hearing the rewards
 
