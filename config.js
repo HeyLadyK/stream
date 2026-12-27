@@ -105,6 +105,9 @@ window.HLK = {
   // fartDudes: true when the Doodle Dudes (dudes/) are live on stream. The viewer's own one then does the FART, in time with the sound, and
   // the face picture no longer shows. If that viewer has nobody on screen, the sound plays with just their name.
   fartDudes: false,
+  // radioCleanup: softens the hiss and the pops on the radio's old 78s. "off", "light", "medium" or "strong". Stronger takes away more
+  // hiss and more pops, and the music gets duller with it. Records from the 60s on are never touched.
+  radioCleanup: "medium",
   // The FART reward plays one of these, a different one each time. Delete a line to drop a sound; with none left it's silent.
   // 04, 05, 12 and 14 came tagged as from an album (Jix, "Real Toots/Farts", 2021).
   fartSounds: ["sounds/fart/fart-01.mp3", "sounds/fart/fart-02.mp3", "sounds/fart/fart-03.mp3",
