@@ -16,6 +16,7 @@ import { receiveTwitch, connect, done, statusLines } from "./twitch.js";
 import { tick } from "./bot.js";
 import { perksPage } from "./perks-page.js";
 import { menuEnded } from "./perks.js";
+import { dudeInfo } from "./dudes.js";
 
 const MAX_BODY = 256 * 1024;      // a real order message is far smaller
 const KEEP = 200;                 // newest alerts kept; older ones are deleted
@@ -160,6 +161,10 @@ export default {
       if (path === "/twitch/done") return await done(url, env);
       if (path === "/perks") return await perksPage(req, url, env, sameKey);
       if (path === "/used") return await menuUsed(req, url, env);
+      if (path === "/dude") {
+        if (!(await sameKey(url.searchParams.get("key"), env.OVERLAY_KEY))) return json({ error: "wrong key" }, 401, OPEN);
+        return json(await dudeInfo(env, url.searchParams.get("id")), 200, OPEN);
+      }
       if (path === "/events") {
         if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...OPEN, "access-control-allow-methods": "GET" } });
         return await events(url, env);

@@ -20,7 +20,7 @@ import { onChat } from "./bot.js";
 
 const enc = new TextEncoder();
 const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
-const SCOPES = ["bits:read", "channel:manage:redemptions", "channel:read:subscriptions", "channel:bot", "user:bot", "user:read:chat", "user:write:chat"];
+const SCOPES = ["bits:read", "channel:manage:redemptions", "channel:read:subscriptions", "channel:bot", "user:bot", "user:read:chat", "user:write:chat", "moderator:read:followers"];
 const WHY = {   // what Twitch's permission screen lists, in plain words, for the page before it
   "bits:read": "See when someone uses Bits or the Doodle Request Power-up, so the doodle shows on stream.",
   "channel:manage:redemptions": "See channel point rewards being used, make the reward buttons you press on the perks page, and give a sub's point back.",
@@ -28,7 +28,8 @@ const WHY = {   // what Twitch's permission screen lists, in plain words, for th
   "channel:bot": "Let this app into your chat, so the chat bot can work there.",
   "user:bot": "Let this app's chat bot use your account in chat. It does nothing until you turn it on at /perks.",
   "user:read:chat": "Read your chat, so someone typing !perks gets an answer, and the bot only posts when people are chatting.",
-  "user:write:chat": "Post in your chat from your account. Only the bot's messages, each starting with [Bot], and only after you turn them on at /perks."
+  "user:write:chat": "Post in your chat from your account. Only the bot's messages, each starting with [Bot], and only after you turn them on at /perks.",
+  "moderator:read:followers": "Check whether someone in chat follows you, because Doodle Dudes are for followers. It asks about one person at a time and keeps no list."
 };
 const NAMES = { "channel.custom_power_up_redemption.add": "Doodle Request and other Power-ups", "channel.channel_points_custom_reward_redemption.add": "Channel point rewards", "channel.chat.message": "Chat, for the bot and !perks" };
 const SUBSCRIBE = [{ type: "channel.custom_power_up_redemption.add", version: "1" }, { type: "channel.channel_points_custom_reward_redemption.add", version: "1" }, { type: "channel.chat.message", version: "1", reader: true }];
@@ -133,7 +134,7 @@ export async function connect(url, env, sameKey) {
   return page("Connect your Twitch channel", [
     "Twitch will ask you to allow this app. Here is what each line on its screen is for:",
     ...SCOPES.map(s => "<b>" + esc(s) + "</b>: " + esc(WHY[s])),
-    "Your sign-in is kept in this Worker's database, encrypted, so it can check sub tiers and give points back. It is never shown on any page or sent anywhere else.",
+    "Your sign-in is kept in this Worker's database, encrypted, so it can check sub tiers and followers and give points back. It is never shown on any page or sent anywhere else.",
     "The chat bot posts from your own account, and every message it writes starts with [Bot] so viewers know you didn't type it. It stays quiet until you turn it on at /perks.",
     "To disconnect later: on Twitch, Settings > Connections, find the app and choose Disconnect. Everything that needs it stops.",
     `<a id="go" href="${esc(go)}" style="font-weight:bold">Continue to Twitch</a> (this link works for 15 minutes)`]);

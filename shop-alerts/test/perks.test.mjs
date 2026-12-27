@@ -20,7 +20,7 @@ function twitchWorld() {
     w.calls++; const url = new URL(u), res = (j, s = 200) => new Response(s === 204 ? null : JSON.stringify(j), { status: s }), body = o.body ? String(o.body) : "";
     if (url.pathname === "/oauth2/token") {
       if (body.includes("refresh_token&") || body.includes("grant_type=refresh_token")) { w.refreshes++; w.expireOwner = false; return res({ access_token: "owner-2", refresh_token: "r-2", expires_in: 14000 }); }
-      if (body.includes("authorization_code")) return res({ access_token: "sign-in", refresh_token: "r-1", expires_in: 14000, scope: ["bits:read", "channel:manage:redemptions", "channel:read:subscriptions", "channel:bot", "user:bot", "user:read:chat", "user:write:chat"] });
+      if (body.includes("authorization_code")) return res({ access_token: "sign-in", refresh_token: "r-1", expires_in: 14000, scope: ["bits:read", "channel:manage:redemptions", "channel:read:subscriptions", "channel:bot", "user:bot", "user:read:chat", "user:write:chat", ...(w.oldSignIn ? [] : ["moderator:read:followers"])] });
       return res({ access_token: "app-1", expires_in: 5000000 });
     }
     const tok = o.headers.authorization.slice(7), p = url.pathname.replace("/helix/", ""), q = url.searchParams, owner = tok === "sign-in" || tok === "owner-2";
@@ -28,6 +28,7 @@ function twitchWorld() {
     if (w.expireOwner && tok === "sign-in") return res({ message: "Invalid OAuth token" }, 401);
     if (w.down) return res({}, 503);
     if (p === "subscriptions") { assert.ok(owner, "tiers need her token"); const id = q.get("user_id"); const d = id ? (w.subs[id] ? [{ user_id: id, tier: w.subs[id] }] : []) : Object.entries(w.subs).map(([user_id, tier]) => ({ user_id, tier })); return res({ data: d, pagination: {} }); }
+    if (p === "channels/followers") { assert.ok(owner, "followers need her token"); assert.ok(!w.oldSignIn, "never asked without the permission"); assert.ok(q.get("user_id"), "one viewer at a time, never the list"); w.asked = (w.asked || 0) + 1; if (w.noFollowers) return res({}, 503); return res({ total: 9, data: (w.fans || []).includes(q.get("user_id")) ? [{ user_id: q.get("user_id") }] : [] }); }
     if (p === "streams") { assert.equal(tok, "app-1"); return res({ data: w.live ? [{ id: w.live.id, type: "live", started_at: new Date(w.live.started).toISOString() }] : [] }); }
     if (p === "channel_points/custom_rewards") { assert.ok(owner);
       if (o.method === "GET") return res({ data: w.rewards });
@@ -41,8 +42,8 @@ function twitchWorld() {
   return w;
 }
 // everything through the worker's real addresses, with the pretend Twitch in place of the internet
-async function set(t, { made = true, on = true } = {}) {
-  const w = twitchWorld(), real = globalThis.fetch; globalThis.fetch = w.fetch; t.after(() => { globalThis.fetch = real; });
+async function set(t, { made = true, on = true, old = false } = {}) {
+  const w = twitchWorld(); w.oldSignIn = old; const real = globalThis.fetch; globalThis.fetch = w.fetch; t.after(() => { globalThis.fetch = real; });
   const e = { DB: fakeD1(), FOURTHWALL_SECRET: "x".repeat(20), OVERLAY_KEY: KEY, TWITCH_CLIENT_ID: CID, TWITCH_CLIENT_SECRET: CSECRET };
   const go = async (path, o) => worker.fetch(new Request(BASE + path, o), e);
   const signIn = async path => { const r = await go(path + "?key=" + KEY); const st = new URL(await twitchLink(r)).searchParams; const d = await go("/twitch/done?code=c0de&state=" + st.get("state")); return { scope: st.get("scope"), status: d.status, text: await d.text() }; };
@@ -62,9 +63,9 @@ async function set(t, { made = true, on = true } = {}) {
 const SUBD = PERKS.rewards.subDoodle.title, SUBC = PERKS.rewards.subCustomize.title;
 const HOUR = 3600000;
 
-test("connecting: one sign-in, seven permissions, chat asked for as her, sign-in kept encrypted", async t => {
+test("connecting: one sign-in, eight permissions, chat asked for as her, sign-in kept encrypted", async t => {
   const { w, e, go } = await set(t, { made: false });
-  assert.equal(w.conn.scope, "bits:read channel:manage:redemptions channel:read:subscriptions channel:bot user:bot user:read:chat user:write:chat"); assert.equal(w.conn.status, 200);
+  assert.equal(w.conn.scope, "bits:read channel:manage:redemptions channel:read:subscriptions channel:bot user:bot user:read:chat user:write:chat moderator:read:followers"); assert.equal(w.conn.status, 200);
   assert.match(w.conn.text, /Connected to Twitch/); assert.match(w.conn.text, /Chat, for the bot and !perks: coming to this Worker/);
   const c = w.eventsub.find(x => x.type === "channel.chat.message"); assert.deepEqual(c.condition, { broadcaster_user_id: ME, user_id: ME });
   assert.equal(e.DB.raw.prepare("SELECT v FROM settings WHERE k='bot_hears'").get().v, "yes");
@@ -103,6 +104,29 @@ test("a pick menu that closes: picks tick the redeem off, nothing picked gives t
   assert.equal(await what({ id: "redeem-0001", picked: true }), "used"); assert.equal(await what({ id: "redeem-0001", picked: false }), "nothing to do"); assert.deepEqual(w.used, ["redeem-0001"]); assert.equal(w.said.length, 0);
   assert.equal(await what({ id: "redeem-0002", picked: false }), "given back"); assert.equal(await what({ id: "redeem-0002", picked: false }), "nothing to do"); assert.deepEqual(w.back, ["redeem-0002"]); assert.deepEqual(w.said, ["@U9 " + PERKS.say.noPick]);
   assert.equal(await what({ id: "../x", picked: true }), "no id"); assert.equal(await what({ picked: true }), "no id");
+});
+const CUST = PERKS.rewards.customize.title, GROW = PERKS.rewards.grow.title;
+test("dudes are for followers: the page is told, a redeem from someone who doesn't follow gives the points back", async t => {
+  const { w, go, e, redeem, cards, chat } = await set(t); w.fans = ["11"]; w.subs = { 22: "1000" };
+  const dude = async id => (await go("/dude?key=" + KEY + "&id=" + id)).json();
+  assert.equal((await go("/dude?key=nope&id=11")).status, 401); assert.deepEqual(await dude("11"), { follows: true, customize: false }); assert.deepEqual(await dude("33"), { follows: false, customize: false }); assert.equal((await dude(ME)).follows, true); assert.equal((await dude("x;1")).follows, null);
+  const n = w.asked; await dude("11"); await dude("33"); assert.equal(w.asked, n, "answers are remembered for a bit");
+  await chat("hello", ["moderator"], "44");
+  await redeem(CUST, "11", ""); await redeem(CUST, "22", ""); await redeem(CUST, "44", ""); await redeem(CUST, ME, ""); assert.equal((await cards()).length, 4, "followers, subs, mods and her"); assert.equal(w.back.length, 0);
+  const no = await redeem(CUST, "33", ""), no2 = await redeem(GROW, "33", ""); assert.equal((await cards()).length, 4); assert.deepEqual(w.back, [no, no2]); assert.equal(w.said.at(-1), "@U33 " + PERKS.say.notFollower);
+  const g = await redeem(GROW, "11", ""); assert.deepEqual(w.used, [g], "a grow that counts is ticked off"); assert.equal((await cards()).length, 5);
+  const kept = JSON.stringify(e.DB.raw.prepare("SELECT * FROM settings").all()); assert.ok(!/"(11|33)"/.test(kept), "nothing about who follows is written down");
+  w.noFollowers = true; await redeem(CUST, "55", ""); assert.equal((await cards()).length, 6, "Twitch down: it counts"); assert.equal((await dude("55")).follows, null);
+});
+test("before she signs in again: nothing is refused, and the page says what's missing", async t => {
+  const { w, go, press, redeem, cards, signIn } = await set(t, { old: true }); w.fans = [];
+  const page = async () => (await go("/perks?key=" + KEY)).text(); let p = await page(); assert.match(p, /followers only: not yet/); assert.match(p, /connect\?key=/); assert.match(p, /connected\. Subs right now/); assert.match(p, /Turn the sub perks off/);
+  assert.equal((await (await go("/dude?key=" + KEY + "&id=33")).json()).follows, null); await redeem(CUST, "33", ""); assert.equal((await cards()).length, 1);
+  w.oldSignIn = false; await signIn("/twitch/connect"); p = await page(); assert.match(p, /followers only: on/); assert.equal(w.rewards.length, 4, "her rewards stay"); await redeem(CUST, "33", ""); assert.equal((await cards()).length, 1);
+  await press("dudes-on"); assert.equal((await (await go("/dude?key=" + KEY + "&id=33")).json()).customize, true, "the button counts right away");
+});
+test("the Doodle Dudes line starts off", async t => {
+  const { go } = await set(t); const m = TALK.messages.find(x => x.id === "dudes"); assert.equal(m.on, false); const p = await (await go("/perks?key=" + KEY)).text(); assert.match(p, /msg-on-dudes/); assert.ok(p.includes(m.text));
 });
 test("a reward already made by hand is reported, not duplicated", async t => {
   const { w, press } = await set(t, { made: false }); w.taken = PERKS.rewards.grow.title; assert.match(await press("make"), /Grow my dude: not made \(a reward with that name/);
@@ -144,7 +168,7 @@ test("a limit on free doodles per stream keeps the viewer's doodle for next time
   assert.equal(w.said[0], "@U2 " + PERKS.say.full); w.live = { id: "s2", started: Date.now() }; await redeem(SUBD, "2"); assert.equal((await cards()).length, 2);
 });
 test("paid dude rewards pass straight through and keep their points; Lady K's own try always works", async t => {
-  const { w, redeem, cards } = await set(t); await redeem(PERKS.rewards.customize.title, "9", "banana"); assert.equal(w.back.length, 0);
+  const { w, redeem, cards } = await set(t); w.fans = ["9"]; await redeem(PERKS.rewards.customize.title, "9", "banana"); assert.equal(w.back.length, 0);
   await redeem(SUBD, ME); await redeem(SUBD, ME); const got = await cards(); assert.equal(got.length, 3); assert.equal(got[1].test, true);
 });
 test("her sign-in renews itself when it runs out", async t => {

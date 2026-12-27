@@ -79,7 +79,7 @@ test("Twitch stopping the subscription shows on the Worker's page", async () => 
   assert.match(page, /Twitch app set: yes/);
 });
 
-test("connect needs the overlay key, then sends Lady K to Twitch asking for only the seven permissions it uses", async () => {
+test("connect needs the overlay key, then sends Lady K to Twitch asking for only the eight permissions it uses", async () => {
   const e = env();
   assert.equal((await worker.fetch(new Request(BASE + "/twitch/connect?key=nope"), e)).status, 401);
   const r = await worker.fetch(new Request(BASE + "/twitch/connect?key=" + KEY), e);
@@ -88,7 +88,7 @@ test("connect needs the overlay key, then sends Lady K to Twitch asking for only
   for (const s of ["bits:read", "channel:manage:redemptions", "channel:read:subscriptions", "channel:bot", "encrypted", "Disconnect"]) assert.ok(html.includes(s), "page explains " + s);
   const to = new URL(await twitchLink(r));
   assert.equal(to.origin + to.pathname, "https://id.twitch.tv/oauth2/authorize");
-  assert.equal(to.searchParams.get("scope"), "bits:read channel:manage:redemptions channel:read:subscriptions channel:bot user:bot user:read:chat user:write:chat"); assert.equal(to.searchParams.get("client_id"), CID);
+  assert.equal(to.searchParams.get("scope"), "bits:read channel:manage:redemptions channel:read:subscriptions channel:bot user:bot user:read:chat user:write:chat moderator:read:followers"); assert.equal(to.searchParams.get("client_id"), CID);
   assert.equal(to.searchParams.get("redirect_uri"), BASE + "/twitch/done");
 });
 

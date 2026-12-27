@@ -4,6 +4,7 @@ import { getSetting, twitchMissing } from "./twitch.js";
 import { put, helix } from "./tokens.js";
 import { NEEDS, rewardIds, makeRewards, switchRewards, wanted } from "./perks.js";
 import { BOT } from "./bot-messages.js";
+import { canAsk } from "./dudes.js";
 import { page, perksOn, botOn, messages } from "./bot.js";
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -32,6 +33,7 @@ export async function perksPage(req, url, env, sameKey, f = fetch) {
     ...said.map(s => `<p><b>${esc(s)}</b></p>`),
     `<h2>Connections</h2>`,
     !me ? "Your channel: not connected yet. Open /twitch/connect." : missing.length ? `Your channel: ${esc(await get("twitch_login"))}, but Twitch still needs: ${missing.join(", ")}. Open /twitch/connect again.` : `Your channel: ${esc(await get("twitch_login"))}, connected. ${counts}`,
+    ...(me && !missing.length ? [(await canAsk(env)) ? "Doodle Dudes for followers only: on." : `Doodle Dudes for followers only: not yet, so everyone who chats gets one. It needs one more Twitch permission: <a href="/twitch/connect?key=${encodeURIComponent(key)}">connect once more</a>. Everything else keeps working until you do.`] : []),
     me ? `The bot (posts from your account, each line starting with [Bot]): hears chat: ${esc(hears || "not yet")}. ${esc(await get("bot_note"))}` : "The bot: connect your channel first.",
     `<h2>The rewards</h2><ul>${wanted().map(([k, w]) => `<li>${esc(w.title)}: ${w.cost} ${w.cost === 1 ? "point, given back" : "points"}${ids[k] ? " (made)" : ""}</li>`).join("")}</ul>`,
     me && !missing.length ? (made ? btn("dudes-on", "Turn the two Doodle Dude rewards on") + btn("dudes-off", "Turn the two Doodle Dude rewards off") + btn("make", "Update the rewards (wording and text box only)") : btn("make", "Make these rewards on Twitch, switched off")) : "Connect your channel to make them.",

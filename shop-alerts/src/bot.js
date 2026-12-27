@@ -11,6 +11,7 @@ import { BOT } from "./bot-messages.js";
 import { getSetting, eventsubSecret } from "./twitch.js";
 import { put, helix } from "./tokens.js";
 import { liveNow } from "./perks.js";
+import { noteMod } from "./dudes.js";
 
 export const TAG = "[Bot]";   // the start of every message it writes
 export const isBotLine = text => String(text || "").trim().toLowerCase().startsWith(TAG.toLowerCase());
@@ -45,6 +46,7 @@ export async function onChat(env, ev, f = fetch) {
   if (!me || String(ev.broadcaster_user_id) !== me) return;
   if (String(ev.chatter_user_id) === me && isBotLine(text)) return;   // the bot's own line: not somebody chatting, never a command
   if (ev.source_broadcaster_user_id && String(ev.source_broadcaster_user_id) !== me) return;   // a shared chat: somebody else's viewers
+  await noteMod(env, ev);
   const now = Date.now();
   if (now - noted > 60000) { noted = now; await put(env.DB, "last_chat", now); }
   if (!/^!perks\b/i.test(text)) return;

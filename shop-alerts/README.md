@@ -39,17 +39,19 @@ Nothing posts in chat and no reward is made until you press its button in steps 
    Client ID. Add again: TWITCH_CLIENT_SECRET with the Client Secret. Choose Deploy.
    Add every setting as a Secret, not Text. If one ever goes missing, /health and the /perks page name it.
 4. **Browser, signed in to Twitch as you:** open the Worker's address with `/twitch/connect?key=<your word>` on the end.
-   The page says what each permission is for. Choose Continue to Twitch, then Authorize. Twitch lists seven lines: Bits,
-   channel point rewards, subscriptions, letting a chat bot in, and three about chat (the bot using your account there,
-   reading it and posting in it). The page should say Connected to Twitch, with Doodle Request, channel point rewards and
-   chat all "coming to this Worker".
+   The page says what each permission is for. Choose Continue to Twitch, then Authorize. Twitch lists eight lines: Bits,
+   channel point rewards, subscriptions, letting a chat bot in, three about chat (the bot using your account there,
+   reading it and posting in it), and reading followers, because Doodle Dudes are for followers. The page should say
+   Connected to Twitch, with Doodle Request, channel point rewards and chat all "coming to this Worker".
+   Connected before the followers line was there? Do this step once more. Until you do, everything works as before and
+   everyone who chats gets a Doodle Dude. The /perks page says which it is.
 5. **OBS:** add the same `&shop=<the Worker's address>&shopkey=<your word>` to the end of the Doodle Dudes source's address.
 6. **Browser, as you:** open the Worker's address with `/perks?key=<your word>` on the end. Press Make these rewards on
    Twitch, switched off. Don't make them by hand in Twitch: only the app that made a reward can give its points back.
    Then type !perks in your chat to try the bot: the answer comes from your account, starting with [Bot]. When you're
    happy, press Turn the sub perks on.
    Made them before the pick menu came? Press Update the rewards (wording and text box only) once: Customize my dude and
-   the subs' one stop asking for text. The cost, and whether they're on, stay as they are.
+   the subs' one stop asking for text, and Grow my dude can give points back too. The cost, and whether they're on, stay as they are.
 7. **Same page:** read the bot's messages. Each has its own button, and Tips and Doodle Slots start off. When you're happy
    with them, press Turn the bot's messages on.
 8. **Twitch:** turn the Doodle Request Power-up on and try it once yourself: your own use shows on stream and costs you no

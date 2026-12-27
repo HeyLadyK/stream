@@ -10,6 +10,7 @@ import { PERKS } from "./perks-config.js";
 import { getSetting } from "./twitch.js";
 import { put, helix, saveTokens } from "./tokens.js";
 import { say } from "./bot.js";
+import { mayHaveDude, forgetOn } from "./dudes.js";
 
 export const NEEDS = ["channel:manage:redemptions", "channel:read:subscriptions", "channel:bot", "user:bot", "user:read:chat", "user:write:chat"];
 const enc = new TextEncoder();
@@ -50,8 +51,14 @@ const giveBack = async (env, ev, f) => (await helix(env, "owner", "PATCH", `chan
 export async function perkRedeem(env, ev, { store, tidy, tidyName }, f = fetch) {
   const ids = await rewardIds(env), rid = ev.reward && ev.reward.id;
   const kind = Object.keys(ids).find(k => ids[k] === rid);
-  if (!kind || !(PERKS.rewards[kind] || {}).perk) return ev;
+  const w = PERKS.rewards[kind] || {}; if (!kind) return ev;
   const owner = String(ev.user_id) === String(ev.broadcaster_user_id);   // Lady K trying it herself: always works, nothing is counted
+  if (!w.perk) {   // the paid Doodle Dude rewards
+    const stuck = ev.status === "fulfilled";   // it skipped the queue (a reward not updated yet): the points can't go back, so it counts
+    if (!owner && !stuck && !(await mayHaveDude(env, ev, f))) { const s = await giveBack(env, ev, f); if (s >= 200 && s < 300) await say(env, `@${ev.user_name || ev.user_login} ${PERKS.say.notFollower}`, null, f); return null; }
+    if (w.hold && !stuck) await helix(env, "owner", "PATCH", `channel_points/custom_rewards/redemptions?id=${encodeURIComponent(ev.id)}&broadcaster_id=${encodeURIComponent(ev.broadcaster_user_id)}&reward_id=${encodeURIComponent(rid)}`, { status: "FULFILLED" }, f);
+    return ev;
+  }
   const no = async why => { const s = await giveBack(env, ev, f); if (s >= 200 && s < 300) await say(env, `@${ev.user_name || ev.user_login} ${PERKS.say[why]}`, null, f); return null; };
   const tier = owner ? 3 : await tierOf(env, ev.user_id, f);
   if (tier === null) return no("trouble");
@@ -111,7 +118,7 @@ export async function menuEnded(env, id, picked, f = fetch) {
 /* ---------- making the rewards and switching them ---------- */
 export const wanted = () => Object.entries(PERKS.rewards).filter(([, w]) => !w.later);
 // what a reward says and asks for. A perk or a menu one waits in the queue, because points can only be given back from there
-const shape = w => ({ prompt: w.prompt, is_user_input_required: !!w.text, should_redemptions_skip_request_queue: !(w.perk || w.menu) });
+const shape = w => ({ prompt: w.prompt, is_user_input_required: !!w.text, should_redemptions_skip_request_queue: !(w.perk || w.menu || w.hold) });
 export async function makeRewards(env, f = fetch) {   // only from Lady K's button. New ones are made switched off; ones already made get their wording and text box brought up to date
   const me = await channel(env), ids = await rewardIds(env), out = [];
   const have = await helix(env, "owner", "GET", `channel_points/custom_rewards?broadcaster_id=${me}&only_manageable_rewards=true`, null, f);
@@ -133,7 +140,7 @@ export async function makeRewards(env, f = fetch) {   // only from Lady K's butt
   return out;
 }
 export async function switchRewards(env, perk, on, f = fetch) {
-  const me = await channel(env), ids = await rewardIds(env); let ok = true;
+  const me = await channel(env), ids = await rewardIds(env); let ok = true; forgetOn(env);
   for (const [k, w] of wanted()) if (!!w.perk === perk) {
     if (!ids[k]) { ok = false; continue; }
     const r = await helix(env, "owner", "PATCH", `channel_points/custom_rewards?broadcaster_id=${me}&id=${ids[k]}`, { is_enabled: on }, f);
