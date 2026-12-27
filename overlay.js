@@ -957,25 +957,26 @@ const FX = {
   async fart(user) {
     // the face picture and who did it, with one of config.js fartSounds (a different one each time); with none listed, no sound
     const snd = nextIn("hlk-fart", C.fartSounds); let a = null, dur = 0;
-    if (snd && !hushed && !PREVIEW) {
+    if (snd && !PREVIEW) {   // heard even while Do It, Lady! or a commercial has everything else quiet
       a = new Audio(asset(snd)); a.preload = "auto"; a.volume = clamp01(VOL.alerts * alertGain(snd));
       await new Promise(r => { const t = setTimeout(r, 1500); a.oncanplaythrough = a.onerror = () => { clearTimeout(t); r(); }; a.load(); });   // ready, so it starts with the picture
       dur = isFinite(a.duration) ? a.duration * 1000 : 0;
     }
     if (FARTDUDES) {   // their own Doodle Dude does it: no face. The sound lands on his puff; with nobody on screen it plays now, with the name
       const puff = PREVIEW ? null : await dudeFart(user); let tag = null;
-      if (puff == null) { tag = el("div", "tag", `${user} did it`); tag.style.cssText = `position:absolute;left:${P.x + 40}px;top:${P.y + P.h - 70}px;background:#111;color:#fff;font:28px/1 VT323,monospace;padding:4px 10px`; fx.appendChild(tag); } else await wait(puff);
-      if (a) { sounds.add(a); a.onended = () => sounds.delete(a); a.play().then(() => duck(Math.max(1500, dur + 300))).catch(() => sounds.delete(a)); }
-      const ms = Math.max(tag ? hold(5200) : 2600, dur + 600); busy(ms); await wait(ms); if (tag) tag.remove(); return;
+      if (puff == null) { tag = el("div", "tag", `${user} did it`); tag.style.cssText = `position:absolute;left:${P.x + 40}px;top:${P.y + P.h - 70}px;background:#111;color:#fff;font:28px/1 VT323,monospace;padding:4px 10px`; fartLayer.appendChild(tag); } else await wait(puff);
+      if (a) a.play().then(() => duck(Math.max(1500, dur + 300))).catch(() => {});
+      const ms = Math.max(tag ? hold(5200) : 2600, dur + 600); await wait(ms); if (tag) tag.remove(); return;
     }
     const c = pic("fart") || cutout("shocked", 230); c.classList.add("fartpic");
-    const x = P.x + 80 + rand(P.w - 420), y = P.y + 120 + rand(P.h - 420);
-    c.style.cssText += `;position:absolute;left:${x}px;top:${y}px;transform:rotate(${rand(14) - 7}deg)`; fx.appendChild(c);
+    // over a commercial, clip or card it goes smaller, low on the left, so most of what's playing stays in view
+    const over = !!popups.children.length, x = over ? P.x - 60 : P.x + 80 + rand(P.w - 420), y = over ? P.y + P.h - 330 : P.y + 120 + rand(P.h - 420);
+    c.style.cssText += `;position:absolute;left:${x}px;top:${y}px;transform:rotate(${rand(14) - 7}deg)` + (over ? ";width:225px" : ""); fartLayer.appendChild(c);
     c.animate([{ transform: "scale(.2) rotate(-20deg)" }, { transform: "scale(1.08) rotate(4deg)" }, { transform: "scale(1) rotate(-3deg)" }], { duration: INOUT, easing: "ease-out" });
-    const tag = el("div", "tag", `${user} did it`); tag.style.cssText = `position:absolute;left:${x}px;top:${y + 300}px;background:#111;color:#fff;font:28px/1 VT323,monospace;padding:4px 10px`; fx.appendChild(tag);
-    if (a) { sounds.add(a); a.onended = () => sounds.delete(a); a.play().then(() => duck(Math.max(1500, dur + 300))).catch(() => sounds.delete(a)); }
+    const tag = el("div", "tag", `${user} did it`); tag.style.cssText = `position:absolute;left:${x}px;top:${y + (over ? 230 : 300)}px;background:#111;color:#fff;font:28px/1 VT323,monospace;padding:4px 10px`; fartLayer.appendChild(tag);
+    if (a) a.play().then(() => duck(Math.max(1500, dur + 300))).catch(() => {});
     const ms = Math.max(hold(5200), dur + 600);   // the card stays up at least as long as the sound
-    busy(ms); await wait(ms); [c, tag].forEach(n => n.remove());   // the next alert waits until this one is gone
+    await wait(ms); [c, tag].forEach(n => n.remove());
   },
   doodle(user, text, n) {   // the painting whale (doodleClip in config.js), looping
     if (n !== 0) charge(Math.ceil((n || DOODLE_BITS) / 10));
@@ -1001,7 +1002,13 @@ const FX = {
 const SFX = { transmission: "transmission", channel: "channel", rocket: "rocket", static: "static", hydrate: "hydrate",
   classified: "classified", horoscope: "horoscope", meltdown: "reactor", raid: "raid", sub: "sub", bits: "bits", doodle: "sticky", checkin: "checkin", tip: "tip", order: "order" };
 ["transmission", "channel", "rocket", "ufo", "static", "hydrate", "doitlady", "meme", "printad", "page", "classified", "horoscope", "commercial",
- "meltdown", "raid", "sub", "fart", "bits", "doodle", "checkin", "tip", "order"].forEach(k => { const f = FX[k]; if (f) FX[k] = (...a) => { jobs.push(() => { const sk = typeof SFX[k] === "function" ? SFX[k](a) : SFX[k]; if (sk) sfx(sk); return f(...a); }); pump(); }; });
+ "meltdown", "raid", "sub", "bits", "doodle", "checkin", "tip", "order"].forEach(k => { const f = FX[k]; if (f) FX[k] = (...a) => { jobs.push(() => { const sk = typeof SFX[k] === "function" ? SFX[k](a) : SFX[k]; if (sk) sfx(sk); return f(...a); }); pump(); }; });
+// FART doesn't wait its turn: it goes at once, over whatever is playing (a commercial, Do It, Lady!, a card), and the line behind it
+// keeps its order and timing. Two can go at once; more wait for one of those to finish, in the order they came.
+const fartLayer = el("div"); fartLayer.id = "fartfx"; fartLayer.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:5"; popups.after(fartLayer);
+{ const go = FX.fart, waiting = []; let on = 0;
+  const next = () => { while (on < 2 && waiting.length) { const a = waiting.shift(); on++; Promise.resolve().then(() => go(...a)).catch(() => {}).then(() => { on--; next(); }); } };
+  FX.fart = (...a) => { waiting.push(a); next(); }; }
 function showPage(url, caption, ms, crop, sound) {   // shows the page once its picture has loaded; false if it didn't
   if (!url) return Promise.resolve(false);
   return new Promise(res => {
