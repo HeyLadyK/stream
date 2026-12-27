@@ -157,7 +157,7 @@ Hand mirror | with a skull looking back | with a hand coming out | cracked, with
 small
 Shaving brush | sneezing out foam | with a hedgehog for bristles
 Bottle of hair tonic | with a wig on | with a tiny man inside
-Bar of soap | with a bite out | with a bubble shaped like a skull
+Bar of soap | with a worm poking out | with a bubble shaped like a skull
 Curl of hair | tied with a bow | turning into a snake
 Hairpin | with a spider hanging off | with a little devil tail
 Barber chair | with claw feet | with a bow tie
@@ -212,7 +212,7 @@ Strongman | lifting a teacup | a frog in a striped suit | with a heart tattoo th
 Popcorn bag | with little arms, juggling | with a rat holding it | with a skeleton hand in it
 Jester hat | with skulls for bells | with a snake in one horn | on a cat that hates it
 small
-Ticket | with a bite out | with a tiny skull stamp
+Ticket | folded into a bat | with a tiny skull stamp
 Cotton candy | with a bat stuck in it | shaped like a ghost
 Bowling pin | with a black eye | running from the ball
 Peanut | in a monocle | with a skeleton inside
@@ -272,7 +272,7 @@ small
 Bone | tied with a ribbon | with a flower at each end
 Lunch box | shaped like a coffin | with a worm looking out
 Candle stub | with a sleepy face | with a moth circling it
-Cemetery gate | with a heart lock | with a spider web
+Cemetery gate | with a heart lock | with a bat for a latch
 Boot | with a skeleton foot sticking out | with a flower in it
 Dead flowers | in a coffee mug | in a skeleton hand
 
@@ -364,7 +364,7 @@ Cocktail shaker | with fists up | with penguin feet | with lightning coming out
 Ashtray | shaped like a skull | with a tiny coffin in it | shaped like a hand
 Lobster claw | holding a cocktail | with a cufflink | with a cigarette holder
 small
-Drink umbrella | with a spider under it | with a bite out
+Drink umbrella | with a spider under it | held by a skeleton hand
 Lemon slice | with teeth | riding a unicycle
 Ice cube | with a skull frozen in it | with a fly frozen in it
 Swizzle stick | with a devil on top | with a snake on top
@@ -404,8 +404,8 @@ Goat | with candles on its horns | chewing a love letter | with a cravat
 small
 Paw print | with a heart pad | with claws and a ring
 Mouse | with a needle for a sword | riding a snail
-Weasel | in a scarf | through a donut
-Fish | with a cat's face | in a dish, still talking
+Weasel | with a stolen egg in a bonnet | squeezing through a donut
+Fish | with a cat's head | in a bow tie, smoking
 Cricket | playing a violin | in a top hat
 Feather | with an eye | on fire at the tip
 
@@ -441,7 +441,7 @@ Toy soldier | with a flower in his rifle | with a mouse riding him | half melted
 Dollhouse | with one big eye in the window | with a tentacle down the chimney | with a doll too big for it
 small
 Spinning top | dizzy, seeing stars | with a dagger point
-Alphabet block | with a bite out | with a bug on one side
+Alphabet block | riding on a snail | with a bug on one side
 Marble | with a cat eye that blinks | with a galaxy in it
 Yo-yo | with a snake for a string | with a skull on it
 Toy car | with teeth | with a mouse driving
@@ -459,7 +459,7 @@ Snake | around a dagger | around a rose | around a baguette | with a rattle that
 Sailing ship | on a wave of roses | sailing in a bathtub | with a skull on the sail
 Tattoo machine | with bee wings | with a rose growing out | with a snake for the cord
 small
-Nautical star | with an eye in the middle | with a bite out
+Nautical star | with an eye in the middle | with a dagger through it
 Horseshoe | with a rose | with a mouse sleeping in it
 Banner | with nothing written on it | with two swallows pulling it
 Spider web | with a rose in it | with a teacup in it
@@ -480,7 +480,7 @@ Rowboat | with a cat at the oars | full of roses | with shark teeth
 small
 Raindrop | with a fish in it | with a lady under an umbrella inside
 Rain boot | with a goldfish in it | with a frog looking out
-Life ring | with a bite out | around a skull
+Life ring | with a cat sleeping in it | around a skull
 Rope knot | shaped like a heart | with a mouse chewing through it
 Crab | with a rose in its claw | in a top hat
 Umbrella | upside down with a cat sailing in it | with fish skeleton ribs

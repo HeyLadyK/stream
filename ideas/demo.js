@@ -4,7 +4,7 @@ window.HLK_IDEAS_DEMO = api => {
   const $ = id => document.getElementById(id), stage = $("stage"), panel = $("panel"), back = $("back");
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const f = el("iframe"); f.title = "The overlay's demo"; f.src = "../index.html#demo"; back.appendChild(f); back.hidden = false; panel.hidden = false;
-  const fit = () => { const s = Math.min(1, document.documentElement.clientWidth / 1920); stage.style.transform = `scale(${s})`; panel.style.top = Math.round(1080 * s) + "px"; }; addEventListener("resize", fit); fit();
+  const fit = () => { const s = Math.min(1, document.documentElement.clientWidth / 1920, Math.max(.3, (innerHeight - 190) / 1080)); stage.style.transform = `scale(${s})`; panel.style.top = Math.round(1080 * s) + "px"; }; addEventListener("resize", fit); fit();
   const people = ["moonbeam_mo", "TapeHead88", "GlitterGhoul", "radarlove", "orbit_olive", "vhs_val", "cosmic_carl", "a_very_long_viewer_name"]; let who = 0;
   const row = t => { panel.appendChild(el("h4", "", t)); const d = el("div"); panel.appendChild(d); return d; };
   const btn = (d, t, fn, cls) => { const b = el("button", cls || "", t); b.type = "button"; b.onclick = fn; d.appendChild(b); return b; };

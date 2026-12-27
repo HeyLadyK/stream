@@ -95,7 +95,7 @@ const SAY = { big: "Big piece", medium: "Medium piece", small: "Small piece" }, 
 const showing = () => !mac.classList.contains("away");
 async function bring() { slip.classList.add("away"); if (!showing()) { mac.classList.remove("away"); await wait(IO); } }
 function top() { $("kicker").textContent = S.theme ? "Flash sheet" : "Drawing ideas"; $("theme").textContent = S.theme; $("theme").style.fontSize = S.theme.length > 18 ? "28px" : ""; }
-function mode(list) { $("list").hidden = !list; $("face").hidden = list; $("face").style.display = list ? "none" : ""; }
+function mode(list) { $("list").hidden = !list; $("face").hidden = list; $("face").style.display = list ? "none" : ""; if (!list) mac.style.top = M.y + "px"; }
 
 async function themeSpin(name, by) {
   const t = (name && lib.themes.find(x => squash(x.name) === squash(name))) || pickTheme(lib, S, Math.random), was = S.theme;
@@ -121,6 +121,7 @@ async function showList(full) {
   const ol = el("ol"); S.items.forEach((x, i) => { const li = el("li", x.drawn ? "drawn" : ""); li.append(el("b", "", String(i + 1)), el("span", "", `${x.a}, ${x.b}`)); ol.appendChild(li); });
   if (S.items.length) box.appendChild(ol); else box.append("Nothing on the sheet yet.");
   $("what").textContent = full ? "The sheet is full" : S.items.length ? `${S.items.filter(x => x.drawn).length} of ${S.items.length} drawn` : ""; $("who").textContent = "";
+  mac.style.top = Math.max(20, Math.min(M.y, 1026 - mac.offsetHeight)) + "px";   // a long list grows upward, so it never covers the taskbar
   await bring();
 }
 
@@ -129,7 +130,8 @@ const line = []; let busy = false;
 const upNext = () => S.items.findIndex(x => !x.drawn);
 function slipNow() {
   const i = upNext(), x = S.items[i]; if (D.slip === false || S.off || !x) { slip.classList.add("away"); return; }
-  slip.replaceChildren(el("small", "", S.theme), el("em", "", x.a), document.createTextNode(x.b), el("small", "n", `Number ${i + 1} of ${S.items.length}`)); slip.classList.remove("away");
+  slip.replaceChildren(el("small", "", S.theme), el("em", "", x.a), document.createTextNode(x.b), el("small", "n", `Number ${i + 1} of ${S.items.length}`)); const em = slip.querySelector("em"); for (let f = 21; f > 13 && em.scrollWidth > em.clientWidth; f--) em.style.fontSize = f - 1 + "px";   // a long word gets smaller, never split
+  slip.classList.remove("away");
 }
 async function run() {
   if (busy) return; busy = true;
@@ -186,5 +188,5 @@ async function start() {
   slipNow(); if (DEMO) return root.HLK_IDEAS_DEMO && root.HLK_IDEAS_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan && lib.themes.length) chat(chan);
 }
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=1"; s.onload = start; s.onerror = start; document.body.appendChild(s); } else start();
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=3"; s.onload = start; s.onerror = start; document.body.appendChild(s); } else start();
 })(typeof window !== "undefined" ? window : globalThis);
