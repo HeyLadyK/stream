@@ -19,6 +19,25 @@ and the overlay asks it for new ones every 5 seconds. Emails, addresses, last na
 The test from step 3 shows a card that says "Test from Fourthwall". The Worker's own page (its address on its own)
 says whether both secrets are set. The word and the token stay in Cloudflare and OBS: never put them in these files.
 
+## Doodle Request Power-ups from Twitch (once, after the setup above)
+
+A viewer uses the Doodle Request Power-up, the overlay shows the doodle alert and puts what they typed on a sticky
+note. Twitch sends it straight to this Worker, with no Streamer.bot.
+
+1. **Twitch:** go to https://dev.twitch.tv/console, choose Log in with Twitch, then Applications > Register Your Application.
+   Name: anything, for example Lady K Overlay. OAuth Redirect URLs: the Worker's address with /twitch/done on the end.
+   Category: Broadcaster Suite. Client Type: Confidential. Choose Create. (Twitch asks for two-factor sign-in first if
+   it isn't on yet.)
+2. **Twitch:** choose Manage on the new app. Copy the Client ID. Choose New Secret and copy the Client Secret.
+3. **Cloudflare:** the Worker > Settings > Variables and Secrets > Add. Type Secret, name TWITCH_CLIENT_ID, value the
+   Client ID. Add again: TWITCH_CLIENT_SECRET with the Client Secret. Choose Deploy.
+4. **Browser:** open the Worker's address with `/twitch/connect?key=<your word>` on the end. Twitch asks you to allow
+   the app to see your Bits (bits:read). Choose Authorize. The page should say Connected to Twitch.
+5. **Twitch:** turn the Doodle Request Power-up on. Try it once yourself: your own use shows on stream too and costs you no Bits.
+
+The Worker's own page then says "Twitch Power-ups: connected". If you ever disconnect the app on Twitch
+(Settings > Connections), Power-ups stop; do step 4 again to start them.
+
 ## Settings
 
 In config.js, shopAlerts: showMessages false hides every message, maxMessage sets the longest one shown.
@@ -27,4 +46,4 @@ Messages lose links and odd characters before they show.
 ## Tests
 
 `node --test test/*.test.mjs` (Node 22 or newer, nothing to install): signatures, repeats, what's kept, the key,
-and a dropped connection catching up.
+a dropped connection catching up, and Twitch's messages and sign-in.

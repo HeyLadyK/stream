@@ -1,4 +1,4 @@
-/* Lady K shop alerts, the overlay's side: asks the shop-alerts Worker every few seconds for new tips and orders.
+/* Lady K shop alerts, the overlay's side: asks the shop-alerts Worker every few seconds for new tips, orders and Twitch Power-ups.
    Turned on only by the address in OBS: ...index.html?shop=<Worker address>&shopkey=<your overlay key>
    Without those, nothing here runs. If the Worker can't be reached, the overlay carries on and this keeps trying quietly. */
 (function (root) {
@@ -18,6 +18,9 @@
   function card(e, opt) {
     opt = opt || {};
     const name = /@/.test(String(e.name || "")) ? "" : tidy(e.name, 32);
+    if (e.type === "powerup")   // a Twitch Power-up: the viewer's words are the request, so they always show (tidied, no links)
+      return { type: "powerup", seq: e.seq, name, test: e.test === true, id: tidy(e.id, 80), title: tidy(e.title, 40),
+        bits: Math.max(0, Math.floor(Number(e.bits) || 0)), message: tidy(e.message, 120) };
     const out = { type: e.type === "order" ? "order" : "tip", seq: e.seq, name, test: e.test === true,
       message: opt.showMessages === false ? "" : tidy(e.message, opt.maxMessage || 100) };
     if (out.type === "tip") {

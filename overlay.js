@@ -112,7 +112,7 @@ stage.style.setProperty("--paper", `url("${asset("art/wall/newsprint.jpg")}")`);
 if (LOOK) {
   WALLS.look = { file: LOOK.wall, size: LOOK.size || "640px", color: LOOK.color, name: LOOK.name || "After Dark", credit: LOOK.name ? "painted wall" : "drawn for Lady K, colors from Mondo 2000" }; setWall("look");
   document.documentElement.style.setProperty("--title1", LOOK.t1); document.documentElement.style.setProperty("--title2", LOOK.t2);
-  if (LOOK.ads && LOOK.ads.length) C.printAds = LOOK.ads;
+  if (LOOK.ads && LOOK.ads.length) C.printAds = LOOK.ads.map(a => C.doodleBy === "powerup" && /ad-doodle\.png$/.test(a.file) ? { ...a, file: a.file.replace(/\.png$/, "-powerup.png") } : a);   // the doodle ad names the Power-up once doodleBy is "powerup"
   stage.style.setProperty("--paper", `linear-gradient(${LOOK.paper}, ${LOOK.paper})`);
   document.documentElement.classList.add("look-dark", "look-" + LOOKNAME);
 }
@@ -649,7 +649,7 @@ function sfx(key) {
 /* ---------- ticker ---------- */
 function ticker() {
   const bits = [
-    "MIC OFF · SAY HI IN CHAT", `DOODLE REQUESTS: cheer ${DOODLE_BITS} bits with "doodle" and your idea for a ${DOODLE_MIN}-minute sketch${doodles.length ? ` (${doodles.length} in line)` : ""}`,
+    "MIC OFF · SAY HI IN CHAT", `DOODLE REQUESTS: ${DOODLE_HOW} for a ${DOODLE_MIN}-minute sketch${doodles.length ? ` (${doodles.length} in line)` : ""}`,
     ...(C.viewerCommands ? ["!tv space  !tv spooky  !tv cozy  !tv computing", "!stations lists the TV stations",
 radios.length > 1 ? "!radio list for the stations" : "",
       soundMode === "tv" ? "!radio turns the music back on" : "!tv turns the TV sound on", "!ufo  !rocket  !static"]
@@ -691,12 +691,25 @@ function charge(n) {
   if (reactor >= goal) { reactor = 0; setTimeout(() => $("reactorFill").style.width = "0%", 4000); FX.meltdown(); }
 }
 
-/* ---------- doodle requests: a cheer of doodleBits or more whose message says "doodle" ---------- */
+/* ---------- doodle requests: the Doodle Request Power-up (doodleBy "powerup"), or a cheer of doodleBits or more whose message says "doodle" (doodleBy "cheer") ---------- */
 // Requests wait in line as sticky notes on the Etch A Sketch's bottom edge, oldest first, and survive a refresh
 // (they're kept in this browser). Lady K or a mod: !done when the first one is drawn, !skip sends it to the back,
 // !remove 3 takes out request 3. In OBS's Interact window, each note also has ✓ (drawn) and × (remove) on hover.
 const DOODLE_BITS = C.doodleBits || 300;
 const DOODLE_MIN = C.doodleMinutes || 10;   // each doodle is a quick sketch of this many minutes at most
+const DOODLE_PU = C.doodleBy === "powerup";   // one switch: cheers stop adding doodles and every line names the Power-up
+const DOODLE_TITLE = C.doodlePowerUp || "Doodle Request";
+const DOODLE_HOW = DOODLE_PU ? `the ${DOODLE_TITLE} Power-up (${DOODLE_BITS} bits) with your idea` : `cheer ${DOODLE_BITS} bits with "doodle" and your idea`;
+const DOODLE_NOTE = DOODLE_PU ? `Doodle requests are the ${DOODLE_TITLE} Power-up now (${DOODLE_BITS} bits): type your idea in its box` : `Doodle requests are ${DOODLE_BITS} bits for a ${DOODLE_MIN}-minute sketch: cheer ${DOODLE_BITS} with "doodle" and your idea`;
+const sameTitle = (a, b) => String(a || "").toLowerCase().replace(/[^a-z0-9]/g, "") === String(b || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+// a Doodle Request Power-up from Twitch, by way of the shop-alerts Worker (shop.js). Twitch can send one twice: the Worker drops repeats by redemption,
+// and this keeps the last few ids too, so a reload or a second scene can't add the same doodle again
+const puSeen = (() => { try { return JSON.parse(localStorage.getItem("hlk-pu-seen") || "[]"); } catch (e) { return []; } })();
+function powerUp(a) {
+  if (!sameTitle(a.title, DOODLE_TITLE)) return;   // another Power-up: nothing here for it yet
+  if (a.id) { if (puSeen.includes(a.id)) return; puSeen.push(a.id); puSeen.splice(0, Math.max(0, puSeen.length - 50)); try { localStorage.setItem("hlk-pu-seen", JSON.stringify(puSeen)); } catch (e) {} }
+  doodleAdd(a.name || "someone", a.message, a.bits || DOODLE_BITS);
+}
 let doodles = (() => { try { return JSON.parse(localStorage.getItem("hlk-doodles") || "[]"); } catch (e) { return []; } })();
 const saveDoodles = () => { try { localStorage.setItem("hlk-doodles", JSON.stringify(doodles)); } catch (e) {} };
 function doodleText(text) {   // drop the cheermotes (Cheer300, BibleThump100...) and a leading "doodle:"
@@ -1043,7 +1056,7 @@ function handle(m) {
   const cmd = t.match(/^!(\w+)\s*(.*)$/); if (!cmd) return;
   const [, c, arg] = [cmd[0], cmd[1].toLowerCase(), cmd[2]];
   if (c === "commands" || c === "help") return showHelp();
-  if (c === "doodles" || c === "doodle") return addLine("", doodles.length ? `Doodle line: ${doodles.map((d, i) => `${i + 1}. ${d.text.slice(0, 30)} (${d.user})`).join(" · ").slice(0, 300)}` : `No doodle requests yet. Cheer ${DOODLE_BITS} bits with your idea`, null, null, true);
+  if (c === "doodles" || c === "doodle") return addLine("", doodles.length ? `Doodle line: ${doodles.map((d, i) => `${i + 1}. ${d.text.slice(0, 30)} (${d.user})`).join(" · ").slice(0, 300)}` : `No doodle requests yet. ${DOODLE_PU ? `Use the ${DOODLE_TITLE} Power-up` : `Cheer ${DOODLE_BITS} bits`} with your idea`, null, null, true);
   if (boss && c === "done") return doodleDone(0, user);
   if (boss && c === "skip") { const d = doodles.shift(); if (d) { doodles.push(d); saveDoodles(); renderDoodles(); addLine("", `${d.user}'s doodle moved to the back of the line`, null, null, true); } return; }
   if (boss && c === "remove") { const i = (parseInt(arg, 10) || 1) - 1; return doodleRemove(i, user); }
@@ -1088,7 +1101,7 @@ function showHelp() {
       "TV or Radio: swaps the sound (type a radio station to tune it)",
       DESK ? "" : "Rewind the Tape",
       "Flying Saucer · Launch a Rocket · Please Stand By", DESK ? "" : "Vote on the Next Station, then type 1, 2 or 3",
-      `Request a doodle: cheer ${DOODLE_BITS} bits with "doodle" and your idea (a sketch of ${DOODLE_MIN} minutes at most)`,
+      `Request a doodle: ${DOODLE_HOW} (a sketch of ${DOODLE_MIN} minutes at most)`,
       "Incoming Transmission · Hydrate Lady K · and more", DESK ? "!stations · !lurk" : "!stations · !whatson · !lurk"
     ].filter(Boolean).forEach(s => ol.appendChild(el("li", "", s)));
     return popup({ title: "COMMANDS.TXT", w: 560, x: 1200, y: 40, ms: 14000, html: [line("h3", "Channel points run the show"), ol] });
@@ -1128,8 +1141,8 @@ function onIrc(msg) {
     if (/broadcaster/.test(badges)) { if (C.showMyTyping && !text.startsWith("!") && !t["custom-reward-id"]) ladySays(text); }
     else greet(user, t["first-msg"] === "1");
     if (+t.bits > 0) {
-      if (/doodle/i.test(text) && +t.bits >= DOODLE_BITS) doodleAdd(user, text, +t.bits);
-      else { FX.bits(user, +t.bits); if (/doodle/i.test(text)) addLine("", `Doodle requests are ${DOODLE_BITS} bits for a ${DOODLE_MIN}-minute sketch: cheer ${DOODLE_BITS} with "doodle" and your idea`, null, null, true); }
+      if (!DOODLE_PU && /doodle/i.test(text) && +t.bits >= DOODLE_BITS) doodleAdd(user, text, +t.bits);
+      else { FX.bits(user, +t.bits); if (/doodle/i.test(text)) addLine("", DOODLE_NOTE, null, null, true); }
     }
     if (t["custom-reward-id"]) { if (!sbUp) redeem({ user, text, reward: t["custom-reward-id"] }); return; }
     handle({ user, text, boss });
@@ -1257,7 +1270,7 @@ if (SB.on && !PREVIEW && !DEMO) sbConnect();
 function shopMoney(n, cur) { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur || "USD" }).format(n); } catch (e) { return "$" + Number(n).toFixed(2); } }
 const SHOPQ = new URLSearchParams(location.search), SHOPC = C.shopAlerts || {};
 let shopDemo = null;
-function shopAlert(a) { if (!ONAIR) return; if (a.type === "tip") FX.tip(a); else FX.order(a); }
+function shopAlert(a) { if (!ONAIR) return; if (a.type === "powerup") return powerUp(a); if (a.type === "tip") FX.tip(a); else FX.order(a); }
 if (window.HLKShop && SHOPQ.get("shop") && SHOPC.on !== false && !PREVIEW) {
   let fetchImpl, seen = false;
   if (SHOPQ.get("shop") === "demo") {   // a pretend Worker: the #demo buttons drop made-up tips and orders into it
@@ -1311,7 +1324,7 @@ function demo() {
   panel.appendChild(el("h4", "", "Try a redeem or alert"));
   const btns = {
     "Doodle request": () => doodleAdd(pick(people), "Cheer300 doodle: a ghost riding a rocket", 300),
-    "Cheer 100 doodle": () => { addLine("orbit_olive", "Cheer100 doodle a frog"); FX.bits("orbit_olive", 100); addLine("", `Doodle requests are ${DOODLE_BITS} bits for a ${DOODLE_MIN}-minute sketch: cheer ${DOODLE_BITS} with "doodle" and your idea`, null, null, true); },
+    "Cheer 100 doodle": () => { addLine("orbit_olive", "Cheer100 doodle a frog"); FX.bits("orbit_olive", 100); addLine("", DOODLE_NOTE, null, null, true); },
     "Mod types !done": () => { addLine("mod_mel", "!done"); handle({ user: "mod_mel", text: "!done", boss: true }); },
     "Transmission": () => FX.transmission(pick(people), "greetings from the moon base, keep drawing"),
     "Change channel": () => FX.channel(pick(people), ""), "Rewind": () => FX.rewind(), "Launch rocket": () => FX.rocket(pick(people), ""), "UFO": () => FX.ufo(pick(people)),
@@ -1332,6 +1345,8 @@ function demo() {
     "Shop order": () => shopTry({ type: "order", name: pick(people), message: "for my sister", product: "Heart Eyes Sticker", qty: 2, more: 1, picture: "" }),
     "Shop order, long note": () => shopTry({ type: "order", name: "a@b.com", product: "Krampusnacht Print", qty: 1, more: 0, picture: "",
       message: "check www.example.com this is a really long message that goes on and on about how much I love the art and the music and the old ads and the little fart sounds" }),
+    "Doodle Request Power-up": () => shopTry({ type: "powerup", id: "demo-" + Date.now(), title: "Doodle Request", bits: 300, name: pick(people), message: "dagger, red" }),
+    "Same Power-up twice": () => { const e = { type: "powerup", id: "demo-twice-" + Date.now(), title: "Doodle Request", bits: 300, name: "radarlove", message: "snake around a rose" }; shopTry(e); shopTry({ ...e }); },
     "Lady K types !starting": () => bossSays("!starting"), "Mod types !brb": () => bossSays("!brb", true), "Lady K types !brb 1": () => bossSays("!brb 1"),
     "Lady K types !ending": () => bossSays("!ending"), "Lady K types !back": () => bossSays("!back"),
     "Shop connection drops": () => { if (shopDemo) { shopDemo.drop(true); setTimeout(() => shopDemo.drop(false), 15000); } else addLine("", "Open the demo with ?shop=demo to try this", null, null, true); }

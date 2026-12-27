@@ -39,9 +39,14 @@ window.HLK = {
   // Channel", message %message%. Leave it "" and the overlay only answers on screen.
 
   // Name your Twitch rewards exactly like this and they work with no extra step (matched by title):
-  // Doodle requests: a cheer of this many bits or more whose message says "doodle" puts the idea in line as a
-  // sticky note on the Etch A Sketch. You or a mod: !done when it's drawn, !skip, !remove 3 (or ✓ and × on the note
-  // in OBS's Interact window). Anyone can type !doodles to see the line.
+  // Doodle requests put the idea in line as a sticky note on the Etch A Sketch. You or a mod: !done when it's drawn,
+  // !skip, !remove 3 (or ✓ and × on the note in OBS's Interact window). Anyone can type !doodles to see the line.
+  // doodleBy: "cheer" = a cheer of doodleBits or more whose message says "doodle".
+  //           "powerup" = the Twitch Power-up named doodlePowerUp (it comes through the shop-alerts Worker, so the OBS
+  //           address needs &shop=...&shopkey=...). Cheers then count as plain bits, and the ticker, !commands, chat
+  //           lines and the doodle ad all name the Power-up. A Power-up that arrives while this is "cheer" still works.
+  doodleBy: "cheer",
+  doodlePowerUp: "Doodle Request",
   doodleBits: 300,
   doodleMinutes: 10,                         // each doodle is a sketch of this many minutes at most (shown to viewers)
   doodleClip: "art/doodle/doodle.mp4",       // the painting whale that pops up with each doodle request (a GIF Lady K picked; source unknown)

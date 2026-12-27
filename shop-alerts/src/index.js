@@ -9,7 +9,10 @@
    Addresses:
      POST /fourthwall          where Fourthwall sends tips and orders
      GET  /events?key=&after=  what the overlay asks for every few seconds
-     GET  /                    a plain "running" page that says whether both secrets are set */
+     GET  /                    a plain "running" page that says whether both secrets are set
+   Twitch Power-ups (Doodle Request) come in the same way: see twitch.js. */
+
+import { receiveTwitch, connect, done, statusLines } from "./twitch.js";
 
 const MAX_BODY = 256 * 1024;      // a real order message is far smaller
 const KEEP = 200;                 // newest alerts kept; older ones are deleted
@@ -98,12 +101,17 @@ async function receive(req, env) {
   if (!card) return json({ ok: true, ignored: String(ev.type || "") });
   const eid = String(ev.id || (ev.data && ev.data.id) || "").slice(0, 120);
   if (!eid) return json({ error: "no event id" }, 400);
+  return json({ ok: true, repeat: !(await store(env, eid, card)) });
+}
+
+// one alert into the line the overlay reads; the same event id twice is kept once. true if it was new
+async function store(env, eid, card) {
   await setup(env.DB);
   const now = Date.now();
   const r = await env.DB.prepare("INSERT OR IGNORE INTO alerts (eid, at, body) VALUES (?, ?, ?)").bind(eid, now, JSON.stringify(card)).run();
   const added = !!(r && r.meta && r.meta.changes);
   if (added) await env.DB.prepare("DELETE FROM alerts WHERE seq <= (SELECT MAX(seq) FROM alerts) - ? OR at < ?").bind(KEEP, now - KEEP_DAYS * 86400000).run();
-  return json({ ok: true, repeat: !added });
+  return added;
 }
 
 async function events(url, env) {
@@ -127,6 +135,9 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     try {
       if (path === "/fourthwall") return await receive(req, env);
+      if (path === "/twitch") return await receiveTwitch(req, env, { store, tidy, tidyName, json, maxBody: MAX_BODY });
+      if (path === "/twitch/connect") return await connect(url, env, sameKey);
+      if (path === "/twitch/done") return await done(url, env);
       if (path === "/events") {
         if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...OPEN, "access-control-allow-methods": "GET" } });
         return await events(url, env);
@@ -135,7 +146,7 @@ export default {
         "Lady K shop alerts: running.\n" +
         "Fourthwall secret token set: " + (env.FOURTHWALL_SECRET ? "yes" : "NO") + "\n" +
         "Overlay key set: " + (env.OVERLAY_KEY && String(env.OVERLAY_KEY).length >= 8 ? "yes" : "NO (8 characters or more)") + "\n" +
-        "Database connected: " + (env.DB ? "yes" : "NO") + "\n",
+        "Database connected: " + (env.DB ? "yes" : "NO") + "\n" + await statusLines(env),
         { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
       return json({ error: "not found" }, 404);
     } catch (e) {
