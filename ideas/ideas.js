@@ -91,7 +91,7 @@ async function roll(reel, from, others, land, seconds) {
 }
 const some = (list, n, not) => { const l = list.filter(x => x !== not), out = []; while (l.length && out.length < n) out.push(l.splice(Math.floor(Math.random() * l.length), 1)[0]); return out; };
 function pull() { lever.classList.add("pull"); setTimeout(() => lever.classList.remove("pull"), 900); }
-const SAY = { big: "Big piece", medium: "Medium piece", small: "Small piece" }, short = n => { const a = Array.from(String(n || "")); return a.length > 20 ? a.slice(0, 19).join("") + "\u2026" : a.join(""); };
+const SAY = { big: "Big one", medium: "Medium", small: "Small" }, short = n => { const a = Array.from(String(n || "")); return a.length > 20 ? a.slice(0, 19).join("") + "\u2026" : a.join(""); };
 const showing = () => !mac.classList.contains("away");
 async function bring() { slip.classList.add("away"); if (!showing()) { mac.classList.remove("away"); await wait(IO); } }
 function top() { $("kicker").textContent = S.theme ? "Flash sheet" : "Drawing ideas"; $("theme").textContent = S.theme; $("theme").style.fontSize = S.theme.length > 18 ? "28px" : ""; }
