@@ -6,7 +6,7 @@ export const BOT = {
   firstAfterMinutes: 10,  // not in the first minutes of a stream
   messages: [
     { id: "socials", name: "Socials", on: true, text: "Lady K posts finished doodles on Instagram: instagram.com/ladyk_art" },
-    { id: "shop", name: "Shop", on: true, text: "Stickers, tees and mugs of Lady K's art are in the shop. https://heyladyk-shop.fourthwall.com" },
+    { id: "shop", name: "Shop", on: true, text: "Stickers and shirts with Lady K's drawings are in the shop. https://heyladyk-shop.fourthwall.com" },
     // tips: turn it on once tips show up on her stream (the overlay's tip alerts are set in OBS)
     { id: "tips", name: "Tips", on: false, text: "Want to leave a tip? It shows up on stream. https://heyladyk-shop.fourthwall.com/pages/tip" },
     // subs: the second line takes over by itself once the sub perks are on
