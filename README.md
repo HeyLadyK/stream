@@ -237,3 +237,9 @@ https://heyladyk.github.io/stream/dudes/ puts a little character along the botto
 They stay on a strip above the taskbar: never over the iPad picture or game, the ticker or the chat, and they pass behind doodle notes.
 
 **Drawings:** `dudes/template.png` is a sheet of guide lines to draw over. Square PNGs with see-through backgrounds, all from one canvas, facing right, feet on the line 94% of the way down. Put small copies in `dudes/art/` and name them under `art` and `gear` in `dudes/dudes-config.js`.
+
+## Shop alerts (tips and orders from the Lady K shop)
+
+A New tip or New order card, queued with the other alerts, when someone tips or buys on Fourthwall. It's off until
+the overlay's address in OBS ends with `&shop=<Worker address>&shopkey=<your word>`; setup is in shop-alerts/README.md.
+Try it on the demo page: index.html?shop=demo#demo has Shop tip, Shop order and Shop connection drops buttons.
