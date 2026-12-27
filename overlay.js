@@ -781,6 +781,14 @@ function nextClip(key, clips) {
 }
 
 /* ---------- the effects (commands, redeems, alerts) ---------- */
+// Doodle Dudes (dudes/) is its own page in OBS and shares this page's storage. It's asked whether this viewer's one is on screen, and
+// answers with how long until he lets go (ms). No answer in time means he isn't.
+const FARTDUDES = C.fartDudes === true || /[?&]dudes=1\b/.test(location.search);
+function dudeFart(user) {
+  const id = Date.now() + "-" + rand(1e6), read = () => { try { const r = JSON.parse(localStorage.getItem("hlk-fart-ans")); return r && r.id === id ? Math.max(0, Math.min(3000, +r.wait || 0)) : null; } catch (e) { return null; } };
+  store("hlk-fart-cue", { id, user, at: Date.now() });
+  return new Promise(res => { const t0 = Date.now(), t = setInterval(() => { const r = read(); if (r != null || Date.now() - t0 > 500) { clearInterval(t); res(r); } }, 20); });
+}
 const FX = {
   async transmission(user, text) {
     const msg = `INCOMING TRANSMISSION FROM ${user.toUpperCase()}:\n`; const body = clean(text) || "...beep...";
@@ -953,6 +961,12 @@ const FX = {
       a = new Audio(asset(snd)); a.preload = "auto"; a.volume = clamp01(VOL.alerts * alertGain(snd));
       await new Promise(r => { const t = setTimeout(r, 1500); a.oncanplaythrough = a.onerror = () => { clearTimeout(t); r(); }; a.load(); });   // ready, so it starts with the picture
       dur = isFinite(a.duration) ? a.duration * 1000 : 0;
+    }
+    if (FARTDUDES) {   // their own Doodle Dude does it: no face. The sound lands on his puff; with nobody on screen it plays now, with the name
+      const puff = PREVIEW ? null : await dudeFart(user); let tag = null;
+      if (puff == null) { tag = el("div", "tag", `${user} did it`); tag.style.cssText = `position:absolute;left:${P.x + 40}px;top:${P.y + P.h - 70}px;background:#111;color:#fff;font:28px/1 VT323,monospace;padding:4px 10px`; fx.appendChild(tag); } else await wait(puff);
+      if (a) { sounds.add(a); a.onended = () => sounds.delete(a); a.play().then(() => duck(Math.max(1500, dur + 300))).catch(() => sounds.delete(a)); }
+      const ms = Math.max(tag ? hold(5200) : 2600, dur + 600); busy(ms); await wait(ms); if (tag) tag.remove(); return;
     }
     const c = pic("fart") || cutout("shocked", 230); c.classList.add("fartpic");
     const x = P.x + 80 + rand(P.w - 420), y = P.y + 120 + rand(P.h - 420);
@@ -1327,6 +1341,7 @@ function demo() {
   const wrow = el("div", "walls"); wrow.appendChild(el("b", "", "Wall: "));
   Object.entries(WALLS).forEach(([k, w]) => { const b = el("button", "", w.name); b.title = w.credit; b.onclick = () => { setWall(k); wrow.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }; if (k === (stage.dataset.wall || "pasteup")) b.classList.add("on"); wrow.appendChild(b); });
   panel.appendChild(wrow);
+  window.HLK_TEST = { fart: FX.fart };   // for the Doodle Dudes test page
   panel.appendChild(el("h4", "", "Try a redeem or alert"));
   const btns = {
     "Doodle request": () => doodleAdd(pick(people), "Cheer300 doodle: a ghost riding a rocket", 300),

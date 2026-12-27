@@ -102,6 +102,9 @@ window.HLK = {
     "fart-09": -16.5, "fart-10": -21.3, "fart-11": -16.4, "fart-12": -18.5, "fart-14": -16.6, "fart-15": -16.5, "fart-16": -17.3, "fart-17": -16.9,
     tip: -17.4, order: -17.5 },
   // One short sound per alert, under the music. Swap a file, or put "" to silence one.
+  // fartDudes: true when the Doodle Dudes (dudes/) are live on stream. The viewer's own one then does the FART, in time with the sound, and
+  // the face picture no longer shows. If that viewer has nobody on screen, the sound plays with just their name.
+  fartDudes: false,
   // The FART reward plays one of these, a different one each time. Delete a line to drop a sound; with none left it's silent.
   // 04, 05, 12 and 14 came tagged as from an album (Jix, "Real Toots/Farts", 2021).
   fartSounds: ["sounds/fart/fart-01.mp3", "sounds/fart/fart-02.mp3", "sounds/fart/fart-03.mp3",
