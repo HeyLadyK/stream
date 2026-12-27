@@ -195,15 +195,15 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
 - **Games on the little computer:** 24 longplays by MontyMole on archive.org (C64 and NES), licensed CC BY-NC-ND, plus 15 early-2000s longplays (GameCube, Dreamcast, PS2 and Game Boy Advance) recorded by archive.org uploaders Longplays.net, RickyC, ScHlAuChi, DiggerandIndy, MadMatty, PillsOfDeath, Johtto, Tsunao and Tarosan; each game's uploader shows under the monitor. Most of the early-2000s recordings give no license, and the two that do (Animal Crossing, CC BY 4.0; Luigi's Mansion, public domain mark) carry the uploader's own label. The games themselves still belong to their publishers. The monitor is always muted, so no game music reaches the stream. Set `games: []` in `config.js` to switch it off.
 - **Do It, Lady!:** a short clip in `clips/`, not public domain. The original is Jay Renshaw's web series *Chit*, episode 11, "Do It Lady!" (June 18, 2025).
 
-## Drawing hand (test, not on the overlay yet)
+## Drawing hand (the pencil that follows your drawing)
 
-A cartoon hand that follows Procreate's brush cursor in the mirrored iPad picture: https://heyladyk.github.io/stream/hand/hand.html (`?demo=1` shows it on a made-up drawing). It asks OBS for a small picture of the iPad source about 20 times a second, finds the cursor dot (or, failing that, the newest marks), and moves the hand there. It stays on screen: before the first stroke it rests at the lower right of the iPad picture, after that it stays where you last drew, and it holds still while you pan, zoom, undo or open a menu. It hides only if OBS or the iPad source can't be reached.
+A cartoon hand that follows Procreate's brush cursor in the mirrored iPad picture: https://heyladyk.github.io/stream/hand/hand.html (`?demo=1` shows it on a made-up drawing). It asks OBS for a small picture of the iPad source about 20 times a second, finds the brush cursor (a dark dot, or an outline in any color, light ones on dark paint and big brush outlines included; failing that, the newest marks), and moves the hand there. It stays on screen: it holds still while you pan, zoom, undo or open a menu, and it hides only if OBS or the iPad source can't be reached. It slides to the lower right of the iPad picture and waits there while Starting Soon, Be Right Back or the ending screen is up, and after 20 seconds with no drawing; it comes back as soon as you draw (after !back for the screens). `&idle=40` changes the 20 seconds (`&idle=0` keeps it where you last drew), and `&aside=0.9,0.95` moves the waiting spot (shares of the iPad picture's width and height).
 
-1. In Procreate: Actions > Prefs > Advanced cursor settings > Brush cursor visibility > **Show while painting** (or Show both).
+1. In Procreate: Actions > Prefs > Advanced cursor settings > Brush cursor visibility > **Show while painting** (or Show both). In the same place, **High Contrast** makes the outline grey that stands out from whatever is under it, which the pencil finds most easily.
 2. In OBS: Tools > **WebSocket Server Settings** > tick **Enable WebSocket server**. Note the port (4455) and the password (Show Connect Info).
 3. In a scene that isn't live, add a **Browser** source with the address above plus `?setup=1`, 1920 × 1080.
 4. Right-click it > **Interact**. Type the password, press **Connect**, pick your AirPlay source, then switch OBS to your drawing scene and press **Find where it sits**. The pink box should sit right over the iPad picture; fix the numbers if not. Press **Save and hide**. The password stays in this browser source on your PC.
-5. Take `?setup=1` off the address and move the source into your drawing scene, above the iPad picture. Double-click in Interact brings the panel back.
+5. Take `?setup=1` off the address and move the source into your drawing scene, at the top of the Sources list (above the overlay), so the pencil shows over the Starting Soon, Be Right Back and ending screens while it waits at the side. Double-click in Interact brings the panel back.
 6. If the hand trails the drawing, add a **Render Delay** filter on the AirPlay source (start at 100 ms) so the picture waits for the hand.
 
 To use your own hand: three PNGs with see-through backgrounds, all on the same square canvas: one hovering and two drawing poses (they swap back and forth while you draw, about 5 times a second, and the hovering one shows whenever you stop). Put them in the `hand` folder and add `&hover=hover.png&draw1=draw-1.png&draw2=draw-2.png&tip=150,420` to the address, where `tip` is where the pencil tip sits on the canvas (x, y in pixels; it must be the same spot in both drawing poses). `&flips=4` slows the swapping. Lady K's own pencil is the default now: its two drawing poses tilt it a few degrees either way around its tip, and it lifts a little up and to the right when she stops. **Hand size** in the setup panel changes how big it is.
@@ -216,27 +216,13 @@ https://heyladyk.github.io/stream/cover.html covers only the iPad picture in the
 - The full Be Right Back scene shows the same countdown, and !back clears it there too.
 - **!starting** puts up the Starting Soon cover on the same page instead: a paper "Starting soon" card beside your art, no TV, so viewers can tell it from BRB at a glance. It has no timer and stays up until **!back** (a number after !starting is ignored). !brb while it's up switches to BRB, and !starting switches back. Its line is coverStartingLine in config.js.
 - Type !starting before you go live: going live leaves it up. A BRB cover left up from an earlier stream comes off when a new stream starts, and so does a Starting Soon cover more than 6 hours old.
-- It remembers which cover is up if the source reloads or chat drops. The drawing pencil hides while either is up. The full-screen Starting Soon and Be Right Back scenes work as before.
+- It remembers which cover is up if the source reloads or chat drops. The drawing pencil slides to the side while either is up. The full-screen Starting Soon and Be Right Back scenes work as before.
 - **OBS:** add a **Browser** source with that address, 1920 × 1080, in your drawing scene. Put it above the AirPlay source and the drawing pencil, and below the overlay, so the Etch A Sketch frame sits on top of it.
 - **If chat isn't working:** click the eye next to the source in OBS to hide it (and again to show it). Hiding it with the eye overrides !brb.
 
-## The dudes (viewer characters, their own source)
+## Doodle Dudes (viewer characters, their own source)
 
-https://heyladyk.github.io/stream/dudes/ puts a little character along the bottom of the stream for each viewer who redeems one. It's a page of its own, so it isn't on stream until you add it to OBS, and the overlay doesn't know about it. Test page with buttons: https://heyladyk.github.io/stream/dudes/#demo. The gray block on sticks is a stand-in until Lady K's drawings are in.
-
-**In OBS:** add a **Browser** source to the drawing scene with that address, width 1920, height 1080. Put it at the **top** of the Sources list, above the overlay. Leave **Shutdown source when not visible** unticked, so a redeem during a break still counts. The gaming scene gets its own source with https://heyladyk.github.io/stream/dudes/?game=1. Both share the same dudes.
-
-**Rewards** (titles in `dudes/dudes-config.js`, matched like the overlay's; Streamer.bot has to be running with its WebSocket Server on):
-- **Send in my dude** sends him out with the viewer's name over his head.
-- **Top hat**, **Roller skates**, **Balloon** and **Bow tie** put that on him. If the viewer has no dude yet, he comes out wearing it.
-- One thing per spot: a second hat swaps with the first. Gear is kept in OBS's browser storage, so on a later stream he comes back dressed the first time his viewer chats.
-- He hops when his viewer chats. At most 10 stay on screen (`most`); an extra one sends off whoever has been quiet the longest, and that dude comes back when they chat.
-
-**For Lady K and her mods in chat:** `!dude` sends out your own, `!dude top hat` dresses him, `!dude give @name top hat` gives gear to a viewer, `!dude bye @name` sends one home for the day, `!dudes off` and `!dudes on` clear and bring back everyone. Viewers can't use these.
-
-They stay on a strip above the taskbar: never over the iPad picture or game, the ticker or the chat, and they pass behind doodle notes.
-
-**Drawings:** `dudes/template.png` is a sheet of guide lines to draw over. Square PNGs with see-through backgrounds, all from one canvas, facing right, feet on the line 94% of the way down. Put small copies in `dudes/art/` and name them under `art` and `gear` in `dudes/dudes-config.js`.
+Everything about them, setup included, is in [dudes/README.md](dudes/README.md).
 
 ## Shop alerts (tips and orders from the Lady K shop)
 

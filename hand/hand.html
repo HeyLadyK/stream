@@ -33,7 +33,7 @@
   <button id="save">Save and hide</button>
   <div id="status"></div>
 </div>
-<script src="tracker.js?v=2"></script>
+<script src="tracker.js?v=3"></script>
 <script>
 /* Lady K drawing hand (test page). An OBS browser source, 1920 x 1080, on top of the drawing scene.
    It asks OBS for small pictures of the iPad source several times a second (OBS's own WebSocket server),
@@ -66,6 +66,10 @@ const hand = $("hand");
 for (const k of ["hover", "draw1", "draw2"]) if (qs.get(k)) S.poses = Object.assign({}, DEF.poses, S.poses, { [k]: qs.get(k) });
 if (qs.get("tip")) { const t = qs.get("tip").split(",").map(Number); if (t.length === 2 && t.every(isFinite)) S.hot = t; }
 if (qs.get("flips")) S.flips = +qs.get("flips") || DEF.flips;
+// &idle=20: seconds with no drawing before the pencil slides aside (0 keeps it where it last drew).
+// &aside=0.97,0.96: where it waits, as shares of the iPad picture (the tip's spot; the pencil leans up and right from it)
+const IDLE = qs.has("idle") ? Math.max(0, +qs.get("idle") || 0) : 20;
+const ASIDE = (() => { const a = (qs.get("aside") || "").split(",").map(Number); return a.length === 2 && a.every(v => isFinite(v) && v >= 0 && v <= 1) ? a : [0.97, 0.96]; })();
 const P = Object.assign({}, DEF.poses, S.poses || {});
 const poseEl = { hover: $("poseHover"), draw1: $("poseDraw1"), draw2: $("poseDraw2") };
 for (const k in poseEl) poseEl[k].src = P[k];   // all three load at the start, so a swap never blinks
@@ -79,30 +83,37 @@ let srcW = 0, srcH = 0, shown = false;
    The hand stays on screen: it rests at the lower right of the iPad picture until the first stroke, then stays at the
    last spot it saw the pencil. Through a pan, zoom, undo or menu it holds still. It hides only when OBS or the iPad
    source can't be reached. */
-let cur = null, target = null, settleUntil = 0;
+let cur = null, target = null, settleUntil = 0, lastDraw = 0, aside = false;
 const inBox = (x, y) => ({ x: Math.min(S.box.x + S.box.w - 4, Math.max(S.box.x + 4, x)), y: Math.min(S.box.y + S.box.h - 4, Math.max(S.box.y + 4, y)) });
-function rest() { if (!S.box) return; target = target || inBox(S.box.x + S.box.w * 0.82, S.box.y + S.box.h * 0.85); if (!cur) cur = { ...target }; }
+function rest() { if (!S.box) return; target = target || asideSpot(); if (!cur) cur = { ...target }; }
+const asideSpot = () => ({ x: S.box.x + S.box.w * ASIDE[0], y: S.box.y + S.box.h * ASIDE[1] });
+function goAside(on) { if (on === aside || !S.box) return; aside = on; if (on) { target = asideSpot(); movingUntil = 0; } }
 function showHand(on) { if (on) rest(); if (on !== shown) { hand.style.opacity = on && S.box ? 1 : 0; shown = on && !!S.box; } }
 function place(res) {
   if (!S.box) return;
   showHand(true);
   const now = performance.now();
+  if (coverUp) return;                                             // Starting Soon, BRB or ending: the pencil waits at the side
   if (res.by === "view") { settleUntil = now + 500; return; }   // the picture is moving: hold still, and don't trust it until it settles
   if (!res.raw || now < settleUntil) return;                     // nothing seen: stay where it is
   const [cl, ct, cr, cb] = S.crop || [0, 0, 0, 0], sw = srcW || 1, sh = srcH || 1;
   const nt = inBox(S.box.x + ((res.x * sw - cl) / Math.max(1, sw - cl - cr)) * S.box.w, S.box.y + ((res.y * sh - ct) / Math.max(1, sh - ct - cb)) * S.box.h);
-  if (!target || Math.hypot(nt.x - target.x, nt.y - target.y) > 1.5) movingUntil = now + 220;   // the pencil moved: drawing poses for a moment
-  target = nt;
+  if (!target || Math.hypot(nt.x - target.x, nt.y - target.y) > 1.5) { movingUntil = now + 220; lastDraw = now; }   // the pencil moved: drawing poses for a moment
+  aside = false; target = nt;
 }
-// while the Be Right Back cover (cover.html, !brb) is over the iPad picture, the pencil hides too; !back brings it back
+// while Starting Soon, BRB or the ending screen is up (!starting, !brb, !ending), the pencil slides to the side of the picture and
+// waits there; !back lets it follow the drawing again. It also slides aside after IDLE seconds with no drawing. It never hides.
 let coverUp = false;
-setInterval(() => { try { coverUp = !!(JSON.parse(localStorage.getItem("hlk-screens") || "{}") || {}).cover; } catch (e) { coverUp = false; } hand.style.visibility = coverUp && !qs.has("demo") ? "hidden" : "visible"; }, 300);
+setInterval(() => { try { coverUp = !!(JSON.parse(localStorage.getItem("hlk-screens") || "{}") || {}).cover; } catch (e) { coverUp = false; }
+  if (qs.has("demo") && !qs.has("cover")) coverUp = false;
+  const now = performance.now(); if (!lastDraw) lastDraw = now;
+  goAside(coverUp || (IDLE > 0 && now - lastDraw > IDLE * 1000)); }, 300);
 (function frame() {   // eases toward the newest spot between pictures, so the hand glides instead of jumping
   const now = performance.now();
   if (now < movingUntil) { if (pose === "hover") { drawFlip = 0; setPose("draw1"); lastFlip = now; }
     else if (now - lastFlip >= 1000 / (S.flips || 5.5)) { drawFlip ^= 1; setPose(drawFlip ? "draw2" : "draw1"); lastFlip = now; } }
   else if (now > movingUntil + 350) setPose("hover");   // stopped: a short pause on the drawing pose, then back to hovering
-  if (cur && target) { cur.x += (target.x - cur.x) * 0.5; cur.y += (target.y - cur.y) * 0.5;
+  if (cur && target) { const ease = aside ? 0.06 : 0.5; cur.x += (target.x - cur.x) * ease; cur.y += (target.y - cur.y) * ease;   // a slow glide to the side, a quick one while drawing
     const k = S.size || 1; hand.style.transform = `translate(${(cur.x - S.hot[0] * k).toFixed(1)}px, ${(cur.y - S.hot[1] * k).toFixed(1)}px) scale(${k})`; }
   requestAnimationFrame(frame);
 })();
