@@ -74,6 +74,14 @@ if (!DESK && !GAME) {   // on its own page, the overlay brings its own Etch A Sk
   stage.appendChild($("notes"));   // sticky notes sit on the Etch A Sketch's red bottom edge, between the knobs
   if (DEMO) { const h = el("div", "", `Your iPad mirroring shows here\nOBS: x ${P.x}, y ${P.y}, ${P.w} × ${P.h}`); h.id = "holeNote"; Object.assign(h.style, { left: P.x + "px", top: P.y + "px", width: P.w + "px", height: P.h + "px" }); stage.insertBefore(h, etch); }
 }
+// Starting Soon, Be Right Back and the end card show inside this screen (cover.html, worked by !starting, !brb, !ending and
+// !back from Lady K and mods), under the Etch A Sketch's frame and every alert. coverInOverlay: false in config.js turns it off.
+if (C.coverInOverlay !== false && !DESK && !PREVIEW) {
+  const cf = el("iframe"); cf.id = "coverFrame"; cf.title = "starting, be right back and ending"; cf.setAttribute("scrolling", "no");
+  cf.src = asset("cover.html") + `?embed=1&w=${P.w}&h=${P.h}&v=1`;
+  Object.assign(cf.style, { position: "absolute", left: P.x + "px", top: P.y + "px", width: P.w + "px", height: P.h + "px", border: "0", background: "transparent", pointerEvents: "none" });
+  stage.insertBefore(cf, GAME ? $("gameFrame") : $("etch"));
+}
 const wall = $("wall");
 // three wall choices; pick one in config.js (background: "pasteup", "fancyfree" or "stars")
 const WALLS = {
@@ -717,6 +725,21 @@ function doodleRemove(i, who) { const d = doodles.splice(i, 1)[0]; if (!d) retur
 
 /* ---------- looping clips on rotation (hydrateClips, crewClips) ---------- */
 // Every clip in the list plays once before any repeats, and the place in the order survives a refresh.
+// Lady K's own voice on an alert (config.js alertVoices): one clip from the list, a different one each time, levelled like
+// the other alert sounds and started a moment after the card's own sound. The card stays up until the clip has finished.
+async function voiceFor(kind) {
+  const f = nextIn("hlk-voice-" + kind, (C.alertVoices || {})[kind]); let a = null, dur = 0;
+  if (f && !hushed && !PREVIEW) {
+    a = new Audio(asset(f)); a.preload = "auto"; a.volume = clamp01(VOL.alerts * alertGain(f));
+    await new Promise(r => { const t = setTimeout(r, 1500); a.oncanplaythrough = a.onerror = () => { clearTimeout(t); r(); }; a.load(); });
+    dur = isFinite(a.duration) ? a.duration * 1000 : 0;
+  }
+  const delay = 900;
+  return {
+    ms: base => a ? Math.max(base, Math.ceil((dur + delay + 800) / ALERT)) : base,   // popup times are written for a 9-second alert
+    play: () => { if (!a) return; setTimeout(() => { if (hushed) return; sounds.add(a); a.onended = () => sounds.delete(a); a.play().then(() => duck(Math.max(1500, dur + 300))).catch(() => sounds.delete(a)); }, delay); }
+  };
+}
 function nextIn(key, list) {   // the next item from a shuffled list, every one once before any repeats, never the same twice in a row
   list = (list || []).filter(Boolean); if (!list.length) return null;
   let r = load(key, null);
@@ -804,14 +827,16 @@ const FX = {
   },
   // Shop alerts (shop.js): a tip or an order from Lady K's Fourthwall shop. Only the name the person chose, their message,
   // the tip amount or what they bought ever reach this page. No name given: "Someone".
-  tip(a) {
+  async tip(a) {
+    const v = await voiceFor("tip");
     const who = a.name || "Someone", amt = a.amount ? shopMoney(a.amount, a.currency) : "";
     const html = withPic("tip", [line("h3", "New tip"), line("div", amt ? `${who} tipped ${amt}` : `${who} sent a tip`, "big")]);
     if (a.message) html.push(line("div", `\u201c${a.message}\u201d`, "say"));
     if (a.test) html.push(line("div", "Test from Fourthwall", "small"));
-    popup({ title: "TIP-JAR.TXT", w: 470, y: 150, x: P.x + P.w - 510, ms: 9000, cls: "shop", html });
+    popup({ title: "TIP-JAR.TXT", w: 470, y: 150, x: P.x + P.w - 510, ms: v.ms(9000), cls: "shop", html }); v.play();
   },
-  order(a) {
+  async order(a) {
+    const v = await voiceFor("order");
     const who = a.name || "Someone", what = (a.qty > 1 ? `${a.qty} x ` : "") + (a.product || "something from the shop");
     const more = a.more ? ` and ${a.more} more ${a.more === 1 ? "thing" : "things"}` : "";
     const t = [line("h3", "New order"), line("div", `${who} bought ${what}${more}`, "big")];
@@ -823,7 +848,7 @@ const FX = {
       img.onerror = () => { const m = pic("order"); if (m) f.replaceWith(m); else f.remove(); };
       f.append(img, el("figcaption", "", "From the Lady K shop")); html = [f, ...t];
     }
-    popup({ title: "ORDER.TXT", w: 470, y: 150, x: P.x + P.w - 510, ms: 9000, cls: "shop", html });
+    popup({ title: "ORDER.TXT", w: 470, y: 150, x: P.x + P.w - 510, ms: v.ms(9000), cls: "shop", html }); v.play();
   },
   doitlady(user) {
     if (DESK) { toDesk(user, "!doitlady"); busy(4000); return; }   // the desk page plays the clip from Lady K's PC and hushes everything
@@ -1307,8 +1332,13 @@ function demo() {
     "Shop order": () => shopTry({ type: "order", name: pick(people), message: "for my sister", product: "Heart Eyes Sticker", qty: 2, more: 1, picture: "" }),
     "Shop order, long note": () => shopTry({ type: "order", name: "a@b.com", product: "Krampusnacht Print", qty: 1, more: 0, picture: "",
       message: "check www.example.com this is a really long message that goes on and on about how much I love the art and the music and the old ads and the little fart sounds" }),
+    "Lady K types !starting": () => bossSays("!starting"), "Mod types !brb": () => bossSays("!brb", true), "Lady K types !brb 1": () => bossSays("!brb 1"),
+    "Lady K types !ending": () => bossSays("!ending"), "Lady K types !back": () => bossSays("!back"),
     "Shop connection drops": () => { if (shopDemo) { shopDemo.drop(true); setTimeout(() => shopDemo.drop(false), 15000); } else addLine("", "Open the demo with ?shop=demo to try this", null, null, true); }
   };
+  // the screen commands go to the stream's tally as Lady K's (or a mod's) chat would, and the cover in the screen follows
+  function bossSays(text, mod) { addLine(mod ? "mod_mel" : "LadyK", text, mod ? null : "#e2382c");
+    if (window.HLKT) HLKT.irc({ cmd: "PRIVMSG", prefix: "x!x@x", text, tags: { "display-name": mod ? "mod_mel" : "LadyK", badges: mod ? "moderator/1" : "broadcaster/1", id: "demo" + Date.now() + rand(1e6) } }); }
   // with ?shop=demo the made-up alert goes through the pretend Worker and the same checks as the real thing
   function shopTry(e) { if (shopDemo) shopDemo.add(e); else shopAlert(HLKShop.card(e, { showMessages: SHOPC.showMessages !== false, maxMessage: SHOPC.maxMessage || 100 })); }
   for (const [label, fn] of Object.entries(btns)) { const b = el("button", "", label); b.type = "button"; b.onclick = fn; panel.appendChild(b); }

@@ -84,6 +84,8 @@
     // !starting puts the Starting Soon cover there instead (no timer, a number after it is ignored). Either one switches to the other.
     if (c === "brb") { const min = parseFloat(arg); setSettings(s => { s.brbEnd = min > 0 ? Date.now() + min * 60000 : 0; s.startEnd = 0; s.cover = true; s.coverMode = "brb"; s.coverAt = Date.now(); }); return true; }
     if (c === "starting" || c === "startingsoon") { setSettings(s => { s.startEnd = 0; s.brbEnd = 0; s.cover = true; s.coverMode = "starting"; s.coverAt = Date.now(); }); return true; }
+    // !ending puts the end-of-stream card (thanks, the next show and this stream's names) in the same place, until !back
+    if (c === "ending" || c === "end") { setSettings(s => { s.startEnd = 0; s.brbEnd = 0; s.cover = true; s.coverMode = "ending"; s.coverAt = Date.now(); }); return true; }
     if (c === "back") { setSettings(s => { s.brbEnd = 0; s.startEnd = 0; s.cover = false; s.coverMode = ""; s.coverAt = Date.now(); }); return true; }
     if (c === "nextshow") { setSettings(s => { s.nextShow = arg.slice(0, 120); }); return true; }
     return false;

@@ -156,6 +156,17 @@ window.HLK = {
     "order": { file: "art/alerts/gift-2.jpg", source: "Good Housekeeping, December 1916", what: "A shop girl wrapping a gift" }   // shown when the product's own picture can't be
   },
 
+  // Starting Soon, Be Right Back and the end card (!starting, !brb, !ending, !back) show inside the overlay's Etch A Sketch
+  // screen (the monitor's screen in the gaming layout). false leaves that to the separate cover.html source instead.
+  coverInOverlay: true,
+
+  // Your own voice on the tip and order alerts: list clips here (for example "sounds/voice/tip-1.mp3"), and one plays each
+  // time, a different one each time. Empty lists: no voice, just the coin and register sounds.
+  alertVoices: {
+    tip: [],
+    order: []
+  },
+
   // ---------- SHOP ALERTS (tips and orders from your Fourthwall shop) ----------
   // Off until the overlay's address in OBS ends with &shop=<your Worker address>&shopkey=<your key> (setup in shop-alerts/README.md).
   // Messages come from strangers: links are taken out and long ones cut. showMessages: false shows no messages at all.

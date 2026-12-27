@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <link href="https://fonts.googleapis.com/css2?family=Fontdiner+Swanky&family=VT323&family=Special+Elite&display=swap" rel="stylesheet">
-<title>Lady K: be right back and starting soon cover</title>
+<title>Lady K: starting soon, be right back and ending cover</title>
 <!-- BE RIGHT BACK AND STARTING SOON COVER. OBS Browser Source, 1920 x 1080, in the drawing scene above the iPad (AirPlay) source.
      !brb covers the iPad picture, !brb 5 adds a 5-minute countdown; !starting puts up Starting Soon instead (no timer);
-     !back takes either off (Lady K and mods). -->
+     !ending puts up the end card (thanks, the next show, this stream's names); !back takes any of them off (Lady K and mods).
+     The overlay shows this same page inside its own Etch A Sketch screen (config.js coverInOverlay), so this separate source is optional. -->
 <style>
   html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
   #cover { position: absolute; display: none; overflow: hidden; background: #2a1a0e; }   /* square corners: not a pixel of the iPad shows, above or below the Etch A Sketch frame */
@@ -27,8 +28,22 @@
   #big { font: 54px/1.15 "Fontdiner Swanky", serif; letter-spacing: 1px; }
   #small { margin-top: 8px; font: 30px/1.2 VT323, monospace; color: #f2d46a; }
   /* Starting Soon: a paper sign-on card and Lady K's art, no TV, so it's plain at a glance which one is up */
-  #brbView, #startView { position: absolute; inset: 0; } #startView { display: none; }
+  #box { position: absolute; left: 0; top: 0; width: 844px; height: 594px; transform-origin: 0 0; }   /* drawn at 844 x 594, scaled to the opening */
+  #brbView, #startView, #endView { position: absolute; inset: 0; } #startView, #endView { display: none; }
   #cover.starting #startView { display: block; } #cover.starting #brbView { display: none; }
+  #cover.ending #endView { display: block; } #cover.ending #brbView { display: none; }
+  /* the end card: a thank-you note, and this stream's names rolling slowly on a paper strip */
+  #thanks { position: absolute; left: 40px; top: 60px; width: 400px; padding: 28px 30px 32px; background: #f6eedb; color: #1b1712; transform: rotate(-2deg);
+    box-shadow: 8px 10px 0 rgba(0,0,0,.4); clip-path: polygon(0 1%, 100% 0, 99% 99%, 1% 100%); }
+  #thanks .call { font: 26px "Special Elite", monospace; letter-spacing: 3px; }
+  #thanks .title { margin-top: 10px; font: 52px/1.12 "Fontdiner Swanky", serif; }
+  #thanks .line { margin-top: 16px; font: 24px/1.3 "Special Elite", monospace; }
+  #thanks .shop { margin-top: 12px; font: 26px/1.2 VT323, monospace; color: #8a2f1f; overflow-wrap: anywhere; }
+  #strip { position: absolute; right: 44px; top: 40px; width: 300px; height: 500px; background: #f6eedb; transform: rotate(2.5deg); box-shadow: 8px 10px 0 rgba(0,0,0,.4); overflow: hidden; }
+  #strip .tape, #thanks .tape { position: absolute; top: -14px; left: 50%; width: 120px; height: 32px; margin-left: -60px; background: rgba(240,232,190,.8); transform: rotate(3deg); z-index: 1; }
+  #reel { position: absolute; left: 0; right: 0; top: 0; padding: 0 22px; text-align: center; color: #1b1712; will-change: transform; }
+  #reel h4 { margin: 26px 0 6px; font: 22px "Special Elite", monospace; letter-spacing: 2px; color: #8a2f1f; }
+  #reel div { font: 26px/1.25 VT323, monospace; overflow-wrap: anywhere; }
   #note { position: absolute; left: 44px; top: 70px; width: 410px; padding: 30px 32px 34px; background: #f6eedb; color: #1b1712; transform: rotate(-2.5deg);
     box-shadow: 8px 10px 0 rgba(0,0,0,.4); clip-path: polygon(0 1%, 100% 0, 99% 99%, 1% 100%); }
   #note .tape, #frame .tape { position: absolute; top: -14px; left: 50%; width: 120px; height: 32px; margin-left: -60px; background: rgba(240,232,190,.8); transform: rotate(3deg); }
@@ -46,7 +61,7 @@
 <body>
 <div id="fakeIpad"></div>
 <div id="cover"><div id="wall"></div>
-  <div id="inner"><div id="brbView">
+  <div id="inner"><div id="box"><div id="brbView">
     <div id="tv"><video id="ad" muted playsinline></video><div id="card"><div class="call">LADY K TV</div><div class="psb">PLEASE<br>STAND BY</div>
       <div class="bars"><i style="background:#f6eedb"></i><i style="background:#f2d46a"></i><i style="background:#8fd3c4"></i><i style="background:#9cc77a"></i><i style="background:#e79ab0"></i><i style="background:#d8402f"></i><i style="background:#5b7fc2"></i></div></div></div>
     <div id="words"><div id="big">Be right back</div><div id="small"></div></div>
@@ -55,24 +70,35 @@
     <div id="note"><div class="tape"></div><div class="call">LADY K TV</div><div class="title">Starting soon</div>
       <div class="line" id="sLine">Lady K is getting her pencils ready. Say hello in chat!</div></div>
     <div id="frame"><div class="tape"></div><div class="by">art by Lady K</div></div>
-  </div></div>
+  </div>
+  <div id="endView">
+    <div id="thanks"><div class="tape"></div><div class="call">LADY K TV</div><div class="title">Thanks for watching!</div>
+      <div class="line" id="eNext"></div><div class="shop" id="eShop"></div></div>
+    <div id="strip"><div class="tape"></div><div id="reel"></div></div>
+  </div></div></div>
   <canvas id="snow" width="160" height="112"></canvas>
 </div>
 <div id="demo"><b>Demo: chat-style messages</b><br>
   <button data-m="!brb" data-b="broadcaster/1">Lady K types !brb</button><button data-m="!brb 1" data-b="moderator/1">Mod types !brb 1</button>
   <button data-m="!brb 5" data-b="broadcaster/1">Lady K types !brb 5</button><button data-m="!back" data-b="broadcaster/1">Lady K types !back</button>
   <button data-m="!starting" data-b="broadcaster/1">Lady K types !starting</button><button data-m="!starting" data-b="moderator/1">Mod types !starting</button>
-  <button data-m="!starting 10" data-b="broadcaster/1">Lady K types !starting 10 (no timer)</button><button data-m="!starting" data-b="">Viewer types !starting (ignored)</button><br>
+  <button data-m="!ending" data-b="broadcaster/1">Lady K types !ending</button><button data-m="!starting 10" data-b="broadcaster/1">Lady K types !starting 10 (no timer)</button><button data-m="!starting" data-b="">Viewer types !starting (ignored)</button><br>
   <button data-m="!brb" data-b="">Viewer types !brb (ignored)</button><button data-m="!back" data-b="subscriber/1">Viewer types !back (ignored)</button>
   <div id="log"></div></div>
-<script src="config.js?v=65"></script>
-<script src="tally.js?v=52"></script>
+<script src="config.js?v=66"></script>
+<script src="tally.js?v=53"></script>
 <script>
 /* The cover sits exactly over the iPad opening (config.js deskHole). Its state is kept in this browser's storage, which all of
    OBS's browser sources share, so it stays up if the source reloads, and the overlay's chat and this page's chat both work it. */
 const C = window.HLK || {}, S = C.screens || {}, T = window.HLKT, $ = id => document.getElementById(id);
-const DEMO = location.hash.includes("demo"), H = C.deskHole || { x: 200, y: 223, w: 844, h: 594 };
+const DEMO = location.hash.includes("demo"), Q = new URLSearchParams(location.search);
+// ?embed=1&w=&h=: shown inside the overlay's own Etch A Sketch (or monitor) screen, filling this little page; the overlay hears chat
+const EMBED = Q.get("embed") === "1", num = (k, d) => { const v = parseInt(Q.get(k), 10); return v > 0 ? v : d; };
+const DH = C.deskHole || { x: 200, y: 223, w: 844, h: 594 };
+const H = EMBED ? { x: 0, y: 0, w: num("w", DH.w), h: num("h", DH.h) } : DH;
+if (EMBED) for (const n of [document.documentElement, document.body]) Object.assign(n.style, { width: H.w + "px", height: H.h + "px" });
 const cover = $("cover"); Object.assign(cover.style, { left: H.x + "px", top: H.y + "px", width: H.w + "px", height: H.h + "px" });
+{ const k = Math.min(H.w / 844, H.h / 594); Object.assign($("box").style, { transform: `scale(${k})`, left: Math.round((H.w - 844 * k) / 2) + "px", top: Math.round((H.h - 594 * k) / 2) + "px" }); }
 
 /* ---------- showing and hiding ---------- */
 let up = false, mode = "";
@@ -83,12 +109,13 @@ function snow(ms) {   // a burst of TV snow while the cover comes up: it is soli
 }
 const mmss = left => `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
 function apply() {
-  const s = T.settings(), want = !!s.cover, m = s.coverMode === "starting" ? "starting" : "brb";
+  const s = T.settings(), want = !!s.cover, m = s.coverMode === "starting" || s.coverMode === "ending" ? s.coverMode : "brb";
   if (want && !up) { up = true; mode = ""; cover.classList.add("up"); snow(450); setTimeout(() => cover.classList.add("shown"), 350); }
-  if (!want && up) { up = false; mode = ""; cover.classList.remove("shown", "up", "starting"); stopAds(); stopArt(); }
-  if (up && m !== mode) {   // what's showing (or a switch between the two: a quick burst of snow, then the other one)
-    if (mode) snow(350); mode = m; cover.classList.toggle("starting", m === "starting");
-    if (m === "brb") { stopArt(); startAds(); } else { stopAds(); startArt(); }
+  if (!want && up) { up = false; mode = ""; cover.classList.remove("shown", "up", "starting", "ending"); stopAds(); stopArt(); stopEnd(); }
+  if (up && m !== mode) {   // what's showing (or a switch from one to another: a quick burst of snow, then the other one)
+    if (mode) snow(350); mode = m; cover.classList.toggle("starting", m === "starting"); cover.classList.toggle("ending", m === "ending");
+    stopAds(); stopArt(); stopEnd();
+    if (m === "brb") startAds(); else if (m === "starting") startArt(); else startEnd();
   }
   if (up && m === "brb") {
     const end = s.brbEnd || 0, left = end ? Math.ceil((end - Date.now()) / 1000) : null;
@@ -130,6 +157,41 @@ if (S.coverStartingLine) $("sLine").textContent = S.coverStartingLine;
 function startArt() { stopArt(); artIn(); artTimer = setInterval(artIn, ART_MS); }
 function stopArt() { clearInterval(artTimer); artTimer = null; }
 
+/* ---------- the end card: thanks, the next show and this stream's names (the same tally as the end credits) ---------- */
+const CR = C.credits || {};
+function nextShowLine() {
+  const n = T.settings().nextShow; if (n === "off") return "";
+  if (n) return /^next/i.test(n) ? n : `Next show: ${n}`;
+  return CR.nextShow ?? "Next show: some early morning soon. Follow so you don't miss it.";
+}
+function endNames() {   // short lists, newest stream only; Lady K, bots and hidden names are left out
+  const n = T.night() || {}, hid = new Set((n.hidden || []).map(T.low)), ok = u => u && !hid.has(T.low(u)) && !T.isBot(T.low(u)), nm = l => (n.names || {})[l] || l;
+  const out = [], add = (title, list) => { list = list.filter(Boolean); if (list.length) out.push([title, list]); };
+  const seen = new Set(); add("New subscribers", (n.subs || []).filter(x => ok(x.u) && !seen.has(T.low(x.u)) && seen.add(T.low(x.u))).map(x => x.u));
+  add("Gifted subs", Object.entries(n.gifts || {}).filter(([l]) => ok(l)).map(([l]) => nm(l)));
+  add("New followers", (n.follows || []).filter(ok).slice(0, 20));
+  add("Raids", (n.raids || []).filter(r => ok(r.u)).map(r => r.u));
+  add("Bits", Object.entries(n.bits || {}).filter(([l]) => ok(l)).sort((a, b) => b[1] - a[1]).map(([l]) => nm(l)));
+  add("In chat", Object.entries(n.chat || {}).filter(([l, c]) => c > 0 && ok(l)).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([l]) => nm(l)));
+  add("Doodles", (n.doodles || []).filter(d => ok(d.u)).map(d => `"${String(d.t).slice(0, 60)}" for ${d.u}`));
+  if (!out.length) out.push(["Starring", ["You, for stopping by"]]);
+  return out;
+}
+let endRaf = 0, endTimer = 0;
+function buildEnd() {
+  $("eNext").textContent = nextShowLine(); $("eShop").textContent = CR.shop ? "Shop: " + CR.shop : "";
+  const reel = $("reel"); reel.textContent = "";
+  for (const [title, list] of endNames()) { const h = document.createElement("h4"); h.textContent = title; reel.appendChild(h);
+    for (const name of list) { const d = document.createElement("div"); d.textContent = name; reel.appendChild(d); } }
+}
+function startEnd() {   // the names roll up the paper strip slowly and start again, with the latest names each time round
+  stopEnd(); buildEnd(); const reel = $("reel"), box = 500; let y = box, last = 0;
+  const step = now => { const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; y -= dt * 22;
+    if (y < -reel.offsetHeight) { buildEnd(); y = box; } reel.style.transform = `translateY(${y.toFixed(1)}px)`; endRaf = requestAnimationFrame(step); };
+  endRaf = requestAnimationFrame(step); endTimer = setInterval(() => { $("eNext").textContent = nextShowLine(); }, 5000);
+}
+function stopEnd() { cancelAnimationFrame(endRaf); clearInterval(endTimer); endRaf = endTimer = 0; }
+
 /* ---------- Twitch chat, read-only and anonymous: !brb, !starting and !back from Lady K and her mods ---------- */
 function parse(raw) {
   const out = { tags: {} }; let s = raw;
@@ -149,14 +211,14 @@ function connect(channel) {   // if chat drops, the cover stays as it is and the
   go();
 }
 const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, "");
-if (DEMO) {
+if (DEMO && !EMBED) {
   $("demo").style.display = "block"; const f = $("fakeIpad"); f.style.display = "block"; Object.assign(f.style, { left: H.x + "px", top: H.y + "px", width: H.w + "px", height: H.h + "px" });
   document.querySelectorAll("#demo button").forEach(b => b.onclick = () => {
     const who = b.dataset.b.startsWith("broad") ? "LadyK" : b.dataset.b.startsWith("mod") ? "mod_mae" : b.dataset.b ? "sub_sam" : "viewer_vic";
     T.irc({ cmd: "PRIVMSG", prefix: who.toLowerCase() + "!x@x", text: b.dataset.m, tags: { "display-name": who, badges: b.dataset.b, id: "demo" + Math.random() } });
     $("log").textContent = `${who}: ${b.dataset.m}`; apply();
   });
-} else if (chan) connect(chan);
+} else if (chan && !EMBED) connect(chan);   // inside the overlay, the overlay hears chat and this page follows along
 setInterval(apply, 250); addEventListener("storage", apply); apply();   // last, once everything above is ready (it may already be up after a reload)
 </script>
 </body>
