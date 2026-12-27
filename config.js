@@ -21,6 +21,8 @@ window.HLK = {
   // keep !commands, !stations, !whatson, !lurk and typing 1, 2 or 3 in a vote. You and your mods keep every command.
   // true gives viewers every command again.
   viewerCommands: false,
+  // the line along the bottom of the overlay: where to tip, the shop and Instagram. "" leaves that part out.
+  tickerLinks: { tip: "heyladyk-shop.fourthwall.com/pages/tip", shop: "heyladyk-shop.fourthwall.com", instagram: "instagram.com/ladyk_art" },
   pollEveryMinutes: 0,          // 0 = votes only start when someone redeems one (or you or a mod type !vote); a number starts one that often
   pollSeconds: 60,
   reactorGoal: 120,             // chat messages (bits count extra) to fill the Atomic Reactor

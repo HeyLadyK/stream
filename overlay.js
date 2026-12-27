@@ -471,6 +471,7 @@ function label() {
   t.textContent = soundMode === "tv" ? "📺 TV on" : soundMode === "off" ? (GAME ? "🎮 Game sound only" : "🔇 Sound off")
     : nowRadio && nowRadio.type === "decades" ? "📻 " + nowRadio.name + (song ? ": " + songLine(song) : "") : "📻 Radio on: " + (nowRadio ? nowRadio.name : "");
   t.title = song ? songLine(song) + (song.c ? ` (${song.c}, from archive.org)` : " (from archive.org)") : soundMode === "radio" && nowRadio ? nowRadio.credit || "" : "";
+  try { ticker(); } catch (e) {}   // the radio part of the bottom line follows the song
 }
 async function tuneRadio(r) {
   if (!r || DESK) return; nowRadio = r; label(); levelRadio(r); const fr = $("radioFrame");
@@ -647,20 +648,22 @@ function sfx(key) {
 }
 
 /* ---------- ticker ---------- */
-function ticker() {
+function ticker() {   // the line along the bottom: what's on now, then where to find Lady K. A part with nothing in it is left out.
+  const T = Object.assign({ tip: "heyladyk-shop.fourthwall.com/pages/tip", shop: "heyladyk-shop.fourthwall.com", instagram: "instagram.com/ladyk_art" }, C.tickerLinks || {});
+  const up = doodles[0], song = nowRadio && nowRadio.type === "decades" && decNow ? decNow : null;
   const bits = [
-    "MIC OFF · SAY HI IN CHAT", `DOODLE REQUESTS: ${DOODLE_HOW} for a ${DOODLE_MIN}-minute sketch${doodles.length ? ` (${doodles.length} in line)` : ""}`,
-    ...(C.viewerCommands ? ["!tv space  !tv spooky  !tv cozy  !tv computing", "!stations lists the TV stations",
-radios.length > 1 ? "!radio list for the stations" : "",
-      soundMode === "tv" ? "!radio turns the music back on" : "!tv turns the TV sound on", "!ufo  !rocket  !static"]
-    : ["CHANNEL POINTS RUN THE SHOW", soundMode === "radio" ? "Change the Channel: next radio station (Lofi, 40s & 50s, 60s & 70s, 80s & 90s)" : "Change the Channel: space, spooky, cozy or computing", "!stations lists the TV stations",
-      soundMode === "tv" ? "TV or Radio turns the music back on" : soundMode === "off" ? "TV or Radio turns the music on" : "TV or Radio turns the TV sound on",
-"Flying Saucer  ✦  Launch a Rocket  ✦  Please Stand By"]),
-    "!commands for the whole list",
+    "MIC OFF · SAY HI IN CHAT",
+    up ? `NOW DRAWING: ${up.text}, for ${up.user}` : "",   // only while a doodle request is up
+    `DOODLE REQUESTS: ${DOODLE_HOW} for a ${DOODLE_MIN}-minute sketch${doodles.length ? ` (${doodles.length} in line)` : ""}`,
     nowSt ? `NOW ON TV: ${nowSt.name}${nowEp ? ", " + epName(nowEp) : ""}` : "",
-    nowGame ? `ON THE COMPUTER: ${nowGame.title} (${nowGame.sys}, ${nowGame.year})` : ""
+    !DESK && soundMode === "radio" && nowRadio ? `ON THE RADIO: ${nowRadio.name}${song ? ", " + songLine(song) : ""}` : "",
+    nowGame ? `ON THE COMPUTER: ${nowGame.title} (${nowGame.sys}, ${nowGame.year})` : "",
+    T.tip ? `Leave a tip and your name and message show on stream: ${T.tip}` : "",
+    T.shop ? `Stickers and shirts with Lady K's drawings: ${T.shop}. Subs get 10% off` : "",
+    T.instagram ? `Finished doodles go on Instagram: ${T.instagram}` : ""
   ].filter(Boolean);
-  $("tickerText").textContent = bits.join("   ✦   ");
+  const text = bits.join("   ✦   "), box = $("tickerText");
+  if (box.textContent !== text) box.textContent = text;
 }
 
 /* ---------- chat window ---------- */
