@@ -26,13 +26,15 @@ window.HLK_DUDES_DEMO = api => {
   d = row(`3. They redeem "${CUSTOM}" and type what they want`);
   const box = el("input"); box.type = "text"; box.id = "typed"; box.maxLength = 200; box.placeholder = "banana, grumpy"; box.setAttribute("aria-label", "What the viewer types"); d.appendChild(box);
   const go = () => redeem(who, CUSTOM, box.value || box.placeholder); btn(d, "Redeem", go); box.onkeydown = e => { if (e.key === "Enter") go(); };
-  ["surprise", "coffin, sleepy, bones, bird feet", "bananna grumpey", "eyeball with a top hat", "purple elephant"].forEach(t => btn(d, t, () => { box.value = t; go(); }));
+  ["surprise", "eyeball, sleepy, bow tie", "bananna grumpey", "top hat", "no top hat", "purple elephant"].forEach(t => btn(d, t, () => { box.value = t; go(); }));
   panel.appendChild(said);
   const names = t => Object.keys(t === "gear" ? api.GEAR : api.PARTS[t]).join(", ");
-  panel.appendChild(el("p", "", `Bodies: ${names("body")}. Faces: ${names("face")}. Hands: ${names("hands")}. Legs: ${names("legs")}. Extras: ${names("gear")}.`));
+  panel.appendChild(el("p", "", `Bodies: ${names("body")}. Faces: ${names("face")}. Accessories: ${names("gear")}. The arms and legs are the same on everyone.`));
+  const blurb = `Type a body (${names("body")}), a face (${names("face")}) and any accessories (${names("gear")}). Or type surprise.`;   // Twitch allows 200 letters
+  panel.appendChild(el("p", "", `For the reward's description in Twitch (${blurb.length} of 200 letters): ${blurb}`));
   d = row("4. They redeem " + GROW); btn(d, GROW, () => redeem(who, GROW));
   d = row("5. More to try");
-  btn(d, "A crowd: 14 viewers chat", () => people.forEach((p, i) => setTimeout(() => { type(p, "hello!"); if (i % 4) redeem(p, CUSTOM, "surprise" + ["", ", top hat", ", roller skates", ", balloon", ", bow tie"][i % 5]); if (i % 5 === 1) redeem(p, GROW); }, i * 500)));
+  btn(d, "A crowd: 14 viewers chat", () => people.forEach((p, i) => setTimeout(() => { type(p, "hello!"); if (i % 4) redeem(p, CUSTOM, "surprise" + (i % 3 ? ", " + Object.keys(api.GEAR)[i % Object.keys(api.GEAR).length] : "")); if (i % 5 === 1) redeem(p, GROW); }, i * 500)));
   btn(d, "Reload the page (they stay as they are)", () => location.reload());
   btn(d, "A mod types !dude bye", () => type("mod_mel", "!dude bye @" + who, "moderator/1"));
   btn(d, "Lady K types !dudes off", () => type("LadyK", "!dudes off", "broadcaster/1")); btn(d, "Lady K types !dudes on", () => type("LadyK", "!dudes on", "broadcaster/1"));

@@ -25,7 +25,7 @@ Object.assign(yard.style, { top: LANE.top + "px", width: LANE.right + "px", heig
 // Everything is drawn on one 2000 x 2000 canvas. One arm hangs from the shoulder dot and one leg from the hip dot; the page
 // draws each twice, moves them to the edge of whichever body he has, and swings them from the dot to walk.
 const U = 2000, SHOULDER = [1330, 1080], HIP = [1130, 1440], BRIM = 640;
-const TYPES = ["body", "face", "hands", "legs"], PARTS = D.parts || {}, PLAIN = D.plain || {}, GROW = D.growth || [1, 1.13, 1.26, 1.38];
+const TYPES = ["body", "face", "hands", "legs"].filter(t => D.parts && D.parts[t]), PARTS = D.parts || {}, PICK = TYPES.filter(t => (D.choose || TYPES).includes(t)), PLAIN = D.plain || {}, GROW = D.growth || [1, 1.13, 1.26, 1.38];
 const svg = body => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 2000" width="400" height="400">${body}</svg>`);
 const GRAY = 'fill="#bdbdbd" stroke="#555" stroke-width="34" stroke-dasharray="90 50"', STICK = 'fill="none" stroke="#555" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"';
 const LINE = 'fill="none" stroke="#444" stroke-width="40" stroke-linecap="round"', BLUE = 'fill="#9db8d6" stroke="#3c5876" stroke-width="30" stroke-dasharray="80 44"';
@@ -75,11 +75,11 @@ async function loadPart(type, name, file) {   // a drawing that won't load falls
 }
 
 /* ---------- what a viewer typed ---------- */
-// "banana, grumpy" -> { body: "banana", face: "grumpy" }. Small misspellings count; words that mean nothing here are skipped.
+// "banana, grumpy, top hat" -> body banana, face grumpy, wearing the top hat. Small misspellings count; words that mean nothing here are skipped.
 const FILLER = new Set("a an the and or with my me i to be of on for it its him her them his in is as at so um no not dude guy body face hands hand arms arm legs leg feet foot please pls plz make give want have like some plus wearing big bigger tiny small little cool one new just can you".split(" "));
 const REROLL = new Set(["surprise", "random", "anything", "whatever", "dealers choice", "idk"].map(squash));
 const VOCAB = [];
-TYPES.forEach(t => Object.entries(PARTS[t] || {}).forEach(([n, d]) => [n, ...(d.words || [])].forEach(w => VOCAB.push({ w: squash(w), t, n }))));
+PICK.forEach(t => Object.entries(PARTS[t] || {}).forEach(([n, d]) => [n, ...(d.words || [])].forEach(w => VOCAB.push({ w: squash(w), t, n }))));
 Object.entries(GEAR).forEach(([n, d]) => [n, ...(d.words || [])].forEach(w => VOCAB.push({ w: squash(w), t: "gear", n })));
 function apart(a, b) {   // how many letters two words are apart (a swapped pair counts as one)
   const d = [...Array(a.length + 1)].map((_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
@@ -136,21 +136,25 @@ function once(s, key, k, kind, src) {   // false if this redeem has been counted
   const now = Date.now(), dup = s.done.some(d => d[0] === key || (d[1] === k && d[2] === kind && d[3] !== src && Math.abs(now - d[4]) < 10000));
   if (!s.done.some(d => d[0] === key)) s.done.push([key, k, kind, src, now]); if (s.done.length > 200) s.done.splice(0, s.done.length - 200); return !dup;
 }
-// a redeem always does something: what they typed, and a surprise for anything they left out that he hasn't picked before
+// a redeem always does something: what they typed, and a surprise for a body or face they left out and never picked before.
+// Only an accessory typed: just that goes on, and he stays as he is
 function redeem(kind, login, name, text, key, src) {
   if (!low(login) && !low(name)) return; let k, note = "", fresh = null, was = true;
   change(s => {
     const id = find(login, name); if (!once(s, key || `${id}:${kind}:${text}:${Math.floor(Date.now() / 5000)}`, id, kind, src || "cmd")) { k = null; return; }
     let r; [k, r] = touch(s, login, name); const roll = dice(key || id + Date.now());
     if (kind === "grow") { const top = GROW.length - 1; was = (r.big || 0) < top; r.big = Math.min(top, (r.big || 0) + 1); note = was ? "bigger" : "full size already"; return; }
-    const want = read4(text), had = r.p || {}, p = {}; let news = 0;
-    TYPES.forEach(t => { const all = Object.keys(PARTS[t] || {}); if (!all.length) return;
-      if (want.parts[t]) { p[t] = want.parts[t]; } else if (want.reroll || !had[t]) { p[t] = all[roll(all.length)]; news++; } else p[t] = had[t]; });
-    if (!want.said.length && !want.reroll && !news) {   // nothing we know, and he's already dressed: swap one part for a surprise
-      const t = TYPES[roll(TYPES.length)], rest = Object.keys(PARTS[t] || {}).filter(n => n !== p[t]); if (rest.length) { p[t] = rest[roll(rest.length)]; note = "surprise: " + p[t]; }
-    }
-    r.p = p; r.g = r.g || {}; want.off.forEach(g => { const sl = GEAR[g].slot || g; if (r.g[sl] === g) delete r.g[sl]; }); want.gear.forEach(g => { r.g[GEAR[g].slot || g] = g; });
-    fresh = want.gear[0] || null; note = note || (want.said.length ? want.said.slice(0, 3).join(", ") : "surprise");
+    const want = read4(text), now = looks(r), had = r.p || {}, p = Object.assign({}, had, want.parts), got = [];
+    const other = t => { const rest = Object.keys(PARTS[t] || {}).filter(n => n !== now[t]); if (rest.length) got.push(p[t] = rest[roll(rest.length)]); };   // never the one he has already
+    r.g = r.g || {};
+    if (want.reroll) {   // "surprise": something new for everything they didn't name
+      PICK.forEach(t => { if (!want.parts[t]) other(t); });
+      if (!want.gear.length) { const free = Object.keys(GEAR).filter(g => !r.g[GEAR[g].slot || g] && !want.off.includes(g)); if (free.length) { want.gear.push(free[roll(free.length)]); got.push(want.gear[0]); } }
+    } else if (Object.keys(want.parts).length) PICK.forEach(t => { const all = Object.keys(PARTS[t] || {}); if (!p[t] && all.length) p[t] = all[roll(all.length)]; });
+    else if (!want.said.length && PICK.length) { const open = PICK.filter(t => !had[t]); (open.length ? open : [PICK[roll(PICK.length)]]).forEach(other); }
+    if (got.length) note = "surprise: " + got.join(", ");
+    if (Object.keys(p).length) r.p = p; want.off.forEach(g => { const sl = GEAR[g].slot || g; if (r.g[sl] === g) delete r.g[sl]; }); want.gear.forEach(g => { r.g[GEAR[g].slot || g] = g; });
+    fresh = want.gear[0] || null; note = note || want.said.slice(0, 3).join(", ");
   });
   if (!k) return sync(); const had = actors.has(k), a = show(k); if (!a) return;
   a.dress(had ? fresh : null, had && kind === "grow" && was); a.name(note); if (had) setTimeout(() => a.hop(was ? 1 : 3, true), 900);
@@ -187,7 +191,7 @@ class Dude {
     const leg = () => { const d = limb("legs/" + L.legs, [], HIP); d.append(...on("feet")); return d; };
     this.legFar = leg(); this.legNear = leg(); this.armFar = limb("hands/" + L.hands, [], SHOULDER); this.armNear = limb("hands/" + L.hands, on("hand"), SHOULDER);
     const torso = this.torso = el("div", "limb"); torso.style.transformOrigin = `50% ${px((HIP[1] + 0) * u)}`;
-    const face = img("face/" + L.face), [fx, fy, fs] = (PARTS.body[L.body] || {}).face || [0, 0, 1]; face.style.transformOrigin = `50% ${px(1010 * u)}`; face.style.transform = `translate(${px(fx * u)}, ${px(fy * u)}) scale(${fs || 1})`;
+    const face = L.face ? img("face/" + L.face) : el("i"), [fx, fy, fs] = (PARTS.body[L.body] || {}).face || [0, 0, 1]; face.style.transformOrigin = `50% ${px(1010 * u)}`; face.style.transform = `translate(${px(fx * u)}, ${px(fy * u)}) scale(${fs || 1})`;
     const hats = el("div", "limb"), lift = f.top + 25 - BRIM; hats.style.transform = `translate(${px((f.hat - 1000) * u)}, ${px(lift * u)})`; hats.append(...on("head"));
     const other = worn.filter(id => !["head", "neck", "hand", "feet"].includes(GEAR[id].slot)).map(id => img("gear/" + id, id === fresh ? "drop" : ""));
     torso.append(this.armFar, this.armNear, img("body/" + L.body), face, ...on("neck"), ...other, hats);
@@ -362,7 +366,7 @@ async function start() {
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot();
 }
-const api = { irc, redeemed, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PARTS, GEAR, VOCAB, REWARDS: D.rewards || {}, KEY, GAME, FIT, LANE };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=4"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { irc, redeemed, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS: D.rewards || {}, KEY, GAME, FIT, LANE };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=6"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();
