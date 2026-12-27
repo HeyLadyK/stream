@@ -1,0 +1,486 @@
+# LADY K'S DRAWING IDEAS
+# The slot machine reads this file. Change anything, save it, and refresh the page.
+#
+# == starts a theme (one flash sheet).
+# big, medium and small say how large the drawings under them are.
+# Every other line is one thing to draw, then the twists that suit it, with a | between them:
+#     Coffee pot | crying into its own cup | with a bat for a handle
+# The machine lands on the thing and one of its own twists, so every result is one written here.
+# To cut an idea, delete that twist. To cut a thing, delete its line. To add one, type a new line.
+# Lines that start with # are notes and are skipped.
+
+== Haunted Diner
+big
+Waitress | a skull in a paper hat | three arms, a plate in each hand | with a bat asleep in her beehive
+Stack of pancakes | with a long tongue hanging out | with a butter pat for a hat | being hugged by an octopus
+Milkshake | a skeleton hand reaching out | with a ghost for whipped cream | two straws, one for a snake
+medium
+Coffee pot | crying into its own cup | with a bat for a handle | pouring out a ghost | jogging in white gloves
+Slice of cherry pie | with eyeballs for cherries | flying on bat wings | biting the fork back | with a candle burning in it
+Fried egg | sliding off a skull | with fangs in the yolk | tucked in under bacon | with legs, sneaking off the plate
+Ketchup bottle | in a vampire cape | with a dagger for a cap | crying one big drop | tied in a tattoo banner
+Jukebox | with teeth for buttons | with flames for speakers | shaped like a coffin | with a rose growing out the top
+small
+Fork | with a snake around it | bent into a heart
+Donut | with a set of fangs | with a spider hanging in the hole
+Salt shaker | with a skull lid | spilling stars
+Slice of toast | with a ghost burnt into it | with a heart bitten out
+Matchbook | one match left, looking scared | with a spider on the cover
+Pickle | in a top hat | with a dagger through it
+
+== Horror Shop
+big
+Flytrap in a pot | in cat eye glasses | with curlers in, half awake | with a sales receipt in its teeth
+Cash register | with claws under the drawer | the drawer is a mouth with a tongue | with a raven on top
+Shopkeeper | a skeleton with a tape measure | no head, just a hat and mustache | with a jar for a head
+medium
+Jar with a lid | full of eyeballs | with a hand pressed on the glass | holding a tiny ghost | with a brain in a bow
+Shop bell | with a bat for a clapper | ringing with a skull inside | held by a severed hand
+Price tag | tied to a toe | stuck on a tooth | hanging off a coffin
+Shopping bag | with a tail poking out | with claws for handles | full of bones like bread
+Gumball machine | full of eyeballs | with a skull for a globe | with teeth in the coin slot
+small
+Skeleton key | with a skull handle | with a moth on it
+Bottle of poison | with a heart label | with a cork shaped like a skull
+Doll head | with a crack and a daisy | with candle wax hair
+Light bulb | with a moth inside | with a devil tail for a cord
+Ball of twine | with a spider unrolling it | with scissors for legs
+Finger | with a string tied in a bow | wearing a big ring
+
+== Bad Valentine
+big
+Heart-shaped box | full of teeth | with a hand coming out from the candy | with one chocolate that has legs
+Cupid | a skeleton with little wings | asleep on a sack of arrows | in a black hood
+Lady head | with a heart eye patch | with snakes in curlers | crying black mascara hearts
+medium
+Heart | with a dagger through it | stitched up and holding the needle | with a zipper, half open | locked, with the key in a snake's mouth | in a bear trap
+Love letter | sealed with a fang | with bat wings | on fire at one corner | with a spider for the stamp
+Candy heart | cracked down the middle | with vampire teeth | trying to hold itself shut
+Rose | with an eye in the middle | growing out of a boot | with a stem made of bones | wilting over the edge of a glass
+Pair of swallows | sharing one worm shaped like a heart | tied together with ribbon | carrying a tiny coffin
+small
+Lips | with fangs | biting a rose stem | with a fly on them
+Arrow | bent into a knot | with a bandage on it
+Engagement ring | with an eyeball for the stone | with a spider for the stone
+Chocolate | with a bite out and a worm | in a frilly paper cup, crying
+Padlock | shaped like a heart, with teeth | with a key broken off in it
+Cherry pair | one skull, one cherry | with their stems tied together
+
+== Witch's Kitchen
+big
+Cauldron | with a tongue licking the rim | walking on chicken legs | with a cat asleep in it
+Witch profile | with a snail on her nose | with a mushroom growing on her hat | stirring with a bone spoon
+Teapot | with a snake for a spout | with an eye peeking under the lid | crawling on spider legs
+medium
+Rolling pin | with a dragon wrapped around it | flattening a snake into a ribbon | made from a big bone
+Black cat | in a chef's hat | wearing a tea towel as a cape | curled inside a mixing bowl
+Mushroom | with a front door and a lantern | with teeth under the cap | wearing a pearl necklace
+Cookbook | with a tongue for a bookmark | with a belt holding it shut | with a hand reaching from the pages
+Broom | with a cat's tail | taking a nap in a rocking chair | with roses tied in the bristles
+small
+Wooden spoon | with a witch carved on the handle | with a drip shaped like a skull
+Frog | wearing a crown | with a cherry on its head
+Tea bag | with a tiny ghost inside | with a coffin-shaped tag
+Garlic bulb | with its fists up | with a dagger in it
+Whisk | with a spider web in the wires | with a bat hanging from it
+Eggshell | with a claw coming out | with a chick skeleton waving
+
+== Midnight Garden
+big
+Venus flytrap | with a candle in its mouth | with false eyelashes | with a moth sitting safely on its lip
+Scarecrow | with a pumpkin head and a rose lapel | hugging a crow | made of vines
+Watering can | pouring out snakes | with a flower growing from the spout | with a bat curled up inside
+medium
+Sunflower | with a skull for a face | in sunglasses, smoking | with teeth for petals
+Tulip | with a candle inside | with a lady asleep in it | with a snake for a stem
+Garden shears | with a lady's legs for blades | with an eye on the hinge | wrapped in ivy
+Snail | with a haunted house for a shell | with a birthday candle on its shell | wearing a lace collar
+Garden gnome | a skeleton with a fishing rod | hiding under a mushroom | with a beard full of bees
+small
+Acorn | in a bow tie | with a tiny door
+Seed packet | with a picture of a skull | with roots coming out
+Worm | in a bow tie | tied in a heart
+Daisy | with one petal left | with a tooth in the middle
+Four-leaf clover | with a bite out | with a spider in the middle
+Radish | screaming | with a mustache
+
+== Bug Parlor
+big
+Moth | with a lady's face on its body | with keyholes on its wings | with a lit candle for a body
+Beetle | with a rose bloom for a shell | opening its shell like a jewel box | wearing a crown
+Spider | knitting a sweater | with a ruby body | with eight dance shoes
+medium
+Praying mantis | with boxing gloves | holding a rose | in a wedding veil
+Bee | with a dagger for a stinger | in a leather jacket | carrying a honey pot
+Centipede | made of flowers | wearing boots on every foot | wrapped around a dagger
+Butterfly | with playing cards for wings | with a skull on its back | pinned to a love letter by a brooch
+Ladybug | with hearts for spots | with skulls for spots | carrying an umbrella
+Cicada | climbing out of a glove | playing a fiddle
+small
+Fly | in a tiny crown | on a sugar cube
+Ant | carrying a cherry | carrying a tombstone
+Firefly | with a light bulb for a tail | with a lantern
+Caterpillar | smoking a pipe | with a candle on its head
+Mosquito | with a cocktail glass | with a syringe for a nose
+Spider web | with a heart caught in it | with a star caught in it
+
+== Fortune Teller
+big
+Crystal ball | with a fish swimming in it | with a ghost pressed against the glass | held up by a snake
+Hand | with an eye in the palm | with a candle on every fingertip | with a map for palm lines
+Fortune teller | a fox dealing cards | a skeleton reading its own palm | with a crescent moon for a head
+medium
+Tarot card | with a jester upside down | with a black cat walking out of it | with a dagger pinning it down
+Teacup | with a skull in the tea leaves | with a snake looking over the rim | tipped, spilling stars
+Moon | with a sleepy face and a nightcap | with a hook and a key hanging on it | biting a star
+Sun | with a grumpy face | wearing an eye patch | with snakes for rays
+Black candle | dripping into a skull | in a bat-shaped holder | tied in a knot, still burning
+small
+Pair of dice | with eyeballs for dots | with little wings
+Key | with a moon handle | with wings
+Hourglass | with a worm in the sand | with a tiny skeleton waiting inside
+Wishbone | with a bow | with legs, dancing
+Star | on long legs, in heels | with a tail on fire
+Pocket watch | with fangs for hands | with a spider on the chain
+
+== Barber Shop
+big
+Barber | a wolf with a comb | no face, just a big mustache | a skeleton sharpening a razor
+Barber pole | with a snake for the stripe | with a skull on top | melting like a candle
+Hair dryer chair | with an octopus sitting in it | with a skeleton still waiting | with a cat under the dome
+medium
+Straight razor | with wings | with a rose growing from the hinge | shaving a peach
+Mustache | with a bat's body | with a mouse on each curl | walking on its own legs
+Comb | with teeth that are really teeth | with a snake through it | with a missing tooth, smiling
+Scissors | with a lady's profile in the handles | cutting a ribbon with a bat on it | with bird feet
+Hand mirror | with a skull looking back | with a hand coming out | cracked, with a tear running down
+small
+Shaving brush | sneezing out foam | with a hedgehog for bristles
+Bottle of hair tonic | with a wig on | with a tiny man inside
+Bar of soap | with a bite out | with a bubble shaped like a skull
+Curl of hair | tied with a bow | turning into a snake
+Hairpin | with a spider hanging off | with a little devil tail
+Barber chair | with claw feet | with a bow tie
+
+== Late Night TV
+big
+Old television | with a tongue coming out of the screen | with rabbit ears made of bones | with a fish tank inside
+TV host | with a television for a head | a vampire in a loud plaid suit | with a skull on a hand puppet
+Couch | with teeth between the cushions | with a ghost under a blanket | with lizard legs
+medium
+Radio | with a mouth for a speaker | with a devil tail and horns | with an eye for the dial | floating in a cloud of music notes
+Telephone | with a snake for a cord | with a hand coming out of the receiver | with a spider dialing
+Remote control | with a scorpion tail | with fangs for buttons | wrapped up as a mummy
+Bowl of popcorn | with one eyeball in it | with a rat wearing a napkin | with tiny skulls for popcorn
+Microphone | with a rose on the stand | with fangs | with a bat hanging from it
+small
+Antenna | with a bat stuck on it | with lightning at the tip
+TV dinner | with a claw in the peas | with a mouse in a chef's hat
+Clapperboard | with shark teeth | with a bow
+Film reel | rolling away on chicken legs | with a ribbon tail
+Slipper | with a monster foot in it | with bunny ears and fangs
+Alarm clock | screaming, stuck at midnight | with bat wings
+
+== The Swamp
+big
+Alligator | with a pearl necklace | with a lantern in its mouth | with a fiddle
+Swamp witch | with moss for hair | with a frog for a hat | in a rowboat made from a coffin
+Hand | rising from the mud with a rose | rising from the mud with a teacup | with a frog on every finger
+medium
+Frog | playing a banjo | with a dagger on its back | in a little waistcoat | with a mushroom umbrella
+Snake | with a bow on its tail | wrapped around a lantern | swallowing its own tail | with a top hat bump in its belly
+Lantern | with a ghost for a flame | with moths for a shade | held up by a heron
+Turtle | with a skull for a shell | with a candle on its shell | with a tiny graveyard on its back
+Catfish | with a curled mustache | wearing a crown | smoking a pipe
+small
+Cattail | with a real cat tail | on fire like a match
+Lily pad | with a sleeping eye on it | with a tiny throne
+Leech | in a bow tie | shaped like a heart
+Alligator tooth | with a flower in the crack | on a string of beads
+Mosquito | with a drink umbrella | with a tiny guitar
+Bottle | with a swamp ghost in it | with a letter and a snail
+
+== Broken Down Fair
+big
+Clown | with a flower that has teeth | with a snake for a tie | with a candle on his hat, dripping
+Carousel horse | a skeleton with ribbons | with a fish tail | with roses for a mane
+Ticket booth | with a mouth for a window | with a ghost selling tickets | with a cat wearing the cap
+medium
+Balloon | shaped like a skull | with a snake for a string | crying, tied to a brick
+Bearded lady | with a bird nesting in her beard | with a skull locket | with a tattooed chin
+Strongman | lifting a teacup | a frog in a striped suit | with a heart tattoo that is winking
+Popcorn bag | with little arms, juggling | with a rat holding it | with a skeleton hand in it
+Jester hat | with skulls for bells | with a snake in one horn | on a cat that hates it
+small
+Ticket | with a bite out | with a tiny skull stamp
+Cotton candy | with a bat stuck in it | shaped like a ghost
+Bowling pin | with a black eye | running from the ball
+Peanut | in a monocle | with a skeleton inside
+Party horn | with a snake for the roll | with a tongue
+Bumper car | with shark teeth | with a skull driving
+
+== Deep Water
+big
+Octopus | with a tattoo on every arm | pouring tea | wearing a diving helmet
+Mermaid | a skeleton with long braids | the wrong way round, fish on top | asleep in a bathtub
+Diving helmet | full of flowers | with a fish looking out | with a candle inside
+medium
+Anchor | with a snake for the rope | made of bones | crying seaweed | with a rose tied to it
+Anglerfish | with a chandelier for a lure | with lipstick on | with a heart for a lure
+Ship in a bottle | with a tentacle reaching out | being sunk by a tiny whale | under a skull moon
+Seahorse | with a saddle | with a candle on its head | smoking a pipe
+Lobster | with boxing gloves | with a pearl necklace | reading a love letter
+small
+Shell | with an eye inside | with a tiny lady sleeping in it
+Fish hook | through a heart | with a worm in a top hat
+Starfish | winking, with a beauty mark | with a skull in the middle
+Fish bones | with a bow | swimming with a smile
+Pearl | held in a set of fangs | with a tiny lady asleep on it
+Jellyfish | with lightning for legs | with a teacup for a head
+
+== Sweet Tooth
+big
+Birthday cake | with candles that are fingers | with a mouth in the middle layer | being guarded by a wasp
+Ice cream cone | with skulls for scoops | melting over a lady's head | with a tentacle holding it
+Candy witch | with a licorice whip for hair | with gumdrops for warts | offering an apple with teeth
+medium
+Tooth | in a crown | in a dress made of cake icing | with a dagger through it | with a candle burning on top
+Lollipop | with a spiral eye | with a scorpion in it | with a snake for a stick
+Gingerbread man | missing a leg, on a crutch | with stitches | hiding from a glass of milk
+Candy apple | with a skull in the drip | with a worm in a bow | with two fang marks
+Cupcake | with a spider for a topping | with a bat wrapper | with an eyeball on top
+small
+Wrapped candy | with bat wings for the wrapper | with a skull inside
+Bubble gum bubble | with a ghost in it | about to pop on a frog
+Toothbrush | with a mouth of its own | with a snake of toothpaste
+Licorice | tied into a heart | tied into a snake
+Candy corn | with fangs | with a tiny witch hat
+Sugar cube | with a fly in sunglasses | on tiny legs
+
+== Graveyard Shift
+big
+Gravedigger | a mole with a lantern | a skeleton on a coffee break | asleep on his shovel
+Coffin | with a cat asleep on the lid | with a garden growing out | with a phone ringing inside
+Raven | wearing a mourning veil | with a ring in its beak | in a tiny top hat
+medium
+Tombstone | with a heart carved in it | with a party hat on | with a hand waving behind it | with teeth, laughing
+Shovel | with a rose growing up the handle | taking a break in a hammock | with a snake curled around it
+Ghost | with a lunch pail | under a flowered bedsheet | mopping the floor | wearing work boots
+Skull | with a candle on top | with flowers in its eyes | with a beehive hairdo | chewing on a pencil
+Bat | in work gloves | wrapped up like a burrito | with a lantern
+small
+Bone | tied with a ribbon | with a flower at each end
+Lunch box | shaped like a coffin | with a worm looking out
+Candle stub | with a sleepy face | with a moth circling it
+Cemetery gate | with a heart lock | with a spider web
+Boot | with a skeleton foot sticking out | with a flower in it
+Dead flowers | in a coffee mug | in a skeleton hand
+
+== Flying Saucers
+big
+Flying saucer | taking a cow and its umbrella | with a diner sign on it | with teeth around the rim
+Space lady | with antennae and a pearl choker | with a fish bowl helmet full of roses | with a third eye and winged liner
+Robot | holding a dead flower | with a bird cage for a chest | with a heart on a spring
+medium
+Rocket | shaped like a coffin | with a snake around it | with a shark grin
+Alien | with a cup of coffee | eating a slice of pie | in a cardigan
+Ray gun | shooting a rose | with a lady's legs on the handle | with a bow on the barrel
+Planet | with a belt for its rings | with a bite out of it | in curlers and a hair net
+Space helmet | with a skull inside | with a goldfish inside | with a cactus inside
+small
+Comet | with a cat's head | with a braid for a tail
+Star | with a bandage | with fangs
+Moon rock | with a tiny flag | with an egg hatching from it
+Satellite | with bat wings | with flowers for panels
+Alien hand | with painted nails | making a peace sign
+Meteor | screaming | with a cherry on top
+
+== Bad Luck
+big
+Black cat | with thirteen on its collar | inside a horseshoe | walking under a ladder made of bones
+Broken mirror | with a lady's face in every piece | with a snake coming through | with a black cat in the crack
+Lucky cat | missing an ear, still waving | waving a skeleton arm | holding a bomb with a lit fuse
+medium
+Horseshoe | with a snake in it | upside down, dripping | with teeth around the edge
+Ace of spades | with a skull in the spade | with a dagger through it | on fire at one corner
+Umbrella | open, with bats underneath | with a skeleton hand for the handle | with rain only on the inside
+Rabbit | keeping its own lucky foot | with a pocketknife | in a black veil
+Ladder | with a ghost sitting on top | with a missing rung and a cat | made of matches
+small
+Number 13 | made of snakes | made of candle wax
+Penny | with a skull on it | flipping, with legs out
+Eight ball | sweating | with a dagger in it
+Wishbone | snapped in half with a bandage | on a chain
+Spilled salt | shaped like a ghost | with an ant skating on it
+Magpie | with a stolen ring | with a teaspoon
+
+== Mad Laboratory
+big
+Mad scientist | a rat with wild hair | with a plug for a hand | with a brain under a cake dome
+Monster hand | gripping a daisy | with stitches and rings on | plugged into the wall
+Brain in a jar | wearing a hat on the lid | with a fish keeping it company | with a plug and an on switch
+medium
+Potion bottle | with a face in the smoke | with a flower for a stopper | with a scorpion inside
+Light switch | shaped like a tongue | with a hand coming out to flip it | with a spark that is a bat
+Lab rat | in goggles | with a mohawk of sparks | carrying a stolen cheese
+Test tube | with a tiny mermaid | with a sprouting eyeball | boiling over with hearts
+Stitched heart | with jumper cables | with bolts on both sides | with a plug for a tail
+small
+Lightning bolt | tied in a bow | in a jar
+Safety goggles | with a crack and an eye | on a frog
+Screw | shaped like a dancing snake | with a flower on the end
+Rubber glove | giving a thumbs up | with a claw through one finger
+Battery | with devil horns | with a heart charge
+Magnet | with teeth on both ends | holding a tooth
+
+== Vanity Table
+big
+Lady head | half skull, half curlers | with a moth for a mask | with a spider for an earring
+Hand mirror | with a wolf in a bonnet | with a candle flame inside | with thorns for a frame
+Perfume bottle | with a snake for the hose | with a lady ghost coming out | with a scorpion stopper
+medium
+Lipstick | shaped like a dagger | with fangs | with a wick, burning like a candle
+Powder puff | on little legs, sneezing | with a moth's wings | asleep in its box
+High heel shoe | with a snake in it | with a dagger for a heel | full of flowers
+Hairbrush | with a spider in the bristles | with a mouth | with an eel wrapped around it
+String of pearls | with a tooth in it | with a skull clasp | worn by a snake
+small
+False eyelashes | walking like a spider | in a jar, blinking
+Nail polish | with a finger for a brush | spilling a skull
+Earring | with an eyeball drop | with a tiny bird cage
+Compact | with a skull in the mirror | with a moth on the puff
+Bow | with a skull in the middle | with bat wings for loops
+Hair curler | with a worm in it | with a mouse asleep in it
+
+== Cocktail Hour
+big
+Martini glass | with a lady skeleton in the bath | with an eel instead of an olive | with a flame and devil horns
+Bartender | an octopus shaking drinks | a skeleton with rolled sleeves | a wolf polishing a glass
+Bottle of gin | with a ship sailing inside | with a snake for a ribbon | with a ghost for a cork
+medium
+Champagne bottle | popping a bat | biting its own cork | tucked in bed
+Olive | on a tiny dagger | with an eye for the pit | in a swim ring
+Cocktail shaker | with fists up | with penguin feet | with lightning coming out
+Ashtray | shaped like a skull | with a tiny coffin in it | shaped like a hand
+Lobster claw | holding a cocktail | with a cufflink | with a cigarette holder
+small
+Drink umbrella | with a spider under it | with a bite out
+Lemon slice | with teeth | riding a unicycle
+Ice cube | with a skull frozen in it | with a fly frozen in it
+Swizzle stick | with a devil on top | with a snake on top
+Cocktail cherry | with a bomb fuse stem | with a black eye
+Wine cork | with a corkscrew tail | floating like a raft with a fly
+
+== Bat House
+big
+Bat | hanging in a silk robe | with stained glass wings | holding a candle in each foot
+Vampire | with a toothbrush | with an ice cream cone | with a bib and a tomato
+Haunted house | with a tongue for a doormat | sitting in a teacup | with chicken legs
+medium
+Coffin bed | with a hot water bottle | with bunny slippers beside it | with a cat in the middle
+Set of fangs | in a glass of water | wind-up, with feet | biting a rose
+Candelabra | with hands for the arms | with a bat for each flame | with a snake winding up it
+Owl | with a key in its beak | with a moon in its belly | in reading glasses
+Grandfather clock | with a skeleton inside | with a bat for a pendulum | with a mustache for hands
+small
+Drop of blood | waving a handkerchief | with a tiny umbrella
+Window | with a pair of eyes | with a broken heart in the glass
+Doorknob | with a lady's face | with teeth
+Cape | with nobody in it | with moth holes, looking sad
+Tomato | with two bite marks | with fangs
+Night cap | on a skull | on a bat
+
+== Night Animals
+big
+Wolf head | in a granny bonnet | with a third eye and earrings | with a swallow sitting on its tongue
+Fox | with a candle on its tail | in a mask made of its own face | with a ring of keys in its mouth
+Panther | climbing out of a teacup | with a daisy chain | stretched out asleep on a crescent moon
+medium
+Raccoon | in a real burglar mask | with a stolen pearl necklace | playing a fish skeleton like a harmonica
+Possum | playing dead with a lily | with babies in tiny hats | in a ball gown
+Skunk | with a rose tail | with a bottle of perfume | in a fur coat
+Hedgehog | with cocktail olives on its spines | with candles on its spines | curled up around a heart
+Goat | with candles on its horns | chewing a love letter | with a cravat
+small
+Paw print | with a heart pad | with claws and a ring
+Mouse | with a needle for a sword | riding a snail
+Weasel | in a scarf | through a donut
+Fish | with a cat's face | in a dish, still talking
+Cricket | playing a violin | in a top hat
+Feather | with an eye | on fire at the tip
+
+== Fire and Wax
+big
+Candle lady | with melting hair | with a flame for a hat | with a moth kissing her cheek
+Devil | blowing on hot soup | roasting a marshmallow | in an apron with a pie
+Dragon | lighting a birthday candle | with a bow on its tail | wrapped around a teapot
+medium
+Match | in love with another match | with a burnt head and a bandage | with a flame shaped like a rose
+Stove | with teeth in the oven door | with claw feet and a tail | with a cat on every burner
+Flaming heart | in a frying pan | with a dagger and a drip | with a fire hose
+Oil lamp | with a lady's profile in the smoke | with a snake for a handle | with a fish in the oil
+Campfire | with a ghost toasting its hands | burning inside a boot | with bones for logs
+small
+Flame | sticking its tongue out | in a bowler hat
+Lighter | with an angel wing lid | with a dragon head
+Cigarette | with a snake of smoke | with legs, running away
+Chili pepper | with devil horns | with fangs
+Smoke ring | shaped like a skull | with a bird flying through
+Firecracker | biting its nails | with a rose for a spark
+
+== Broken Toy Box
+big
+Jack-in-the-box | with a skeleton on the spring | with a snake on the spring | with nobody on the spring
+Teddy bear | with a button eye and a real eye | with stuffing that is flowers | with a zipper and a hand inside
+Puppet | cutting its own strings | with a hand puppet of its own | with a spider holding the strings
+medium
+Rag doll | with pins for a mohawk | with a mouth sewn in a smile | with a patch heart
+Rocking horse | with a skull for a head | with a tail on fire | with real hooves
+Wind-up monkey | with skulls for cymbals | with a key in its hat | asleep, unwound
+Toy soldier | with a flower in his rifle | with a mouse riding him | half melted
+Dollhouse | with one big eye in the window | with a tentacle down the chimney | with a doll too big for it
+small
+Spinning top | dizzy, seeing stars | with a dagger point
+Alphabet block | with a bite out | with a bug on one side
+Marble | with a cat eye that blinks | with a galaxy in it
+Yo-yo | with a snake for a string | with a skull on it
+Toy car | with teeth | with a mouse driving
+Rubber duck | with devil horns | with a pirate hook
+
+== Old Tattoo Shop
+big
+Panther | with a dagger in its teeth | tangled in a ball of yarn | with a rose behind its ear
+Lady head | in a swallow hat | with a snake for a braid | with a dagger for a hair stick
+Eagle | carrying a sausage | in a sailor cap | with a skull in its claws
+medium
+Dagger | through a heart | through a wedge of cheese | with a snake for a grip | with a swallow sitting on it
+Swallow | with a banner in its beak | carrying a tooth | with a tiny suitcase
+Snake | around a dagger | around a rose | around a baguette | with a rattle that is a maraca
+Sailing ship | on a wave of roses | sailing in a bathtub | with a skull on the sail
+Tattoo machine | with bee wings | with a rose growing out | with a snake for the cord
+small
+Nautical star | with an eye in the middle | with a bite out
+Horseshoe | with a rose | with a mouse sleeping in it
+Banner | with nothing written on it | with two swallows pulling it
+Spider web | with a rose in it | with a teacup in it
+Pair of cherries | with skulls inside | with a snake between them
+Pair of hands | sharing a sandwich | cupped around a candle
+
+== Rain and Shipwreck
+big
+Lighthouse | with an eye for the light | with an octopus hugging it | with a lady asleep in the top
+Sea captain | a walrus in a wool cap | a skeleton with a parrot skeleton | with a ship in his beard
+Mermaid tail | sticking out of a teacup | with a ribbon and a tag | with a tattoo of an anchor
+medium
+Storm cloud | crying into a teacup | knitting a rainbow | with lightning for legs
+Seagull | with a stolen french fry crown | in a raincoat | with a dagger
+Message in a bottle | with a crab reading it | with a tiny ghost | with a snake for the message
+Pocket compass | with a skull at north | with a heart for a needle | with a tear on the glass
+Rowboat | with a cat at the oars | full of roses | with shark teeth
+small
+Raindrop | with a fish in it | with a lady under an umbrella inside
+Rain boot | with a goldfish in it | with a frog looking out
+Life ring | with a bite out | around a skull
+Rope knot | shaped like a heart | with a mouse chewing through it
+Crab | with a rose in its claw | in a top hat
+Umbrella | upside down with a cat sailing in it | with fish skeleton ribs

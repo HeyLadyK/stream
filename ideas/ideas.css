@@ -1,0 +1,53 @@
+/* Lady K's drawing idea machine: plain shapes and type on the overlay's Gold Paint wall */
+:root { --umber: #2a1a0e; --rust: #b0432d; --cream: #efe3c4; --gold: #cfa73b; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; }
+body { overflow: hidden; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; color: var(--umber); }
+#machine { position: absolute; transition: transform var(--io, 1.2s) ease-in-out, opacity var(--io, 1.2s) ease-in-out; }
+#machine.away { transform: translateY(26px); opacity: 0; pointer-events: none; }
+.cab { position: relative; margin-right: 34px; padding: 14px; border-radius: 40px 40px 16px 16px; border: 5px solid var(--umber);
+  background: linear-gradient(rgba(255,226,140,.16), rgba(42,26,14,.12)), url("../art/paint/wall.jpg") -900px -260px / 1920px auto; box-shadow: 6px 8px 0 rgba(20,10,4,.45); }
+.top { background: var(--rust); color: var(--cream); border: 4px solid var(--umber); border-radius: 26px 26px 8px 8px; text-align: center; padding: 9px 14px 12px; min-height: 92px; display: flex; flex-direction: column; justify-content: center; }
+.top small { font: 17px/1 "Special Elite", "Courier New", monospace; letter-spacing: .06em; }
+.top strong { font: 400 34px/1.12 "Fontdiner Swanky", "Trebuchet MS", sans-serif; margin-top: 5px; }
+.top strong:empty { display: none; }
+.face { margin-top: 12px; display: grid; gap: 10px; }
+.reel { position: relative; overflow: hidden; background: var(--cream); border: 4px solid var(--umber); border-radius: 8px; height: 112px; }
+.reel::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(42,26,14,.30), transparent 22% 78%, rgba(42,26,14,.30)); }
+.face.one #r2 { display: none; }
+.face.one #r1 { height: 234px; }
+.strip { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
+.cell { display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px 16px; overflow: hidden; }
+#r1 .cell { font: 400 36px/1.12 "Fontdiner Swanky", "Trebuchet MS", sans-serif; color: var(--rust); }
+#r2 .cell { font: 29px/1.12 "Special Elite", "Courier New", monospace; }
+.face.one #r1 .cell { font-size: 46px; }
+.foot { margin-top: 12px; background: var(--umber); color: var(--cream); border-radius: 8px; padding: 9px 14px 7px; min-height: 40px; display: flex; justify-content: space-between; gap: 12px; font: 20px/1.15 "Special Elite", "Courier New", monospace; }
+.foot span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #what { flex: none; } #who { color: var(--gold); }
+/* the lever */
+.lever { position: absolute; right: 0; top: 150px; width: 44px; height: 170px; }
+.lever i { position: absolute; left: 6px; bottom: 20px; width: 11px; height: 122px; background: #d9cfb4; border: 3px solid var(--umber); border-radius: 6px; transform-origin: 50% 100%; }
+.lever b { position: absolute; left: -7px; top: 0; width: 37px; height: 37px; border-radius: 50%; background: var(--rust); border: 4px solid var(--umber); }
+.lever i, .lever b { transition: transform .7s ease-in-out; }
+.lever.pull i { transform: scaleY(.28); } .lever.pull b { transform: translateY(84px); }
+/* the whole sheet */
+.list { margin-top: 12px; background: var(--cream); border: 4px solid var(--umber); border-radius: 8px; padding: 10px 12px; }
+.list ol { list-style: none; margin: 0; padding: 0; } .list li { display: flex; gap: 9px; padding: 5px 0; font: 20px/1.15 "Special Elite", "Courier New", monospace; }
+.list li + li { border-top: 1px solid rgba(42,26,14,.25); }
+.list li b { flex: none; width: 26px; font-weight: 400; text-align: right; color: var(--rust); }
+.list li.drawn span { text-decoration: line-through; opacity: .55; }
+.list.many li { font-size: 17px; padding: 3px 0; }
+/* the slip that stays up between spins */
+#slip { position: absolute; background: var(--cream); padding: 11px 11px 9px; font: 21px/1.12 "Special Elite", "Courier New", monospace; box-shadow: 2px 4px 7px rgba(0,0,0,.4); transform: rotate(-1.2deg); transition: opacity var(--io, 1.2s) ease-in-out; overflow-wrap: break-word; }
+#slip.away { opacity: 0; }
+#slip small { display: block; font-size: 15px; line-height: 1.1; } #slip em { display: block; font: 400 21px/1.12 "Fontdiner Swanky", sans-serif; color: var(--rust); margin: 7px 0 4px; }
+#slip small.n { margin-top: 8px; border-top: 2px solid var(--umber); padding-top: 6px; }
+/* the test page */
+html.demo body { overflow: auto; background: #fff8e8; }
+#back { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; } #back iframe { border: 0; width: 1920px; height: 1544px; }
+#panel { position: absolute; left: 0; width: 100%; padding: 14px 18px 50px; font: 16px/1.45 Tahoma, "Segoe UI", Arial, sans-serif; color: #1d1a17; }
+#panel h4 { margin: 16px 0 4px; font-size: 16px; } #panel p { margin: 4px 0; max-width: 880px; }
+#panel button, #panel select { font: inherit; margin: 3px 5px 3px 0; padding: 6px 12px; min-height: 40px; background: #efe3c4; border: 2px solid #2a1a0e; border-radius: 4px; cursor: pointer; color: inherit; }
+#panel button.go { background: #b0432d; color: #fff; } #panel button:focus-visible, #panel select:focus-visible { outline: 3px solid #2a8bd1; } #panel button:disabled { opacity: .5; cursor: default; }
+#panel ol { margin: 4px 0; padding-left: 26px; } #panel li { padding: 2px 0; } #panel li.drawn span { text-decoration: line-through; opacity: .6; } #panel li button { min-height: 34px; padding: 3px 10px; margin-left: 8px; }
+#panel a { color: #8d2d1b; } #said { min-height: 1.5em; color: #6b3a12; }
