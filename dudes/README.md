@@ -4,7 +4,8 @@ https://heyladyk.github.io/stream/dudes/ puts a little character along the botto
 
 ## How it works for viewers
 
-- The first time someone chats, a plain Doodle Dude walks out with their name over his head. It's free and nobody has to do anything. Chat bots don't get one.
+- The first time a follower chats, a plain Doodle Dude walks out with their name over his head. It's free and nobody has to do anything. Chat bots don't get one. Lady K, her mods and subs always have one. Someone who doesn't follow gets theirs the first time they chat after following. The shop-alerts Worker does the check (`followersOnly`); before it's connected for that, or if Twitch doesn't answer, everyone who chats gets one.
+- That first time, he stops at the left and a speech bubble says "Redeem Customize my dude to dress me up." for 12 seconds. Once for each viewer, never for someone who has already changed theirs, and only while that reward is on in Twitch, which the Worker also checks.
 - **Customize my dude** brings up a pick menu at the left, titled "Customize your dude", with the viewer's name and every body, face and accessory, numbered. They type numbers in chat: `2 5 8`, or `face 2, hat 1`, or the names (`banana, grumpy`). `no 8` takes something off, `surprise` picks for them. Nothing needs to be typed with the redeem itself.
 - Only the viewer who redeemed can pick. The menu stays up a minute, and every pick starts the minute again. Then it closes and he makes his entrance. Typing `done` closes it early, and the menu says so in its own big line: he only changes once the menu closes. Picks count for 8 more seconds after it closes, because viewers see the stream a little late.
 - Two people redeeming at once share the menu: both names are on it, each with their own picks and their own minute (three at most, then the next one waits for a place).

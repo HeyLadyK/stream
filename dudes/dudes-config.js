@@ -5,6 +5,13 @@ window.HLK_DUDES = {
   // free: true gives everyone a plain Doodle Dude the first time they chat. He's remembered, and comes back on later streams
   // the first time they chat. skip: accounts that never get one (chat bots). Lady K gets hers by typing !dude.
   free: true,
+  // followersOnly: only followers get one. Lady K, her mods and subs always do. The shop-alerts Worker checks, after one more Twitch
+  // sign-in; until then, or when it can't tell, everyone who chats gets one. Someone who follows later gets theirs the next time they chat.
+  followersOnly: true,
+  // The first time someone's plain one walks out while the first reward below is on in Twitch, he stops at the left and says this. Once for each viewer.
+  hint: true,
+  hintText: "Redeem {reward} to dress me up.",   // {reward} becomes the reward's name
+  hintSeconds: 12,
   skip: ["nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "wizebot", "soundalerts", "sery_bot", "kofistreambot",
     "botrixoficial", "streamerbot", "commanderroot", "pokemoncommunitygame", "blerp", "own3d", "frostytoolsdotcom"],
 
@@ -43,7 +50,7 @@ window.HLK_DUDES = {
   plain: { body: "heart", face: "happy", hands: "arm", legs: "leg" },   // the free Doodle Dude
 
   // Accessories, typed in the same reward ("banana, grumpy, top hat"). They stay on until the viewer types "no top hat".
-  // slot: head sits on top of whatever body he has, neck goes on the body, hand goes with his hand, feet goes on both feet.
+  // slot: head sits on top of whatever body he has, neck goes on the body, eyes (glasses) goes on the face, hand goes with his hand, feet goes on both feet.
   // subs: true: only subs can pick it, any tier. It comes off when the sub ends.
   // tier: "special": it belongs to that redeem (tiers, above). Works on any part, bodies and faces too.
   // glide: true makes him roll along instead of walking.

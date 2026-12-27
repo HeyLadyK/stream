@@ -54,7 +54,8 @@ const STANDIN = {   // simple test shapes, not art
   "gear/balloon": `<path d="M1590 1270L1700 830" fill="none" stroke="#3c5876" stroke-width="22"/><circle cx="1700" cy="640" r="200" ${BLUE}/>`,
   "gear/roller skates": `<rect x="1050" y="1690" width="270" height="110" ${BLUE}/><circle cx="1110" cy="1845" r="36" fill="#3c5876"/><circle cx="1260" cy="1845" r="36" fill="#3c5876"/>`
 };
-const anyPart = { body: `<rect x="640" y="660" width="720" height="820" ${GRAY}/>`, face: STANDIN["face/happy"], hands: STANDIN["hands/gloves"], legs: STANDIN["legs/boots"], gear: `<rect x="860" y="380" width="280" height="260" ${BLUE}/>` };
+const INK = s => s.replace('stroke="#555" stroke-width="58"', 'stroke="#111" stroke-width="58"');   // black arms and legs, white shoes, as Lady K wants them
+const anyPart = { body: `<rect x="640" y="660" width="720" height="820" ${GRAY}/>`, face: STANDIN["face/happy"], hands: INK(STANDIN["hands/gloves"]), legs: INK(STANDIN["legs/boots"]).replace("#bdbdbd", "#fff"), gear: `<rect x="860" y="380" width="280" height="260" ${BLUE}/>` };
 const PIC = {}, FIT = {}, TOPS = {}, BOX = {};   // id -> the picture; for a body, where its edges are; how far down a drawing starts
 function pixels(src) {   // which of 200 x 200 squares have anything drawn in them; null if the picture won't load
   return new Promise(res => { const i = new Image(); i.onerror = () => res(null); i.onload = () => { try {
@@ -274,8 +275,8 @@ function draw(up, more = 0, look = 0) {
 }
 // The Worker can give the points back when nothing was picked, and tick the redeem off when something was
 function used(key, yes, tries = 0) {
-  const q = new URLSearchParams(location.search), base = (q.get("shop") || "").replace(/\/+$/, ""); if (!/^wk/.test(key || "") || !/^https:\/\//.test(base)) return;
-  fetch(`${base}/used?key=${encodeURIComponent(q.get("shopkey") || "")}`, { method: "POST", body: JSON.stringify({ id: key.slice(2), picked: yes }) }).then(r => { if (r.status >= 500) throw 0; }).catch(() => { if (tries < 3) setTimeout(() => used(key, yes, tries + 1), 4000 * (tries + 1)); });
+  const [base, word] = workerAt(); if (!/^wk/.test(key || "") || !base) return;
+  fetch(`${base}/used?key=${encodeURIComponent(word)}`, { method: "POST", body: JSON.stringify({ id: key.slice(2), picked: yes }) }).then(r => { if (r.status >= 500) throw 0; }).catch(() => { if (tries < 3) setTimeout(() => used(key, yes, tries + 1), 4000 * (tries + 1)); });
 }
 
 /* ---------- the big entrance ---------- */
@@ -315,13 +316,41 @@ function next() {
   }
 }
 const SKIP = new Set([...(D.skip || []), ...(C.bots || [])].map(low));
-function chatted(login, name, mine) {   // he hops. The first time someone chats they get a plain one, free; on later streams the same one comes back
+function chatted(login, name, mine, uid, sure) {   // he hops. The first time someone chats they get a plain one, free; on later streams the same one comes back
   S = read(); let k = find(login, name), r = S.who[k];
   if (!r && (D.free === false || mine || SKIP.has(low(login)) || S.off)) return;
   if (r && r.bye && Date.now() - r.bye < BYE) return;
-  if (!r || !isOut(r) || Date.now() - (r.at || 0) > 20000) change(s => { [k] = touch(s, login, name); });
-  const had = actors.has(k), a = show(k); if (a && had) a.hop(1);
+  const on = info => {   // info: what the Worker says about this viewer, or null when it can't say (then everyone gets one)
+    if (D.followersOnly !== false && !sure && info && info.follows === false) return;
+    S = read(); r = S.who[k = find(login, name)]; const had = actors.has(k), tell = !had && !mine && info && info.customize && untold(r);
+    if (tell || !r || !isOut(r) || Date.now() - (r.at || 0) > 20000) change(s => { let x; [k, x] = touch(s, login, name); if (tell) x.told = Date.now(); });
+    const a = show(k); if (a && had) a.hop(1); else if (a && tell) greet(a);
+  };
+  const wait = actors.has(k) ? null : about(uid); if (wait) wait.then(on); else on(null);
 }
+// The shop-alerts Worker says whether someone follows, and whether "Customize my dude" is on. Only asked when somebody walks on, never
+// kept anywhere, and no answer (not connected, Twitch down) means dudes walk out for everyone and nobody is told to redeem anything.
+const heardOf = new Map(); let pretend = { follows: true, customize: true };   // pretend: for the test page
+function about(uid) {
+  if (DEMO) return Promise.resolve(pretend); const [base, key] = workerAt(); if (!base || !/^\d+$/.test(uid || "")) return null;
+  const had = heardOf.get(uid); if (had && Date.now() - had[0] < 60000) return had[1]; if (heardOf.size > 500) heardOf.clear();
+  const late = new Promise(res => setTimeout(() => res(null), 4000)), said = fetch(`${base}/dude?key=${encodeURIComponent(key)}&id=${uid}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const p = Promise.race([said, late]); heardOf.set(uid, [Date.now(), p]); return p;
+}
+const workerAt = () => { const q = new URLSearchParams(location.search), b = (q.get("shop") || "").replace(/\/+$/, ""); return [/^https:\/\//.test(b) ? b : "", q.get("shopkey") || ""]; };
+
+/* ---------- a new viewer's dude says how to dress him ---------- */
+const HINT = D.hint === false ? 0 : D.hintSeconds || 12; let telling = null;
+// once for each viewer, while the reward is on, and only if they've never changed him. One bubble at a time
+const untold = r => HINT && !telling && (!r || (isPlain(r) && (!r.told || Date.now() - r.told < 10000)));
+function greet(a) {
+  if (telling || a.act) return; telling = a; a.to = LANE.x1 + 30; a.mode = "walk"; a.dir = 1;
+}
+function bubble(a) {   // he has stopped at the left: the words come up beside him, over nothing but the strip he walks on
+  const b = $("hint"), [x, y] = String(D.hintText || "Redeem {reward} to dress me up.").split("{reward}"); b.replaceChildren(x, el("b", "", TIERS[BASIC].reward), y || "");
+  b.style.left = a.x + a.box * .3 + "px"; b.style.top = LANE.floor - 54 + "px"; b.classList.add("up");
+}
+function hush(a) { if (telling !== a) return; telling = null; $("hint").classList.remove("up"); }
 function sendOff(login) { let k; change(s => { k = find(login, login); const r = s.who[k]; if (r) { r.out = false; r.bye = Date.now(); } }); const a = actors.get(k); if (a) a.leave(); }
 
 /* ---------- a dude on screen ---------- */
@@ -348,10 +377,10 @@ class Dude {
     const leg = () => { const d = limb("legs/" + L.legs, [], HIP); d.append(...on("feet")); return d; };
     this.legFar = leg(); this.legNear = leg(); this.armFar = limb("hands/" + L.hands, [], SHOULDER); this.armNear = limb("hands/" + L.hands, on("hand"), SHOULDER);
     const torso = this.torso = el("div", "limb"); torso.style.transformOrigin = `50% ${px((HIP[1] + 0) * u)}`;
-    const face = el("div", "limb"), [fx, fy, fs] = (PARTS.body[L.body] || {}).face || f.face; face.style.transformOrigin = `50% ${px(1010 * u)}`; face.style.transform = `translate(${px(fx * u)}, ${px(fy * u)}) scale(${fs || 1})`; face.append(...[...off.filter(id => PART(id) === "face"), ...(L.face ? ["face/" + L.face] : [])].map(id => img(id, cls(id))));
+    const face = el("div", "limb"), [fx, fy, fs] = (PARTS.body[L.body] || {}).face || f.face; face.style.transformOrigin = `50% ${px(1010 * u)}`; face.style.transform = `translate(${px(fx * u)}, ${px(fy * u)}) scale(${fs || 1})`; face.append(...[...off.filter(id => PART(id) === "face"), ...(L.face ? ["face/" + L.face] : [])].map(id => img(id, cls(id))), ...on("eyes"));   // glasses move with the face
     const hats = el("div", "limb"), lift = f.top + 25 - BRIM; hats.style.transform = `translate(${px((f.hat - 1000) * u)}, ${px(lift * u)})`; hats.append(...on("head"));
     const neck = el("div", "limb"); neck.style.transform = `translate(${px(f.neck[0] * u)}, ${px(f.neck[1] * u)})`; neck.append(...on("neck"));
-    const other = all.filter(id => !["head", "neck", "hand", "feet"].includes(GEAR[id].slot)).map(gear);
+    const other = all.filter(id => !["head", "neck", "eyes", "hand", "feet"].includes(GEAR[id].slot)).map(gear);
     torso.append(this.armFar, this.armNear, img("body/" + L.body, cls("body/" + L.body)), face, neck, ...other, hats);
     this.fig.replaceChildren(this.legFar, this.legNear, torso);
     if (grew && was && !act && this.fig.animate) this.fig.animate([{ scale: String(was / box) }, { scale: "1" }], { duration: 900, easing: "ease-in-out" });
@@ -364,9 +393,10 @@ class Dude {
   }
   hop(n, now) { if (this.act || this.mode === "leave" || (!now && Date.now() - this.lastHop < 4000)) return; this.lastHop = Date.now(); this.hops = Math.max(this.hops, n); }
   go() { this.to = spot(this); this.mode = "walk"; if (Math.abs(this.to - this.x) > 2) this.dir = this.to > this.x ? 1 : -1; }
-  leave() { if (this.act) { this.act.steps = []; this.act.bye = true; return; } this.mode = "leave"; this.to = -SIZE * 1.4; this.dir = -1; this.hops = 0; }
+  leave() { hush(this); if (this.act) { this.act.steps = []; this.act.bye = true; return; } this.mode = "leave"; this.to = -SIZE * 1.4; this.dir = -1; this.hops = 0; }
   // his turn: up from the bottom (or out of nowhere), dressed one thing at a time, then down again
   star(q, here) {
+    hush(this);
     const s0 = this.box / BIG; this.act = q; q.x0 = this.x; q.s0 = s0; q.phase = here ? "rise" : "in"; q.t = 0; this.hops = 0; this.hopT = 0; this.dir = 1; this.mode = "rest"; this.t = 0;
     front.appendChild(this.node); this.node.classList.add("big");
     if (!here && q.steps[0].fly && PART(q.steps[0].fly) === "body") { this.dress(); this.piece(); } else { this.dress(); if (!here) this.fig.classList.add("fade"); }
@@ -393,10 +423,10 @@ class Dude {
   tick(dt) {
     let y = 0, swing = 0, arms = 0, lean = 0, big = 1;
     if (this.act) { const [h, s] = this.turn(dt); y = -h; big = s; this.step += dt * 1.6; if (this.act) { arms = 5 * Math.sin(this.step); lean = .8 * Math.sin(this.step * .7); this.tag.style.top = LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - 38 + "px"; } } const u = this.u, f = this.f;
-    if (!this.act && this.mode === "rest") { this.t -= dt; if (this.t <= 0) this.go(); }
+    if (!this.act && this.mode === "rest") { this.t -= dt; if (this.t <= 0) { hush(this); this.go(); } }
     if (!this.act && this.mode !== "rest") {
       const v = SPEED * (this.glide ? 1.35 : 1) * dt, d = this.to - this.x; this.dir = d < 0 ? -1 : 1;
-      if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } this.mode = "rest"; this.t = rnd(REST[0], REST[1]); if (hidden(this.x)) this.t = 5; }
+      if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } this.mode = "rest"; if (telling === this) { this.dir = 1; this.t = HINT; bubble(this); } else this.t = hidden(this.x) ? 5 : rnd(REST[0], REST[1]); }
       else { this.x += Math.sign(d) * v; if (this.glide) lean = 3; else { this.step += dt * 4.6; const w = Math.sin(this.step); swing = 23 * w; arms = 13 * w; y = -2.5 * Math.abs(Math.cos(this.step)); lean = 1.6 * w; } }
     }
     let up = 0; const room = Math.max(5, Math.min(HOP, this.tagY - 2));
@@ -411,7 +441,7 @@ class Dude {
     const inn = Math.max(0, Math.min(1, 1 + this.x / (SIZE / 2)));   // the name stays readable at the edges, and slides off with him when he goes
     this.tag.style.left = Math.max(0, this.half + 4 - this.x) * inn + Math.min(0, LANE.right - 6 - this.half - this.x) + "px";
   }
-  remove() { clearTimeout(this.nt); this.node.remove(); if (actors.get(this.k) === this) actors.delete(this.k); }
+  remove() { hush(this); clearTimeout(this.nt); this.node.remove(); if (actors.get(this.k) === this) actors.delete(this.k); }
 }
 // a place to stand: away from the others, and not behind a doodle note if there's room elsewhere
 let covered = [];   // [left, right] of each note
@@ -439,7 +469,8 @@ function sync() {   // after a reload, or when the other scene's page changed so
   if (S.off) { menus(); line.splice(0).forEach(q => { if (!onNow || q.k !== onNow.k) VIEW.delete(q.k); }); return actors.forEach(a => a.leave()); }
   shows(); menus();
   actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); else if (!a.act && a._w !== a.sign()) a.dress(); });
-  Object.entries(S.who).filter(([k, r]) => isOut(r) && !actors.has(k) && !VIEW.has(k)).sort((p, q) => q[1].at - p[1].at).slice(0, Math.max(0, MOST - actors.size)).forEach(([k]) => { const a = show(k, 0); if (a) { a.x = spot(a); a.mode = "rest"; a.t = rnd(3, 15); } });
+  Object.entries(S.who).filter(([k, r]) => isOut(r) && !actors.has(k) && !VIEW.has(k)).sort((p, q) => q[1].at - p[1].at).slice(0, Math.max(0, MOST - actors.size)).forEach(([k, r]) => { if (r.told && Date.now() - r.told < 10000 && untold(r)) { const a = show(k); if (a) greet(a); return; }   // the other scene's page just heard them
+    const a = show(k, 0); if (a) { a.x = spot(a); a.mode = "rest"; a.t = rnd(3, 15); } });
 }
 
 /* ---------- the doodle notes: he passes behind them, so the words stay readable ---------- */
@@ -504,9 +535,9 @@ function irc(m) {
     const kind = S.links[rid]; if (kind && !botUp && !workerUp) return redeem(kind, login, name, m.text, m.tags.id ? "irc" + m.tags.id : null, "irc");
     if (kind) return;
   }
-  if (/broadcaster|moderator/.test(marks) && command(m.text, login, name, m.tags.id)) return;
-  if (LOOKWORD && low(m.text).split(/\s/)[0] === LOOKWORD) { board(/broadcaster|moderator/.test(marks)); return chatted(login, name, mine); }
-  if (!picked(login, name, m.text, sub)) chatted(login, name, mine);
+  const boss = /broadcaster|moderator/.test(marks); if (boss && command(m.text, login, name, m.tags.id)) return;
+  if (LOOKWORD && low(m.text).split(/\s/)[0] === LOOKWORD) { board(boss); return chatted(login, name, mine, m.tags["user-id"], boss || sub); }
+  if (!picked(login, name, m.text, sub)) chatted(login, name, mine, m.tags["user-id"], boss || sub);
 }
 function chat(channel) {
   let ws, tries = 0;
@@ -566,7 +597,7 @@ async function start() {
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker();
 }
-const api = { menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=9"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=10"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();

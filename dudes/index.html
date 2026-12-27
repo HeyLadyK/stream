@@ -36,6 +36,10 @@
   .dude.big .tag { font-size: 30px; padding: 2px 10px 4px; }
   .dude .tag { position: absolute; white-space: nowrap; transform: translateX(-50%); padding: 1px 7px 2px; background: #2a1a0e; color: #efe3c4; font: 20px/1 VT323, monospace; border-radius: 3px; }
   .dude .tag b { font-weight: normal; color: #ffd27a; }
+  /* what a new viewer's dude says, beside him in the strip he walks on */
+  #hint { position: absolute; opacity: 0; transition: opacity .6s; pointer-events: none; white-space: nowrap; padding: 6px 14px 8px; background: #efe3c4; color: #2a1a0e; border: 3px solid #2a1a0e; border-radius: 16px; box-shadow: 3px 4px 0 rgba(0,0,0,.35); font: 28px/1 VT323, monospace; }
+  #hint.up { opacity: 1; } #hint b { font-weight: normal; color: #b0432d; }
+  #hint::before, #hint::after { content: ""; position: absolute; right: 100%; top: 10px; border: 9px solid transparent; border-right: 16px solid #2a1a0e; border-left: 0; } #hint::after { top: 13px; margin-right: -4px; border-width: 6px 11px 6px 0; border-right-color: #efe3c4; }
   /* the pick menu, in the corner left of the drawing */
   #menu { position: absolute; opacity: 0; transition: opacity .8s; pointer-events: none; padding: 0 0 6px; background: #efe3c4; color: #2a1a0e; border: 3px solid #2a1a0e; border-radius: 6px; box-shadow: 4px 5px 0 rgba(0,0,0,.35); font: 22px/1 VT323, monospace; overflow: hidden; }
   #menu.up { opacity: 1; }
@@ -76,13 +80,14 @@
   <div id="back" hidden></div>
   <div id="notes" aria-hidden="true"></div>
   <div id="yard"></div>
+  <div id="hint"></div>
   <div id="menu"></div>
   <div id="show"></div>
 </div>
 <div id="panel" hidden></div>
 <script src="../config.js?v=68"></script>
 <script src="../shop.js?v=3"></script>
-<script src="dudes-config.js?v=11"></script>
-<script src="dudes.js?v=17"></script>
+<script src="dudes-config.js?v=12"></script>
+<script src="dudes.js?v=18"></script>
 </body>
 </html>

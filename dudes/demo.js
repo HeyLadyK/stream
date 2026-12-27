@@ -22,7 +22,10 @@ window.HLK_DUDES_DEMO = api => {
   let d = row("1. Pick a viewer");
   people.slice(0, 5).forEach(p => { const b = btn(d, p, () => { who = p; d0.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }); if (p === who) b.className = "on"; }); const d0 = d;
   d = row("2. They chat, and a plain one walks out free");
-  btn(d, "Says hi in chat", () => type(who, "hi everyone!"));
+  btn(d, "Says hi in chat", () => type(who, "hi everyone!")); let n = 0; const fresh = () => "new_viewer_" + (++n) + Math.floor(Math.random() * 90 + 10);
+  btn(d, "A new follower says hi (he says how to dress him)", () => { api.pretend({ follows: true, customize: true }); type(fresh(), "hello, first time here!"); });
+  btn(d, "The same with the reward off (no bubble)", () => { api.pretend({ follows: true, customize: false }); type(fresh(), "hello!"); });
+  btn(d, "Someone who doesn't follow says hi (no dude)", () => { api.pretend({ follows: false, customize: true }); const v = fresh(); type(v, "hello!"); setTimeout(() => { api.pretend({ follows: true }); tell(v + " doesn't follow, so nobody walks out"); }, 300); });
   d = row(`3. They redeem "${CUSTOM}", and the pick menu pops up`);
   btn(d, "Redeem", () => redeem(who, CUSTOM)); btn(d, "Skip ahead: the minute is up", () => { api.change(s => s.menus.forEach(m => { m.until = Math.min(m.until, Date.now()); })); api.menus(); tell("The menu closes. Late picks count for a few more seconds, then he comes in"); });
   d = row("4. They pick by typing in chat");
