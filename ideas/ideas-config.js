@@ -1,13 +1,21 @@
 /* Doodle Slots, Lady K's drawing idea machine: every setting. The ideas themselves are in ideas.txt. The Twitch channel comes from
    ../config.js. Refresh the source in OBS after a change. */
 window.HLK_IDEAS = {
-  // ---------- TWITCH REWARD ----------
-  // The reward's title in Twitch (capitals, spaces and punctuation don't matter). One reward does it all: the first spin on
-  // an empty sheet picks the theme and then a drawing, every spin after that adds a drawing.
+  // ---------- WHO SPINS ----------
+  // "free": Lady K types !theme, and the first people to chat that stream each get one free spin. No points, no reward.
+  // "points": a channel point reward does it instead (the reward setting below). Off for now.
+  mode: "free",
+  freeSpins: 6,            // how many people get one. The sheet is full after this many and stops by itself; !spin fills any left over
+  // Accounts that never get a spin: chat bots. Lady K's own account is always skipped. Add the stream's own bot here once it has a name.
+  skip: ["nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "wizebot", "soundalerts", "sery_bot", "kofistreambot",
+    "botrixoficial", "streamerbot", "commanderroot", "pokemoncommunitygame", "blerp", "own3d", "frostytoolsdotcom"],
+  streamHours: 8,          // a sheet takes free spins for this long after !theme at most, and a hello older than this doesn't count
+
+  // Only for the points mode: the reward's title in Twitch (capitals, spaces and punctuation don't matter).
   reward: "Doodle Slots",
 
   // ---------- THE SHEET ----------
-  // What a flash sheet is made of, in the order the machine deals it. After these, extra spins add small ones up to "most".
+  // What a flash sheet is made of, in the order the machine deals it. In the points mode, extra spins add small ones up to "most".
   plan: ["big", "medium", "medium", "small", "small", "small"],
   most: 12,
   // A sheet stays until Lady K or a mod types !theme, through refreshes and from stream to stream. That suits a monthly spin:
@@ -16,7 +24,7 @@ window.HLK_IDEAS = {
   // ---------- SPEEDS (seconds) ----------
   spinSeconds: 4.5,        // how long the words roll
   holdSeconds: 20,         // how long a result stays up
-  busyHoldSeconds: 11,     // the same when another spin is waiting
+  busyHoldSeconds: 14,     // the same when another spin is waiting
   inOutSeconds: 1.2,
 
   // ---------- SOUND ----------

@@ -5,22 +5,29 @@ Test it: https://heyladyk.github.io/stream/ideas/#demo
 In OBS, once it's wanted: a Browser Source of its own, https://heyladyk.github.io/stream/ideas/, 1920 x 1080, "Control audio via OBS" ticked, above the overlay in the drawing scene only.
 
 ## What it does
-- The first spin picks a theme for the flash sheet, then the first drawing. Every spin after that adds one drawing: a thing and a twist.
-- A sheet is one big piece, two medium and three small ones (`plan` in ideas-config.js). Extra spins add small ones, up to 12.
-- The sheet stays through a refresh and from one stream to the next, until Lady K or a mod types `!theme`.
-- It moves only when someone spins. A result stays up 20 seconds, over the game monitor and clear of the drawing and the chat. Between spins a paper slip on the red edge shows the drawing that's up next.
+- Lady K types `!theme` (random) or `!theme valentine` (that one) to open a flash sheet. Before the first one, nothing shows.
+- The first six different people to say something in chat each get one free spin, in the order they came. Anyone who chatted earlier in that stream counts. No points and no Twitch reward.
+- Each spin lands on one thing to draw and a one or two word twist, with the viewer's name under it. They come up one at a time, about 20 seconds each.
+- After six the sheet is full and it stops by itself: one big piece, two medium, three small. If fewer people come, `!spin` fills a spot.
+- The sheet stays through refreshes and from stream to stream, until the next `!theme`. A paper slip on the red edge shows the drawing that's up next, and `!drawn` crosses it off.
+- Lady K's own account and the chat bots in `skip` (ideas-config.js) never get a spin. The stream's own bot goes on that list once it has a name.
+
+## How it knows who came first
+- The page reads chat while OBS has it loaded, and saves the list of who has chatted, who was given a spin and whose drawing hasn't landed yet. After a refresh it carries on, so nobody gets a second spin and nobody waiting loses theirs. It can't see what was said while it wasn't loaded, so leave "Shutdown source when not visible" unticked.
+- A stream starts when OBS goes live after more than 30 minutes off air (the credits use the same rule). The list starts empty then, and spots left from an earlier stream close. Chat while OBS is off air doesn't count.
+- In a browser tab there's no OBS to ask, so a hello counts for 8 hours (`streamHours`).
 
 ## A monthly spin
-First stream of the month: type `!theme`, turn the reward on, and let chat spin until the sheet is full. Then pause the reward. On the streams after that the slip shows the next drawing, and `!drawn` crosses it off. Nothing changes until the next `!theme`.
+First stream of the month: `!theme`, and the first six people fill the sheet. On the streams after that nothing spins, the slip shows the next drawing, and `!drawn` crosses it off.
 
 ## Commands, for Lady K and her mods
-`!theme` new sheet, random theme · `!theme valentine` new sheet with that theme · `!spin` add a drawing · `!respin 3` replace number 3 (no number: the last one) · `!drawn` cross off the one that's up (`!drawn 3` for number 3) · `!sheet` show the whole sheet · `!sheet off` / `!sheet on`
+`!theme` new sheet, random theme · `!theme valentine` new sheet with that theme · `!spin` fill a spot nobody took (`!spin 3` for three) · `!respin 3` replace number 3 (no number: the last one) · `!drawn` cross off the one that's up (`!drawn 3` for number 3) · `!sheet` show the whole sheet · `!sheet off` / `!sheet on`
 
 ## Changing the ideas
-Everything is in `ideas.txt`, a plain list with notes at the top. Each thing carries its own twists, so every result is one that was written there. The test page says so if a line can't be read.
+Everything is in `ideas.txt`, a plain list with notes at the top. Each thing carries its own twists of one or two words, so every result is one that was written there. The test page says so if a line can't be read.
 
-## The Twitch reward (not made)
-Title `Doodle Slots` (the name is `reward` in ideas-config.js). Suggested: 500 points, a 5-minute cooldown, and a limit of 6 per stream so it stops when the sheet is full.
+## The points version (off)
+Set `mode: "points"` in ideas-config.js and a channel point reward called `Doodle Slots` (the `reward` setting) does the spinning instead. The first redeem picks a theme too, and extra spins add small drawings up to 12. No such reward has been made.
 To connect it, call `HLK_IDEAS_API.redeemed({ id, title, name, login })` for each channel point redeem. The same id twice counts once, and other titles are ignored.
 
 ## Files
