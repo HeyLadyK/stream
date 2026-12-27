@@ -51,6 +51,7 @@ const STANDIN = {   // simple test shapes, not art
   "gear/top hat": `<rect x="790" y="250" width="420" height="330" ${BLUE}/><rect x="650" y="560" width="700" height="80" ${BLUE}/>`,
   "gear/crown": `<path d="M720 640V330L860 470L1000 270L1140 470L1280 330V640Z" fill="#f2c230" stroke="#7a5a10" stroke-width="34" stroke-linejoin="round"/>`,
   "gear/bow tie": `<path d="M830 1210L1000 1280L830 1350Z M1170 1210L1000 1280L1170 1350Z" ${BLUE}/>`,
+  "gear/glasses": `<circle cx="890" cy="950" r="112" fill="none" stroke="#3c5876" stroke-width="40"/><circle cx="1130" cy="950" r="112" fill="none" stroke="#3c5876" stroke-width="40"/><path d="M1002 930H1018" fill="none" stroke="#3c5876" stroke-width="40"/>`,
   "extra/cloud": `<path d="M720 1190A150 150 0 0 1 730 890A210 210 0 0 1 1110 800A180 180 0 0 1 1330 960A130 130 0 0 1 1290 1190Z" ${GRAY}/>`,
   "gear/balloon": `<path d="M1590 1270L1700 830" fill="none" stroke="#3c5876" stroke-width="22"/><circle cx="1700" cy="640" r="200" ${BLUE}/>`,
   "gear/roller skates": `<rect x="1050" y="1690" width="270" height="110" ${BLUE}/><circle cx="1110" cy="1845" r="36" fill="#3c5876"/><circle cx="1260" cy="1845" r="36" fill="#3c5876"/>`

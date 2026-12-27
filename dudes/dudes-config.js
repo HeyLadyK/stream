@@ -57,7 +57,8 @@ window.HLK_DUDES = {
   gear: {
     "top hat": { file: "", slot: "head", words: ["hat", "tophat"] },
     "bow tie": { file: "", slot: "neck", words: ["tie", "bowtie"] },
-    "crown":   { file: "", slot: "head", subs: true, words: [] }
+    "crown":   { file: "", slot: "head", subs: true, words: [] },
+    "glasses": { file: "", slot: "eyes", words: ["eyeglasses", "specs", "spectacles"] }
     // ready to add, stand-ins included:
     // "balloon":       { file: "", slot: "hand", words: [] },
     // "roller skates": { file: "", slot: "feet", glide: true, words: ["skates", "skate", "rollerskates"] }
