@@ -18,9 +18,8 @@
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; }
   #yard { position: absolute; left: 0; overflow: hidden; pointer-events: none; }   /* nothing can show outside this strip: not over the drawing, the game or the chat */
   .dude { position: absolute; left: 0; top: 0; will-change: transform; }
-  .dude .fig { position: absolute; transform-origin: 50% 100%; }
-  .dude .fig img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; visibility: hidden; }
-  .dude .fig img.on { visibility: visible; }
+  .dude .fig { position: absolute; transform-origin: 50% 94%; }
+  .dude .fig img, .dude .limb { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
   .dude .drop { animation: drop .9s cubic-bezier(.3,0,.5,1) both; }
   @keyframes drop { from { transform: translateY(-46px); opacity: 0; } 35% { opacity: 1; } to { transform: none; } }
   .dude .tag { position: absolute; white-space: nowrap; transform: translateX(-50%); padding: 1px 7px 2px; background: #2a1a0e; color: #efe3c4; font: 20px/1 VT323, monospace; border-radius: 3px; }
@@ -39,7 +38,8 @@
   #panel h4 { margin: 14px 0 4px; font-size: 16px; } #panel p { margin: 4px 0; max-width: 880px; }
   #panel button, #panel .file { font: inherit; margin: 3px 5px 3px 0; padding: 6px 12px; min-height: 36px; background: #efe3c4; border: 2px solid #2a1a0e; border-radius: 4px; cursor: pointer; display: inline-block; color: inherit; }
   #panel button.on { background: #b0432d; color: #fff; } #panel button:focus-visible, #panel input:focus-visible { outline: 3px solid #2a8bd1; }
-  #panel a { color: #8d2d1b; } #said { min-height: 1.5em; color: #6b3a12; } #tried { white-space: pre-line; }
+  #panel a { color: #8d2d1b; } #typed { font: inherit; padding: 6px 10px; min-height: 36px; width: 340px; max-width: 100%; margin: 3px 5px 3px 0; border: 2px solid #2a1a0e; border-radius: 4px; }
+  #said { min-height: 1.5em; color: #6b3a12; } #tried { white-space: pre-line; }
 </style>
 </head>
 <body>
@@ -50,7 +50,7 @@
 </div>
 <div id="panel" hidden></div>
 <script src="../config.js?v=65"></script>
-<script src="dudes-config.js?v=1"></script>
-<script src="dudes.js?v=4"></script>
+<script src="dudes-config.js?v=2"></script>
+<script src="dudes.js?v=5"></script>
 </body>
 </html>
