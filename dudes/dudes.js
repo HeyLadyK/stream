@@ -286,7 +286,7 @@ class Dude {
   }
   land() {
     const q = this.act; this.act = null; onNow = null; const again = line.some(x => x.k === this.k); if (!again) VIEW.delete(this.k);
-    this.fig.classList.remove("fade", "gone"); this.node.classList.remove("big"); yard.appendChild(this.node); this.dress(); if (q.note) this.name(q.note); if (q.bye || S.off) this.leave(); else { this.go(); this.hop(1, true); } setTimeout(next, 800);
+    this.fig.classList.remove("fade", "gone"); this.node.classList.remove("big"); yard.appendChild(this.node); this.dress(); if (q.note) this.name(q.note, /^(no |\S+ is for subs)/.test(q.note)); if (q.bye || S.off) this.leave(); else { this.go(); this.hop(1, true); } setTimeout(next, 800);
   }
   tick(dt) {
     let y = 0, swing = 0, arms = 0, lean = 0, big = 1;
