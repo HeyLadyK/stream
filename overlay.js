@@ -1239,7 +1239,7 @@ if (window.HLKShop && SHOPQ.get("shop") && SHOPC.on !== false && !PREVIEW) {
     const list = []; let down = false;
     shopDemo = { add: e => list.push({ seq: list.length + 1, at: Date.now(), ...e }), drop: v => { down = v; } };
     fetchImpl = async u => { if (down) throw new Error("dropped");
-      const q = new URL(u).searchParams, after = Number(q.get("after"));
+      const q = new URLSearchParams(String(u).split("?")[1] || ""), after = Number(q.get("after"));
       return { ok: true, status: 200, json: async () => ({ now: Date.now(), latest: list.length, events: after >= 0 ? list.filter(e => e.seq > after).slice(0, 10) : [] }) }; };
   }
   HLKShop.start({ base: SHOPQ.get("shop"), key: SHOPQ.get("shopkey") || "", fetchImpl, everySeconds: SHOPC.checkSeconds || 5,
