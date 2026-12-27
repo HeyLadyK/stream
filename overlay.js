@@ -429,8 +429,15 @@ function audioChain() {
       src.connect(hp); hp.connect(pre); pre.connect(shelf); shelf.connect(comp); comp.connect(mix); return { pre, shelf, hp };
     };
     legTV = leg(tapeA); legRadio = leg(radioA);
+    // the radio's old records (config.js radioCleanup): a pop softener and a hiss filter go in between the rumble filter and the leveller
+    const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 20000; lp.Q.value = Math.SQRT1_2;
+    legRadio.hp.disconnect(legRadio.pre); legRadio.hp.connect(lp); lp.connect(legRadio.pre); legRadio.lp = lp;
+    if (CLEAN.on && actx.audioWorklet) actx.audioWorklet.addModule(asset("radio/cleanup-worklet.js?v=1")).then(() => {
+      const dc = new AudioWorkletNode(actx, "hlk-declick");
+      legRadio.hp.disconnect(lp); legRadio.hp.connect(dc); dc.connect(lp); legRadio.dc = dc; radioClean(decNow && nowRadio && nowRadio.type === "decades" ? decNow : null);
+    }).catch(() => {});   // no pop softener in a browser that can't run it; the hiss filter still works
     radioMeter = actx.createAnalyser(); radioMeter.fftSize = 2048; legRadio.hp.connect(radioMeter);   // hears songs with no measured loudness
-    if (nowEp) levelTV(nowEp); levelRadio(nowRadio);
+    if (nowEp) levelTV(nowEp); levelRadio(nowRadio, nowRadio && nowRadio.type === "decades" ? decNow : null);
   } catch (e) { actx = null; }
 }
 const preGain = lufs => lufs == null ? 1 : Math.max(0.2, Math.min(4, Math.pow(10, (LEVEL - lufs) / 20)));
@@ -440,7 +447,18 @@ function setPre(leg, lufs) {
   leg.shelf.gain.setTargetAtTime(g > 1.5 ? -Math.min(6, 10 * Math.log10(g)) : 0, t, 0.05);   // a quiet old print gets boosted, so take the edge off its hiss
 }
 function levelTV(e) { if (actx) setPre(legTV, e && e.lufs); }
-function levelRadio(r) { if (actx) setPre(legRadio, r && r.lufs != null ? r.lufs : -14); }
+function levelRadio(r, song) { if (!actx) return; radioClean(song); setPre(legRadio, r && r.lufs != null ? r.lufs - cleanLift(song) : -14); }
+// how hard the radio cleans up a song. Only the scratchy 78s get it (their archive.org names start with 78_); later records are
+// left as they are. The hiss filter takes away a little loudness, so the song is lifted by that much to stay at the level.
+const CLEAN = (() => { const m = { off: null, light: { k: 20, hz: 9000, db: 0.1 }, medium: { k: 14, hz: 7000, db: 0.2 }, strong: { k: 12, hz: 5500, db: 0.35 } };
+  const v = m[String(C.radioCleanup ?? "medium").toLowerCase()]; return v ? Object.assign({ on: true }, v) : { on: false }; })();
+const scratchy = song => !!(song && CLEAN.on && /^78_/.test(song.id || ""));
+const cleanLift = song => scratchy(song) ? CLEAN.db : 0;
+function radioClean(song) {
+  if (!legRadio || !legRadio.lp) return; const on = scratchy(song), t = actx.currentTime;
+  legRadio.lp.frequency.setTargetAtTime(on ? CLEAN.hz : 20000, t, 0.05);
+  if (legRadio.dc) legRadio.dc.port.postMessage({ k: on ? CLEAN.k : 0 });
+}
 const radioLufs = () => nowRadio && nowRadio.type === "decades" ? (decNow && decNow.l != null ? decNow.l : decGuess) : nowRadio && nowRadio.lufs;
 const plainGain = lufs => Math.min(1, dbTo(TARGET - (lufs == null ? -14 : lufs)));   // turned down to the level; a player can't go over full volume
 let ytNow = null, ytFade = null;
@@ -562,7 +580,7 @@ function decPlay(r, song, at, plain) {
   decNow = song; decGuess = null; decHeard = []; label();
   radioA.onended = radioA.onerror = radioA.onloadedmetadata = radioB.onended = radioB.onerror = radioB.onloadedmetadata = null; radioA.pause(); radioB.pause();
   radioAudio = actx && !plain ? radioA : radioB; const a = radioAudio; a.loop = false;
-  levelRadio({ lufs: song.l != null ? song.l : -18 });
+  levelRadio({ lufs: song.l != null ? song.l : -18 }, song);
   a.onloadedmetadata = () => { if (at > 3 && a.duration && at < a.duration - 8) try { a.currentTime = at; } catch (e) {} };
   a.onended = () => { if (decNow === song) decNext(r); };
   a.onerror = () => { if (decNow !== song || nowRadio !== r) return;
