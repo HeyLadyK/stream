@@ -269,7 +269,7 @@ function draw(up, more = 0, look = 0) {
    [...PICK, "gear"].forEach(t => { const its = list.filter(x => x.t === t && x.q === tier); if (!its.length) return; kids.push(el("h2", "", HEADS[t] || t));
     its.forEach(x => { const d = el("div", "it" + (solo.includes(x.name) ? " on" : "")), th = el("div", "th"), i = el("img"), [x1, y1, x2, y2] = BOX[t + "/" + x.name], z = 1 / Math.max(x2 - x1, y2 - y1, 300); i.alt = ""; i.src = PIC[t + "/" + x.name];
       Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); th.append(i); d.append(el("b", "", x.n), th, el("span", "", x.name)); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); kids.push(d); }); }); });
-  box.replaceChildren(...kids); let h = 56; do box.style.setProperty("--row", h + "px"); while (box.offsetHeight > MH && (h -= 2) >= 20);   // more parts: smaller rows, so it always fits
+  box.replaceChildren(...kids); let h = 50; do box.style.setProperty("--row", h + "px"); while (box.offsetHeight > MH && (h -= 2) >= 20);   // more parts: smaller rows, so it always fits
 }
 // The Worker can give the points back when nothing was picked, and tick the redeem off when something was
 function used(key, yes, tries = 0) {
