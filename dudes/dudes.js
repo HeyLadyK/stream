@@ -49,6 +49,7 @@ const STANDIN = {   // simple test shapes, not art
   "legs/sneakers": LEG + `<ellipse cx="1200" cy="1820" rx="150" ry="60" ${GRAY}/>`,
   "legs/bird feet": LEG + `<path d="M1130 1800L1290 1850M1130 1800L1180 1855M1130 1800L1050 1850" ${STICK}/>`,
   "gear/top hat": `<rect x="790" y="250" width="420" height="330" ${BLUE}/><rect x="650" y="560" width="700" height="80" ${BLUE}/>`,
+  "gear/crown": `<path d="M720 640V330L860 470L1000 270L1140 470L1280 330V640Z" fill="#f2c230" stroke="#7a5a10" stroke-width="34" stroke-linejoin="round"/>`,
   "gear/bow tie": `<path d="M830 1210L1000 1280L830 1350Z M1170 1210L1000 1280L1170 1350Z" ${BLUE}/>`,
   "gear/balloon": `<path d="M1590 1270L1700 830" fill="none" stroke="#3c5876" stroke-width="22"/><circle cx="1700" cy="640" r="200" ${BLUE}/>`,
   "gear/roller skates": `<rect x="1050" y="1690" width="270" height="110" ${BLUE}/><circle cx="1110" cy="1845" r="36" fill="#3c5876"/><circle cx="1260" cy="1845" r="36" fill="#3c5876"/>`
@@ -144,21 +145,29 @@ function once(s, key, k, kind, src) {   // false if this redeem has been counted
 }
 // a redeem always does something: what they typed, and a surprise for a body or face they left out and never picked before.
 // Only an accessory typed: just that goes on, and he stays as he is
-function redeem(kind, login, name, text, key, src) {
+// A crown is for subs. Twitch marks subs on every chat line, a typed reward's own line included; badge remembers the last one seen.
+const badge = new Map(), asked = new Map(), forSubs = g => !!(GEAR[g] && GEAR[g].subs);
+function badges(login, name, sub) {
+  S = read(); const k = find(login, name); badge.set(k, sub); const r = S.who[k], ask = asked.get(k), a = actors.get(k); if (!r) return;
+  if (sub && ask && Date.now() - ask[1] < 60000) { asked.delete(k); const g = ask[0]; change(s => { const x = s.who[k], from = outfit(x); x.g = x.g || {}; x.g[GEAR[g].slot || g] = g; plan(s, k, from, ["gear/" + g], g); }); shows(); }   // the redeem got here before the line that says they're a sub: the crown floats in now
+  else if (!sub && Object.values(r.g || {}).some(forSubs)) { change(s => { const g = s.who[k].g; Object.keys(g).forEach(sl => { if (forSubs(g[sl])) delete g[sl]; }); }); if (a && !a.act && a.mode !== "leave") a.dress(); }   // the sub ended
+}
+function redeem(kind, login, name, text, key, src, sub) {
   if (!low(login) && !low(name)) return; let k, note = "", was = true;
   change(s => {
     const id = find(login, name); if (!once(s, key || `${id}:${kind}:${text}:${Math.floor(Date.now() / 5000)}`, id, kind, src || "cmd")) { k = null; return; }
     let r; [k, r] = touch(s, login, name); const roll = dice(key || id + Date.now());
     if (kind === "grow") { const top = GROW.length - 1; was = (r.big || 0) < top; r.big = Math.min(top, (r.big || 0) + 1); note = was ? "bigger" : "full size already"; return; }
-    const want = read4(text), from = outfit(r), now = from.L, had = r.p || {}, p = Object.assign({}, had, want.parts), got = [];
+    const want = read4(text), subOk = sub || badge.get(k), no = subOk ? null : want.gear.find(forSubs), from = outfit(r), now = from.L, had = r.p || {}, p = Object.assign({}, had, want.parts), got = [];
     const other = t => { const rest = Object.keys(PARTS[t] || {}).filter(n => n !== now[t]); if (rest.length) got.push(p[t] = rest[roll(rest.length)]); };   // never the one he has already
+    if (no) { want.gear = want.gear.filter(g => !forSubs(g)); want.said = want.said.filter(g => !forSubs(g)); note = no + " is for subs"; if (subOk !== false) asked.set(k, [no, Date.now()]); }
     r.g = r.g || {};
     if (want.reroll) {   // "surprise": something new for everything they didn't name
       PICK.forEach(t => { if (!want.parts[t]) other(t); });
-      if (!want.gear.length) { const free = Object.keys(GEAR).filter(g => !r.g[GEAR[g].slot || g] && !want.off.includes(g)); if (free.length) { want.gear.push(free[roll(free.length)]); got.push(want.gear[0]); } }
+      if (!want.gear.length) { const free = Object.keys(GEAR).filter(g => !forSubs(g) && !r.g[GEAR[g].slot || g] && !want.off.includes(g)); if (free.length) { want.gear.push(free[roll(free.length)]); got.push(want.gear[0]); } }
     } else if (Object.keys(want.parts).length) PICK.forEach(t => { const all = Object.keys(PARTS[t] || {}); if (!p[t] && all.length) p[t] = all[roll(all.length)]; });
-    else if (!want.said.length && PICK.length) { const open = PICK.filter(t => !had[t]); (open.length ? open : [PICK[roll(PICK.length)]]).forEach(other); }
-    if (got.length) note = "surprise: " + got.join(", ");
+    else if (!want.said.length && PICK.length && !(no && subOk !== false)) { const open = PICK.filter(t => !had[t]); (open.length ? open : [PICK[roll(PICK.length)]]).forEach(other); }
+    if (got.length) note = (note ? note + ", so a surprise: " : "surprise: ") + got.join(", ");
     if (Object.keys(p).length) r.p = p; want.off.forEach(g => { const sl = GEAR[g].slot || g; if (r.g[sl] === g) delete r.g[sl]; }); want.gear.forEach(g => { r.g[GEAR[g].slot || g] = g; });
     note = note || want.said.slice(0, 3).join(", ");
     plan(s, k, from, [...PICK.filter(t => want.parts[t]).map(t => t + "/" + want.parts[t]), ...want.gear.map(g => "gear/" + g)], note, key);
@@ -204,7 +213,7 @@ function next() {
     onNow = q; q.open = true; a.star(q, here);
   }
 }
-const SKIP = new Set((D.skip || []).map(low));
+const SKIP = new Set([...(D.skip || []), ...(C.bots || [])].map(low));
 function chatted(login, name, mine) {   // he hops. The first time someone chats they get a plain one, free; on later streams the same one comes back
   S = read(); let k = find(login, name), r = S.who[k];
   if (!r && (D.free === false || mine || SKIP.has(low(login)) || S.off)) return;
@@ -357,6 +366,7 @@ const rewards = {}; for (const [k, v] of Object.entries(D.rewards || {})) reward
 let botUp = false;
 function redeemed(d) {   // a Streamer.bot RewardRedemption
   const title = (d.reward && d.reward.title) || d.rewardTitle || d.title || "", what = rewards[squash(title)]; if (!what) return false;
+  if (workerUp) return true;
   const u = d.user || {}, name = d.user_name || d.userName || u.name || u.display_name || d.displayName || "", login = d.user_login || d.userLogin || u.login || name, id = d.id || d.redemptionId;
   redeem(what, login, name, d.user_input || d.userInput || d.input || "", id ? "sb" + id : null, "sb"); return true;
 }
@@ -382,13 +392,15 @@ function parse(raw) {
 }
 function irc(m) {
   if (m.cmd !== "PRIVMSG") return; const login = (m.prefix || "").split("!")[0], name = m.tags["display-name"] || login;
-  const badges = m.tags.badges || "", mine = /broadcaster/.test(badges), rid = m.tags["custom-reward-id"];
+  const marks = m.tags.badges || "", mine = /broadcaster/.test(marks), rid = m.tags["custom-reward-id"];
+  if (mine && /^\s*\[bot\]/i.test(m.text)) return;   // the chat bot posts from Lady K's own account: those lines aren't her talking
+  badges(login, name, mine || /(^|,)(subscriber|founder)\//.test(marks + "," + (m.tags["badge-info"] || "")));
   if (rid) {   // a reward with text, straight from chat: it carries the reward's id but not its name, so it has to be linked once
     if (S.pend && Date.now() - S.pend[1] < 300000) change(s => { if (s.pend) { s.links[rid] = s.pend[0]; delete s.pend; } });
-    const kind = S.links[rid]; if (kind && !botUp) return redeem(kind, login, name, m.text, m.tags.id ? "irc" + m.tags.id : null, "irc");
+    const kind = S.links[rid]; if (kind && !botUp && !workerUp) return redeem(kind, login, name, m.text, m.tags.id ? "irc" + m.tags.id : null, "irc");
     if (kind) return;
   }
-  if (/broadcaster|moderator/.test(badges) && command(m.text, login, name, m.tags.id)) return;
+  if (/broadcaster|moderator/.test(marks) && command(m.text, login, name, m.tags.id)) return;
   chatted(login, name, mine);
 }
 function chat(channel) {
@@ -425,6 +437,14 @@ function bot() {   // Streamer.bot on her PC: only listens for redeems, never se
   go();
 }
 
+// Redeems by way of the shop-alerts Worker, the same line the overlay reads (../shop.js). On only with ?shop=<Worker address>&shopkey=<key> in the OBS address
+let workerUp = false;   // once the Worker has brought a redeem, chat and Streamer.bot stop counting them, so nobody grows twice for one redeem
+function worker() {
+  const q = new URLSearchParams(location.search); if (!window.HLKShop || !/^https:\/\//.test(q.get("shop") || "")) return;
+  window.HLKShop.start({ base: q.get("shop"), key: q.get("shopkey"), everySeconds: (C.shopAlerts || {}).checkSeconds || 5, onAlert: a => { if (a.type === "redeem") workerUp = true; hear(a); } });
+}
+function hear(a) { const what = a.type === "redeem" && rewards[squash(a.title)]; if (what) redeem(what, a.login || a.name, a.name || a.login, a.message, a.id ? "wk" + a.id : null, "wk"); }
+
 /* ---------- start ---------- */
 let ready = false, lastT = 0;
 function frame(t) { const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t; [...actors.values()].forEach(a => a.tick(dt)); requestAnimationFrame(frame); }
@@ -438,9 +458,9 @@ async function start() {
   setInterval(() => actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); }), 30000);   // quiet for a long while: he strolls off
   addEventListener("storage", e => { if (e.key === KEY) sync(); });
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
-  const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot();
+  const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker();
 }
-const api = { irc, redeemed, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS: D.rewards || {}, KEY, GAME, FIT, LANE };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=7"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS: D.rewards || {}, KEY, GAME, FIT, LANE };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=8"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();

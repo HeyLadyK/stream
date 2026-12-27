@@ -38,10 +38,12 @@ window.HLK_DUDES = {
 
   // Accessories, typed in the same reward ("banana, grumpy, top hat"). They stay on until the viewer types "no top hat".
   // slot: head sits on top of whatever body he has, neck goes on the body, hand goes with his hand, feet goes on both feet.
+  // subs: true: only subs can pick it, any tier. It comes off when the sub ends.
   // glide: true makes him roll along instead of walking.
   gear: {
     "top hat": { file: "", slot: "head", words: ["hat", "tophat"] },
-    "bow tie": { file: "", slot: "neck", words: ["tie", "bowtie"] }
+    "bow tie": { file: "", slot: "neck", words: ["tie", "bowtie"] },
+    "crown":   { file: "", slot: "head", subs: true, words: [] }
     // ready to add, stand-ins included:
     // "balloon":       { file: "", slot: "hand", words: [] },
     // "roller skates": { file: "", slot: "feet", glide: true, words: ["skates", "skate", "rollerskates"] }

@@ -27,9 +27,11 @@ window.HLK_DUDES_DEMO = api => {
   const box = el("input"); box.type = "text"; box.id = "typed"; box.maxLength = 200; box.placeholder = "banana, grumpy"; box.setAttribute("aria-label", "What the viewer types"); d.appendChild(box);
   const go = () => redeem(who, CUSTOM, box.value || box.placeholder); btn(d, "Redeem", go); box.onkeydown = e => { if (e.key === "Enter") go(); };
   ["surprise", "eyeball, sleepy, bow tie", "bananna grumpey", "top hat", "no top hat", "purple elephant"].forEach(t => btn(d, t, () => { box.value = t; go(); }));
+  btn(d, "Not a sub: banana, crown", () => { type(who, "hello", ""); box.value = "banana, crown"; go(); }); btn(d, "A sub: banana, crown", () => { type(who, "just subbed!", "subscriber/0"); box.value = "banana, crown"; go(); });
+  btn(d, "A sub: no crown", () => { type(who, "hi", "subscriber/0"); box.value = "no crown"; go(); }); btn(d, "Chats after the sub ended", () => type(who, "hello again", ""));
   panel.appendChild(said);
-  const names = t => Object.keys(t === "gear" ? api.GEAR : api.PARTS[t]).join(", ");
-  panel.appendChild(el("p", "", `Bodies: ${names("body")}. Faces: ${names("face")}. Accessories: ${names("gear")}. The arms and legs are the same on everyone.`));
+  const names = t => Object.keys(t === "gear" ? api.GEAR : api.PARTS[t]).filter(n => t !== "gear" || !api.GEAR[n].subs).join(", ");
+  panel.appendChild(el("p", "", `Bodies: ${names("body")}. Faces: ${names("face")}. Accessories: ${names("gear")}. For subs only: ${Object.keys(api.GEAR).filter(n => api.GEAR[n].subs).join(", ")}. The arms and legs are the same on everyone.`));
   const blurb = `Type a body (${names("body")}), a face (${names("face")}) and any accessories (${names("gear")}). Or type surprise.`;   // Twitch allows 200 letters
   panel.appendChild(el("p", "", `For the reward's description in Twitch (${blurb.length} of 200 letters): ${blurb}`));
   d = row("4. They redeem " + GROW); btn(d, GROW, () => redeem(who, GROW));
