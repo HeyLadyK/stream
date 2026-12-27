@@ -19,7 +19,7 @@ window.HLK_IDEAS = {
   plan: ["big", "medium", "medium", "small", "small", "small"],
   most: 12,
   // A sheet stays until Lady K or a mod types !theme, through refreshes and from stream to stream. That suits a monthly spin:
-  // !theme and the spins on the first stream of the month, then !drawn as each one is finished on the streams after it.
+  // !theme and the spins whenever Lady K starts a round (she announces it in Discord), then !drawn as each one is finished on the streams after it.
 
   // ---------- SPEEDS (seconds) ----------
   spinSeconds: 4.5,        // how long the words roll
