@@ -1131,7 +1131,8 @@ function parse(raw) {
 }
 function onIrc(msg) {
   const from = (msg.prefix || "").split("!")[0].toLowerCase();
-  if (msg.cmd === "PRIVMSG" && (C.bots || []).some(b => String(b).toLowerCase() === from)) return ONAIR ? addLine(msg.tags["display-name"] || from, msg.text, msg.tags.color, msg.tags.emotes) : undefined;   // a chat bot: its line shows in the chat and nothing else happens
+  const botLine = msg.cmd === "PRIVMSG" && /broadcaster/.test((msg.tags || {}).badges || "") && /^\[bot\]/i.test((msg.text || "").trim());   // Lady K's chat bot posts from her account, each line starting with [Bot]
+  if (msg.cmd === "PRIVMSG" && (botLine || (C.bots || []).some(b => String(b).toLowerCase() === from))) return ONAIR ? addLine(msg.tags["display-name"] || from, msg.text, msg.tags.color, msg.tags.emotes) : undefined;   // a chat bot: its line shows in the chat and nothing else happens
   if (window.HLKT && !DEMO && !PREVIEW) HLKT.irc(msg);   // the stream's tally for the end credits (counted once, on air or not)
   if (!ONAIR) return;   // the other scene is on air and answers
   const t = msg.tags, user = t["display-name"] || (msg.prefix || "").split("!")[0];

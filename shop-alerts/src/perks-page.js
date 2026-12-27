@@ -20,7 +20,7 @@ export async function perksPage(req, url, env, sameKey, f = fetch) {
   const one = /^msg-(on|off)-(\w+)$/.exec(act), its = one && BOT.messages.find(m => m.id === one[2]);
   if (its) { await put(env.DB, "msg_" + its.id, one[1] === "on" ? "yes" : "no"); said = [its.name + " is " + one[1] + "."]; }
   const talk = await botOn(env), lines = await messages(env);
-  const scopes = (await get("owner_scopes")).split(" "), missing = NEEDS.filter(s => !scopes.includes(s)), ids = await rewardIds(env), on = await perksOn(env), bot = await get("bot_login");
+  const scopes = (await get("owner_scopes")).split(" "), missing = NEEDS.filter(s => !scopes.includes(s)), ids = await rewardIds(env), on = await perksOn(env), hears = await get("bot_hears");
   let counts = "";
   if (me && !missing.length) { const n = [0, 0, 0]; let c = "", more = false;
     for (let i = 0; i < 5; i++) { const r = await helix(env, "owner", "GET", `subscriptions?broadcaster_id=${me}&first=100${c ? "&after=" + c : ""}`, null, f); if (r.status !== 200) { n[0] = -1; break; }
@@ -32,7 +32,7 @@ export async function perksPage(req, url, env, sameKey, f = fetch) {
     ...said.map(s => `<p><b>${esc(s)}</b></p>`),
     `<h2>Connections</h2>`,
     !me ? "Your channel: not connected yet. Open /twitch/connect." : missing.length ? `Your channel: ${esc(await get("twitch_login"))}, but Twitch still needs: ${missing.join(", ")}. Open /twitch/connect again.` : `Your channel: ${esc(await get("twitch_login"))}, connected. ${counts}`,
-    bot ? `The bot: ${esc(bot)}. Hears chat: ${esc((await get("bot_hears")) || "not yet")}. ${esc(await get("bot_note"))}` : "The bot: not connected yet. Sign in to Twitch as the bot, then open /twitch/connect-bot.",
+    me ? `The bot (posts from your account, each line starting with [Bot]): hears chat: ${esc(hears || "not yet")}. ${esc(await get("bot_note"))}` : "The bot: connect your channel first.",
     `<h2>The rewards</h2><ul>${Object.entries(PERKS.rewards).map(([k, w]) => `<li>${esc(w.title)}: ${w.cost} ${w.cost === 1 ? "point, given back" : "points"}${ids[k] ? " (made)" : ""}</li>`).join("")}</ul>`,
     me && !missing.length ? (made ? btn("dudes-on", "Turn the two Doodle Dude rewards on") + btn("dudes-off", "Turn the two Doodle Dude rewards off") : btn("make", "Make these rewards on Twitch, switched off")) : "Connect your channel to make them.",
     `<h2>Sub perks: ${on ? "on" : "off"}</h2>`, "On means the two sub rewards show in your channel points menu, and the bot answers this when someone types !perks:", `<p><i>${esc(PERKS.perksLine)}</i></p>`,

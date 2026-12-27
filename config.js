@@ -47,7 +47,7 @@ window.HLK = {
   //           lines and the doodle ad all name the Power-up. A Power-up that arrives while this is "cheer" still works.
   doodleBy: "cheer",
   doodlePowerUp: "Doodle Request",
-  bots: ["nightbot", "streamelements"],   // chat bots: no welcome cards. Add Lady K's own bot's name here
+  bots: ["nightbot", "streamelements"],   // other chat bots: no welcome cards (Lady K's own bot posts from her account with [Bot] and is skipped by itself)
   doodleBits: 300,
   doodleMinutes: 10,                         // each doodle is a sketch of this many minutes at most (shown to viewers)
   doodleClip: "art/doodle/doodle.mp4",       // the painting whale that pops up with each doodle request (a GIF Lady K picked; source unknown)

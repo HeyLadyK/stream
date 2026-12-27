@@ -12,7 +12,7 @@ const twitchLink = async r => r.headers.get("location") || ((await r.text()).mat
 
 const CID = "abc123clientid", CSECRET = "made-up-client-secret-0987654321", BASE = "https://alerts.example.workers.dev";
 const subSecret = createHmac("sha256", CSECRET).update("lady-k eventsub").digest("hex");
-const ME = "1337", BOT = "5555";
+const ME = "1337";
 
 function twitchWorld() {
   const w = { subs: {}, live: null, rewards: [], back: [], said: [], eventsub: [], who: { id: ME, login: "ladyk" }, down: false, expireOwner: false, refreshes: 0, calls: 0 };
@@ -20,7 +20,7 @@ function twitchWorld() {
     w.calls++; const url = new URL(u), res = (j, s = 200) => new Response(s === 204 ? null : JSON.stringify(j), { status: s }), body = o.body ? String(o.body) : "";
     if (url.pathname === "/oauth2/token") {
       if (body.includes("refresh_token&") || body.includes("grant_type=refresh_token")) { w.refreshes++; w.expireOwner = false; return res({ access_token: "owner-2", refresh_token: "r-2", expires_in: 14000 }); }
-      if (body.includes("authorization_code")) return res({ access_token: "sign-in", refresh_token: "r-1", expires_in: 14000, scope: ["bits:read", "channel:manage:redemptions", "channel:read:subscriptions", "channel:bot"] });
+      if (body.includes("authorization_code")) return res({ access_token: "sign-in", refresh_token: "r-1", expires_in: 14000, scope: ["bits:read", "channel:manage:redemptions", "channel:read:subscriptions", "channel:bot", "user:bot", "user:read:chat", "user:write:chat"] });
       return res({ access_token: "app-1", expires_in: 5000000 });
     }
     const tok = o.headers.authorization.slice(7), p = url.pathname.replace("/helix/", ""), q = url.searchParams, owner = tok === "sign-in" || tok === "owner-2";
@@ -34,21 +34,20 @@ function twitchWorld() {
       if (o.method === "POST") { const b = JSON.parse(body); if (w.taken === b.title) return res({ message: "CREATE_CUSTOM_REWARD_DUPLICATE_REWARD" }, 400); const r = { id: "rw" + (w.rewards.length + 1), ...b }; w.rewards.push(r); return res({ data: [r] }); }
       if (o.method === "PATCH") { const r = w.rewards.find(x => x.id === q.get("id")); Object.assign(r, JSON.parse(body)); return res({ data: [r] }); } }
     if (p === "channel_points/custom_rewards/redemptions") { assert.ok(owner); assert.equal(JSON.parse(body).status, "CANCELED"); if (w.back.includes(q.get("id"))) return res({}, 400); w.back.push(q.get("id")); return res({ data: [{}] }); }
-    if (p === "chat/messages") { assert.equal(tok, "app-1", "the bot badge needs the app's token"); const b = JSON.parse(body); assert.equal(b.sender_id, BOT); w.said.push(b.message); return res({ data: [{ message_id: "x", is_sent: true }] }); }
+    if (p === "chat/messages") { assert.equal(tok, "app-1", "the bot badge needs the app's token"); const b = JSON.parse(body); assert.equal(b.sender_id, ME, "the bot posts from her account"); assert.ok(b.message.startsWith("[Bot] "), "every line starts with [Bot]"); w.said.push(b.message.slice(6)); return res({ data: [{ message_id: "x", is_sent: true }] }); }
     if (p === "eventsub/subscriptions") { const b = JSON.parse(body); w.eventsub.push(b); return res({ data: [{}] }, 202); }
     return res({}, 404);
   };
   return w;
 }
 // everything through the worker's real addresses, with the pretend Twitch in place of the internet
-async function set(t, { bot = true, made = true, on = true } = {}) {
+async function set(t, { made = true, on = true } = {}) {
   const w = twitchWorld(), real = globalThis.fetch; globalThis.fetch = w.fetch; t.after(() => { globalThis.fetch = real; });
   const e = { DB: fakeD1(), FOURTHWALL_SECRET: "x".repeat(20), OVERLAY_KEY: KEY, TWITCH_CLIENT_ID: CID, TWITCH_CLIENT_SECRET: CSECRET };
   const go = async (path, o) => worker.fetch(new Request(BASE + path, o), e);
   const signIn = async path => { const r = await go(path + "?key=" + KEY); const st = new URL(await twitchLink(r)).searchParams; const d = await go("/twitch/done?code=c0de&state=" + st.get("state")); return { scope: st.get("scope"), status: d.status, text: await d.text() }; };
   const press = async what => (await go("/perks", { method: "POST", body: new URLSearchParams({ key: KEY, do: what }) })).text();
   w.conn = await signIn("/twitch/connect");
-  if (bot) { w.who = { id: BOT, login: "ladykbot" }; w.botConn = await signIn("/twitch/connect-bot"); w.who = { id: ME, login: "ladyk" }; }
   if (made) await press("make"); if (made && on) await press("on");
   const send = async (type, event) => { const raw = JSON.stringify({ subscription: { type }, event }), id = "m" + Math.random(), ts = new Date().toISOString();
     return worker.fetch(new Request(BASE + "/twitch", { method: "POST", body: raw, headers: { "Twitch-Eventsub-Message-Id": id, "Twitch-Eventsub-Message-Timestamp": ts, "Twitch-Eventsub-Message-Type": "notification",
@@ -63,18 +62,22 @@ async function set(t, { bot = true, made = true, on = true } = {}) {
 const SUBD = PERKS.rewards.subDoodle.title, SUBC = PERKS.rewards.subCustomize.title;
 const HOUR = 3600000;
 
-test("connecting: four permissions for her, three for the bot, chat asked for, sign-in kept encrypted", async t => {
-  const { w, e } = await set(t, { made: false });
-  assert.equal(w.conn.scope, "bits:read channel:manage:redemptions channel:read:subscriptions channel:bot"); assert.equal(w.conn.status, 200);
-  assert.equal(w.botConn.scope, "user:bot user:read:chat user:write:chat"); assert.match(w.botConn.text, /The bot is connected/);
-  const c = w.eventsub.find(x => x.type === "channel.chat.message"); assert.deepEqual(c.condition, { broadcaster_user_id: ME, user_id: BOT });
+test("connecting: one sign-in, seven permissions, chat asked for as her, sign-in kept encrypted", async t => {
+  const { w, e, go } = await set(t, { made: false });
+  assert.equal(w.conn.scope, "bits:read channel:manage:redemptions channel:read:subscriptions channel:bot user:bot user:read:chat user:write:chat"); assert.equal(w.conn.status, 200);
+  assert.match(w.conn.text, /Connected to Twitch/); assert.match(w.conn.text, /Chat, for the bot and !perks: coming to this Worker/);
+  const c = w.eventsub.find(x => x.type === "channel.chat.message"); assert.deepEqual(c.condition, { broadcaster_user_id: ME, user_id: ME });
+  assert.equal(e.DB.raw.prepare("SELECT v FROM settings WHERE k='bot_hears'").get().v, "yes");
   const kept = JSON.stringify(e.DB.raw.prepare("SELECT * FROM settings").all()); for (const s of ["sign-in", "r-1", "app-1"]) assert.ok(!kept.includes(s), s);
   assert.equal(w.rewards.length, 0, "connecting makes no rewards");
+  assert.equal((await go("/twitch/connect-bot?key=" + KEY)).status, 404, "no second account to connect");
 });
-test("signing the bot in with her own account is refused", async t => {
-  const { signIn, e } = await set(t, { bot: false, made: false });
-  const r = await signIn("/twitch/connect-bot"); assert.equal(r.status, 409); assert.match(r.text, /own account/);
-  assert.ok(!e.DB.raw.prepare("SELECT v FROM settings WHERE k='bot_id'").get());
+test("her own [Bot] lines don't count as chatting and never answer themselves; her own typing does", async t => {
+  const { w, e, chat } = await set(t);
+  const last = () => (e.DB.raw.prepare("SELECT v FROM settings WHERE k='last_chat'").get() || {}).v;
+  await chat("[Bot] Subs get 10% off the shop. Type !perks for the rest.", ["broadcaster"], ME); assert.equal(last(), undefined);
+  await chat("[bot] !perks", ["broadcaster"], ME); assert.equal(w.said.length, 0);
+  await chat("!perks", ["broadcaster"], ME); assert.deepEqual(w.said, [PERKS.perksLine]); assert.ok(last());
 });
 test("looking at the page changes nothing; the button makes four rewards, switched off, once", async t => {
   const { w, go, press } = await set(t, { made: false });
@@ -133,7 +136,7 @@ test("her sign-in renews itself when it runs out", async t => {
 test("!perks: quiet for viewers until it's on, always answered for her and mods, not more than every 30 seconds", async t => {
   const { w, chat, press, past } = await set(t, { on: false });
   await chat("!perks"); assert.equal(w.said.length, 0); await chat("!perks", ["moderator"]); assert.deepEqual(w.said, [PERKS.perksLine]);
-  await press("on"); await chat("!perks"); assert.equal(w.said.length, 1); past("last_answer", 31000); await chat("!perks please"); await chat("what perks"); await chat("!perks", [], BOT); assert.equal(w.said.length, 2);
+  await press("on"); await chat("!perks"); assert.equal(w.said.length, 1); past("last_answer", 31000); await chat("!perks please"); await chat("what perks"); await chat("[Bot] !perks", ["broadcaster"], ME); assert.equal(w.said.length, 2);
 });
 const heard = e => e.DB.raw.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('last_chat', ?)").run(String(Date.now()));
 test("the bot's messages: only when on, live, 10 minutes in, 15 minutes apart, and only if someone has chatted", async t => {

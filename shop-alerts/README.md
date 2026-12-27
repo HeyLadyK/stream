@@ -22,11 +22,13 @@ says whether both secrets are set. The word and the token stay in Cloudflare and
 ## Twitch: Doodle Request, channel point rewards, sub perks and the bot (once, after the setup above)
 
 Twitch sends the Doodle Request Power-up and channel point rewards straight to this Worker, with no Streamer.bot. The
-overlay shows a doodle alert and puts the viewer's words on a sticky note; the Doodle Dudes page uses the rewards. Sub perks:
-subs change their Doodle Dude for free, Tier 2 gets one free doodle a calendar month, Tier 3 one a stream (three free doodles
-a stream in all), and the point comes back. Your own bot account answers !perks and, only once you turn it on, posts one
+overlay shows a doodle alert and puts the viewer's words on a sticky note; the Doodle Dudes page uses the rewards. Customize
+my dude takes a body, face and accessories, like `banana, grumpy, bow tie`. Sub perks: subs change their Doodle Dude for
+free and can pick a gold crown (like `banana, crown`), Tier 2 gets one free doodle a calendar month, Tier 3 one a stream
+(three free doodles a stream in all), and the point comes back. The bot posts from your own account, and every message it
+writes starts with [Bot] so people know you didn't type it. It answers !perks and, only once you turn it on, posts one
 message about every 15 minutes while you're live, taking turns, and only if someone has chatted since the last one.
-Nothing posts in chat and no reward is made until you press its button in steps 9 and 10.
+Nothing posts in chat and no reward is made until you press its button in steps 6 and 7.
 
 1. **Twitch:** go to https://dev.twitch.tv/console, choose Log in with Twitch, then Applications > Register Your Application.
    Name: anything, for example Lady K Overlay. OAuth Redirect URLs: the Worker's address with /twitch/done on the end.
@@ -36,24 +38,22 @@ Nothing posts in chat and no reward is made until you press its button in steps 
 3. **Cloudflare:** the Worker > Settings > Variables and Secrets > Add. Type Secret, name TWITCH_CLIENT_ID, value the
    Client ID. Add again: TWITCH_CLIENT_SECRET with the Client Secret. Choose Deploy.
 4. **Browser, signed in to Twitch as you:** open the Worker's address with `/twitch/connect?key=<your word>` on the end.
-   The page says what each permission is for. Choose Continue to Twitch, then Authorize. Twitch lists four lines: Bits,
-   channel point rewards, subscriptions and letting a chat bot in. The page should say Connected to Twitch, with both
-   Doodle Request and channel point rewards "coming to this Worker".
-5. **Twitch, in a private window:** make the bot its own account at twitch.tv. The same email as yours is fine.
-6. **Same private window, signed in as the bot:** open the Worker's address with `/twitch/connect-bot?key=<your word>`
-   on the end and choose Authorize. The page should say The bot is connected.
-7. **Add the bot's name** to `bots` in `../config.js`, so the overlay gives it no welcome card and no Doodle Dude.
-8. **OBS:** add the same `&shop=<the Worker's address>&shopkey=<your word>` to the end of the Doodle Dudes source's address.
-9. **Browser, as you:** open the Worker's address with `/perks?key=<your word>` on the end. Press Make these rewards on
+   The page says what each permission is for. Choose Continue to Twitch, then Authorize. Twitch lists seven lines: Bits,
+   channel point rewards, subscriptions, letting a chat bot in, and three about chat (the bot using your account there,
+   reading it and posting in it). The page should say Connected to Twitch, with Doodle Request, channel point rewards and
+   chat all "coming to this Worker".
+5. **OBS:** add the same `&shop=<the Worker's address>&shopkey=<your word>` to the end of the Doodle Dudes source's address.
+6. **Browser, as you:** open the Worker's address with `/perks?key=<your word>` on the end. Press Make these rewards on
    Twitch, switched off. Don't make them by hand in Twitch: only the app that made a reward can give its points back.
-   Then type !perks in your chat to try the bot. When you're happy, press Turn the sub perks on.
-10. **Same page:** read the bot's messages. Each has its own button, and Tips and Doodle Slots start off. When you're happy
-    with them, press Turn the bot's messages on.
-11. **Twitch:** turn the Doodle Request Power-up on and try it once yourself: your own use shows on stream and costs you no
-    Bits. Suggested in the Power-up's settings (your call): a 15 minute cooldown and one per viewer per stream.
+   Then type !perks in your chat to try the bot: the answer comes from your account, starting with [Bot]. When you're
+   happy, press Turn the sub perks on.
+7. **Same page:** read the bot's messages. Each has its own button, and Tips and Doodle Slots start off. When you're happy
+   with them, press Turn the bot's messages on.
+8. **Twitch:** turn the Doodle Request Power-up on and try it once yourself: your own use shows on stream and costs you no
+   Bits. Suggested in the Power-up's settings (your call): a 15 minute cooldown and one per viewer per stream.
 
 Kept in the database: your Twitch sign-in, encrypted, and a scrambled viewer number for each free doodle used. To stop
-everything: Twitch > Settings > Connections > the app > Disconnect (and the same on the bot's account). Do step 4 again to start.
+everything: Twitch > Settings > Connections > the app > Disconnect. Do step 4 again to start.
 The bot's messages and how often it posts are in `src/bot-messages.js`; perk wording, costs and limits in `src/perks-config.js`.
 
 ## Settings

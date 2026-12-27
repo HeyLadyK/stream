@@ -11,7 +11,7 @@ import { getSetting } from "./twitch.js";
 import { put, helix, saveTokens } from "./tokens.js";
 import { say } from "./bot.js";
 
-export const NEEDS = ["channel:manage:redemptions", "channel:read:subscriptions", "channel:bot"];
+export const NEEDS = ["channel:manage:redemptions", "channel:read:subscriptions", "channel:bot", "user:bot", "user:read:chat", "user:write:chat"];
 const enc = new TextEncoder();
 const channel = env => getSetting(env.DB, "twitch_channel");
 export const rewardIds = async env => { try { return JSON.parse(await getSetting(env.DB, "reward_ids")) || {}; } catch (e) { return {}; } };

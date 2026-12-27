@@ -13,7 +13,7 @@
    Twitch Power-ups (Doodle Request) come in the same way: see twitch.js. */
 
 import { receiveTwitch, connect, done, statusLines } from "./twitch.js";
-import { connectBot, botDone, isBotDone, tick } from "./bot.js";
+import { tick } from "./bot.js";
 import { perksPage } from "./perks-page.js";
 
 const MAX_BODY = 256 * 1024;      // a real order message is far smaller
@@ -139,8 +139,7 @@ export default {
       if (path === "/fourthwall") return await receive(req, env);
       if (path === "/twitch") return await receiveTwitch(req, env, { store, tidy, tidyName, json, maxBody: MAX_BODY });
       if (path === "/twitch/connect") return await connect(url, env, sameKey);
-      if (path === "/twitch/connect-bot") return await connectBot(url, env, sameKey);
-      if (path === "/twitch/done") return await (isBotDone(url) ? botDone(url, env) : done(url, env));
+      if (path === "/twitch/done") return await done(url, env);
       if (path === "/perks") return await perksPage(req, url, env, sameKey);
       if (path === "/events") {
         if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...OPEN, "access-control-allow-methods": "GET" } });

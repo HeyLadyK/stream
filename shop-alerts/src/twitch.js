@@ -11,6 +11,7 @@
      GET  /twitch/done                       where Twitch sends her back; this signs up for the Power-up messages
      POST /twitch                            where Twitch sends Power-ups
    Her sign-in is kept, encrypted, by tokens.js (through onConnected in perks.js), for sub tiers and giving points back.
+   The same sign-in lets the chat bot (bot.js) read her chat and post from her account, each line starting with [Bot].
    Channel point redeems come the same way, as "redeem" cards: { type: "redeem", id, title, login, name, message }.
    The overlay skips them; the Doodle Dudes page uses them. */
 
@@ -19,15 +20,18 @@ import { onChat } from "./bot.js";
 
 const enc = new TextEncoder();
 const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
-const SCOPES = ["bits:read", "channel:manage:redemptions", "channel:read:subscriptions", "channel:bot"];
+const SCOPES = ["bits:read", "channel:manage:redemptions", "channel:read:subscriptions", "channel:bot", "user:bot", "user:read:chat", "user:write:chat"];
 const WHY = {   // what Twitch's permission screen lists, in plain words, for the page before it
   "bits:read": "See when someone uses Bits or the Doodle Request Power-up, so the doodle shows on stream.",
   "channel:manage:redemptions": "See channel point rewards being used, make the reward buttons you press on the perks page, and give a sub's point back.",
   "channel:read:subscriptions": "See who subscribes and at which tier, so sub perks go to the right people.",
-  "channel:bot": "Let your own bot account read and post in your chat."
+  "channel:bot": "Let this app into your chat, so the chat bot can work there.",
+  "user:bot": "Let this app's chat bot use your account in chat. It does nothing until you turn it on at /perks.",
+  "user:read:chat": "Read your chat, so someone typing !perks gets an answer, and the bot only posts when people are chatting.",
+  "user:write:chat": "Post in your chat from your account. Only the bot's messages, each starting with [Bot], and only after you turn them on at /perks."
 };
-const NAMES = { "channel.custom_power_up_redemption.add": "Doodle Request and other Power-ups", "channel.channel_points_custom_reward_redemption.add": "Channel point rewards" };
-const SUBSCRIBE = [{ type: "channel.custom_power_up_redemption.add", version: "1" }, { type: "channel.channel_points_custom_reward_redemption.add", version: "1" }];
+const NAMES = { "channel.custom_power_up_redemption.add": "Doodle Request and other Power-ups", "channel.channel_points_custom_reward_redemption.add": "Channel point rewards", "channel.chat.message": "Chat, for the bot and !perks" };
+const SUBSCRIBE = [{ type: "channel.custom_power_up_redemption.add", version: "1" }, { type: "channel.channel_points_custom_reward_redemption.add", version: "1" }, { type: "channel.chat.message", version: "1", reader: true }];
 const MAX_AGE = 10 * 60000;   // Twitch's advice: turn away anything older than 10 minutes (a replay)
 
 async function hmac(key, text) {
@@ -127,6 +131,7 @@ export async function connect(url, env, sameKey) {
     "Twitch will ask you to allow this app. Here is what each line on its screen is for:",
     ...SCOPES.map(s => "<b>" + esc(s) + "</b>: " + esc(WHY[s])),
     "Your sign-in is kept in this Worker's database, encrypted, so it can check sub tiers and give points back. It is never shown on any page or sent anywhere else.",
+    "The chat bot posts from your own account, and every message it writes starts with [Bot] so viewers know you didn't type it. It stays quiet until you turn it on at /perks.",
     "To disconnect later: on Twitch, Settings > Connections, find the app and choose Disconnect. Everything that needs it stops.",
     `<a id="go" href="${esc(go)}" style="font-weight:bold">Continue to Twitch</a> (this link works for 15 minutes)`]);
 }
@@ -157,10 +162,11 @@ export async function done(url, env, f = fetch) {
   for (const s of SUBSCRIBE) {
     const r = await f("https://api.twitch.tv/helix/eventsub/subscriptions", { method: "POST",
       headers: { authorization: "Bearer " + app, "client-id": id, "content-type": "application/json" },
-      body: JSON.stringify({ type: s.type, version: s.version, condition: { broadcaster_user_id: me.id },
+      body: JSON.stringify({ type: s.type, version: s.version, condition: s.reader ? { broadcaster_user_id: me.id, user_id: me.id } : { broadcaster_user_id: me.id },
         transport: { method: "webhook", callback: url.origin + "/twitch", secret: await eventsubSecret(env) } }) });
     results.push({ name: NAMES[s.type] || s.type, ok: r.status === 202 || r.status === 409, again: r.status === 409, said: r.status });
-  }   // each is its own request, so Doodle Request works even if Twitch refuses the other
+    if (s.reader) { await setSetting(env.DB, "bot_hears", results.at(-1).ok ? "yes" : "no (Twitch said " + r.status + ")"); await setSetting(env.DB, "origin", url.origin); }
+  }   // each is its own request, so Doodle Request works even if Twitch refuses another
   const all = results.every(x => x.ok), any = results.some(x => x.ok);
   if (all && results.every(x => x.again)) await setSetting(env.DB, "twitch_status", "connected");
   return page(all ? "Connected to Twitch" : any ? "Partly connected" : "Not connected yet", [
