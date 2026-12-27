@@ -653,7 +653,7 @@ function ticker() {   // the line along the bottom: what's on now, then where to
   const up = doodles[0], song = nowRadio && nowRadio.type === "decades" && decNow ? decNow : null;
   const bits = [
     "MIC OFF · SAY HI IN CHAT",
-    up ? `NOW DRAWING: ${up.text}, for ${up.user}` : "",   // only while a doodle request is up
+    up && !GAME ? `NOW DRAWING: ${up.text}, for ${up.user}` : "",   // only while a doodle request is up, and not in the gaming layout
     `DOODLE REQUESTS: ${DOODLE_HOW} for a ${DOODLE_MIN}-minute sketch${doodles.length ? ` (${doodles.length} in line)` : ""}`,
     nowSt ? `NOW ON TV: ${nowSt.name}${nowEp ? ", " + epName(nowEp) : ""}` : "",
     !DESK && soundMode === "radio" && nowRadio ? `ON THE RADIO: ${nowRadio.name}${song ? ", " + songLine(song) : ""}` : "",
