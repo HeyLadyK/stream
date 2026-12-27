@@ -123,7 +123,7 @@ class Dude {
     if (this.mode === "rest") { this.t -= dt; if (this.t <= 0) this.go(); }
     if (this.mode !== "rest") {
       const v = SPEED * (this.glide ? 1.35 : 1) * dt, d = this.to - this.x; this.dir = d < 0 ? -1 : 1;
-      if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } this.mode = "rest"; this.t = rnd(REST[0], REST[1]); if (hidden(this.x)) this.t = 1.5; }
+      if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } this.mode = "rest"; this.t = rnd(REST[0], REST[1]); if (hidden(this.x)) this.t = 5; }
       else { this.x += Math.sign(d) * v; if (!this.glide) { this.step += dt / 0.3; const f = Math.floor(this.step) % 4; pose = f === 0 ? "walk1" : f === 2 ? "walk2" : "stand"; if (f % 2) y = -2; } }
     }
     if (this.hops > 0) { this.hopT += dt / 0.62; pose = "hop"; if (this.hopT >= 1) { this.hopT = 0; this.hops--; } else y = -HOP * Math.sin(Math.PI * this.hopT); }
@@ -143,7 +143,7 @@ function spot(me) {
   let best = me.x, score = -1e9;
   for (let i = 0; i < 40; i++) {
     const x = rnd(LANE.x1, LANE.x2); let near = 1e9; actors.forEach(o => { if (o !== me && o.mode !== "leave") near = Math.min(near, Math.abs((o.mode === "walk" ? o.to : o.x) - x)); });
-    const s = Math.min(near, 130) - (hidden(x) ? 200 : 0) - (Math.abs(x - me.x) < 90 ? 40 : 0) + Math.random() * 12;
+    const s = Math.min(near, 130) - (hidden(x) ? 60 : 0) - (Math.abs(x - me.x) < 90 ? 40 : 0) + Math.random() * 12;
     if (s > score) { score = s; best = x; }
   }
   return best;
@@ -154,7 +154,8 @@ function show(k, at) {   // bring him on, from the left edge (or already standin
   if (a) { a.mode = "walk"; a.go(); return a; }
   const here = [...actors.values()].filter(o => o.mode !== "leave");
   if (here.length >= MOST) here.sort((p, q) => (p.rec().at || 0) - (q.rec().at || 0)).slice(0, here.length - MOST + 1).forEach(o => { o.leave(); });
-  a = new Dude(k, at == null ? -SIZE / 2 : at); actors.set(k, a); return a;
+  const line = Math.min(...[...actors.values()].filter(o => o.x < 0 && o.mode !== "leave").map(o => o.x - 95), -SIZE / 2);   // several at once come on in single file
+  a = new Dude(k, at == null ? line : at); actors.set(k, a); return a;
 }
 function sync() {   // after a reload, or when the other scene's page changed something
   S = read(); if (!ready) return;
