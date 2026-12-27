@@ -971,7 +971,7 @@ const FX = {
     const c = pic("fart") || cutout("shocked", 230); c.classList.add("fartpic");
     // over a commercial, clip or card it goes smaller, low on the left, so most of what's playing stays in view
     const over = !!popups.children.length, high = !!fartLayer.querySelector(".fartpic.low");   // a second one at once goes higher up
-    const x = over ? P.x - 60 : P.x + 80 + rand(P.w - 420), y = over ? (high ? P.y + 10 : P.y + P.h - 330) : P.y + 120 + rand(P.h - 420); if (over && !high) c.classList.add("low");
+    const x = over ? P.x - 60 : P.x + 80 + rand(P.w - 420), y = over ? (high ? P.y - 60 : P.y + P.h - 330) : P.y + 120 + rand(P.h - 420); if (over && !high) c.classList.add("low");
     c.style.cssText += `;position:absolute;left:${x}px;top:${y}px;transform:rotate(${rand(14) - 7}deg)` + (over ? ";width:225px" : ""); fartLayer.appendChild(c);
     c.animate([{ transform: "scale(.2) rotate(-20deg)" }, { transform: "scale(1.08) rotate(4deg)" }, { transform: "scale(1) rotate(-3deg)" }], { duration: INOUT, easing: "ease-out" });
     const tag = el("div", "tag", `${user} did it`); tag.style.cssText = `position:absolute;left:${x}px;top:${y + (over ? 230 : 300)}px;background:#111;color:#fff;font:28px/1 VT323,monospace;padding:4px 10px`; fartLayer.appendChild(tag);
