@@ -34,6 +34,7 @@ note. Twitch sends it straight to this Worker, with no Streamer.bot.
 4. **Browser:** open the Worker's address with `/twitch/connect?key=<your word>` on the end. Twitch asks you to allow
    the app to see your Bits (bits:read). Choose Authorize. The page should say Connected to Twitch.
 5. **Twitch:** turn the Doodle Request Power-up on. Try it once yourself: your own use shows on stream too and costs you no Bits.
+   Suggested in the Power-up's settings (your call): a 15 minute cooldown and one per viewer per stream.
 
 The Worker's own page then says "Twitch Power-ups: connected". If you ever disconnect the app on Twitch
 (Settings > Connections), Power-ups stop; do step 4 again to start them.
