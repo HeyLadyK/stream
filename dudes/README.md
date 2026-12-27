@@ -1,19 +1,19 @@
-# The dudes (viewer characters, their own OBS source)
+# The Doodle Dudes (viewer characters, their own OBS source)
 
 https://heyladyk.github.io/stream/dudes/ puts a little character along the bottom of the stream for each viewer who chats. It's a page of its own, so it isn't on stream until you add it to OBS. Test page with buttons: https://heyladyk.github.io/stream/dudes/#demo. The gray shapes are stand-ins until Lady K's drawings are in.
 
 ## How it works for viewers
 
-- The first time someone chats, a plain dude walks out with their name over his head. It's free and nobody has to do anything. Chat bots don't get one.
+- The first time someone chats, a plain Doodle Dude walks out with their name over his head. It's free and nobody has to do anything. Chat bots don't get one.
 - **Customize my dude**: the viewer types the parts they want, like `banana, grumpy`. Anything they haven't picked yet is filled in at random, and parts they picked before stay. `surprise` changes everything. Extras go on the same way (`top hat`) and come off with `no top hat`.
 - Small misspellings work. Words it doesn't know are skipped, and if nothing in the text matches, he gets a surprise part so the points aren't wasted.
 - **Grow my dude** makes him a size bigger, three times at most.
-- He hops when his viewer chats. At most 12 stay on screen (`most`); an extra one sends off a quiet plain one first, and that dude comes back when his viewer chats.
-- Dudes are kept in OBS's browser storage, so on a later stream he comes back the way he was the first time his viewer chats. Plain ones not seen for 60 days are forgotten.
+- He hops when his viewer chats. At most 12 stay on screen (`most`); an extra one sends off a quiet plain one first, and that Doodle Dude comes back when his viewer chats.
+- Doodle Dudes are kept in OBS's browser storage, so on a later stream he comes back the way he was the first time his viewer chats. Plain ones not seen for 60 days are forgotten.
 
 ## In OBS
 
-Add a **Browser** source to the drawing scene with the address above, width 1920, height 1080. Put it at the **top** of the Sources list, above the overlay. Leave **Shutdown source when not visible** unticked, so a redeem during a break still counts. The gaming scene gets its own source with https://heyladyk.github.io/stream/dudes/?game=1. Both share the same dudes.
+Add a **Browser** source to the drawing scene with the address above, width 1920, height 1080. Put it at the **top** of the Sources list, above the overlay. Leave **Shutdown source when not visible** unticked, so a redeem during a break still counts. The gaming scene gets its own source with https://heyladyk.github.io/stream/dudes/?game=1. Both share the same Doodle Dudes.
 
 They stay on a strip above the taskbar: never over the iPad picture or game, the ticker or the chat, and they pass behind doodle notes.
 

@@ -17,7 +17,7 @@ window.HLK_DUDES_DEMO = api => {
     const r = (api.S().who[name.toLowerCase()] || {}), L = api.looks(r); tell(`${name} redeemed "${title}"${text ? `: ${text}` : ""}. Now: ${api.TYPES.map(t => L[t]).join(", ")}${Object.values(r.g || {}).map(g => ", " + g).join("")}${r.big ? `, grown ${r.big}x` : ""}`); };
   const type = (name, text, badges = "") => { api.irc({ cmd: "PRIVMSG", prefix: `${name.toLowerCase()}!x@x`, text, tags: { "display-name": name, badges, id: "demo" + Math.random() } }); tell(`${name}: ${text}`); };
 
-  panel.appendChild(el("p", "", "The gray shapes are only stand-ins for Lady K's drawings. Nothing here touches the stream."));
+  panel.appendChild(el("p", "", "These are the Doodle Dudes. The gray shapes are only stand-ins for Lady K's drawings. Nothing here touches the stream."));
   const nav = el("p"); [["Drawing layout", "?#demo", !api.GAME], ["Gaming layout", "?game=1#demo", api.GAME]].forEach(([t, h, on], i) => { if (i) nav.append(" \u00b7 "); if (on) nav.append(el("b", "", t)); else { const a = el("a", "", t); a.href = h; nav.append(a); } }); panel.appendChild(nav);
   let d = row("1. Pick a viewer");
   people.slice(0, 5).forEach(p => { const b = btn(d, p, () => { who = p; d0.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }); if (p === who) b.className = "on"; }); const d0 = d;

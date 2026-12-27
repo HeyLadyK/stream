@@ -1,4 +1,4 @@
-/* Lady K's dudes: a little character for each viewer, strolling along the bottom of the stream. Everyone gets a plain one
+/* Lady K's Doodle Dudes: a little character for each viewer, strolling along the bottom of the stream. Everyone gets a plain one
    the first time they chat; channel points change his parts or make him bigger. A page of its own, so the overlay doesn't know about it and nothing here can change the overlay.
    Settings: dudes-config.js. Rewards come from Streamer.bot (the same connection the overlay uses); chat is read
    anonymously from Twitch, only to make a dude hop when his viewer says something. */
@@ -363,6 +363,6 @@ async function start() {
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot();
 }
 const api = { irc, redeemed, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PARTS, GEAR, VOCAB, REWARDS: D.rewards || {}, KEY, GAME, FIT, LANE };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=3"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=4"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();

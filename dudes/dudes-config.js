@@ -1,8 +1,8 @@
-/* Lady K's dudes: every setting for the little viewer characters (dudes/index.html). The Twitch channel and the
+/* Lady K's Doodle Dudes: every setting for the little viewer characters (dudes/index.html). The Twitch channel and the
    Streamer.bot address come from ../config.js. Refresh the source in OBS after a change. */
 window.HLK_DUDES = {
   // ---------- WHO GETS ONE ----------
-  // free: true gives everyone a plain dude the first time they chat. He's remembered, and comes back on later streams
+  // free: true gives everyone a plain Doodle Dude the first time they chat. He's remembered, and comes back on later streams
   // the first time they chat. skip: accounts that never get one (chat bots). Lady K gets hers by typing !dude.
   free: true,
   skip: ["nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "wizebot", "soundalerts", "sery_bot", "kofistreambot",
@@ -43,7 +43,7 @@ window.HLK_DUDES = {
       "bird feet": { file: "", words: ["bird", "chicken", "talons"] }
     }
   },
-  plain: { body: "heart", face: "happy", hands: "gloves", legs: "boots" },   // the free dude
+  plain: { body: "heart", face: "happy", hands: "gloves", legs: "boots" },   // the free Doodle Dude
 
   // Extras, typed in the same reward ("banana, grumpy, top hat"). They stay on until the viewer types "no top hat".
   // slot: head sits on top of whatever body he has, neck goes on the body, hand goes with his hand, feet goes on both feet.
@@ -59,7 +59,7 @@ window.HLK_DUDES = {
   size: 170,             // the canvas's height on stream, in pixels (he's about two thirds of it; the rest is hat room)
   sizeInGame: 150,       // the same in the gaming layout (?game=1), where there's a little less room
   growth: [1, 1.13, 1.26, 1.38],   // how big he is after each "Grow my dude"
-  most: 12,              // dudes on screen at once; one more sends off a quiet plain one first
+  most: 12,              // Doodle Dudes on screen at once; one more sends off a quiet plain one first
   walkSpeed: 36,         // pixels a second
   restSeconds: [9, 26],  // how long he stands around between strolls (shortest, longest)
   hopHeight: 22,
