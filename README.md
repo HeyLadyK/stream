@@ -219,3 +219,21 @@ https://heyladyk.github.io/stream/cover.html covers only the iPad picture in the
 - It remembers which cover is up if the source reloads or chat drops. The drawing pencil hides while either is up. The full-screen Starting Soon and Be Right Back scenes work as before.
 - **OBS:** add a **Browser** source with that address, 1920 × 1080, in your drawing scene. Put it above the AirPlay source and the drawing pencil, and below the overlay, so the Etch A Sketch frame sits on top of it.
 - **If chat isn't working:** click the eye next to the source in OBS to hide it (and again to show it). Hiding it with the eye overrides !brb.
+
+## The dudes (viewer characters, their own source)
+
+https://heyladyk.github.io/stream/dudes/ puts a little character along the bottom of the stream for each viewer who redeems one. It's a page of its own, so it isn't on stream until you add it to OBS, and the overlay doesn't know about it. Test page with buttons: https://heyladyk.github.io/stream/dudes/#demo. The gray block on sticks is a stand-in until Lady K's drawings are in.
+
+**In OBS:** add a **Browser** source to the drawing scene with that address, width 1920, height 1080. Put it at the **top** of the Sources list, above the overlay. Leave **Shutdown source when not visible** unticked, so a redeem during a break still counts. The gaming scene gets its own source with https://heyladyk.github.io/stream/dudes/?game=1. Both share the same dudes.
+
+**Rewards** (titles in `dudes/dudes-config.js`, matched like the overlay's; Streamer.bot has to be running with its WebSocket Server on):
+- **Send in my dude** sends him out with the viewer's name over his head.
+- **Top hat**, **Roller skates**, **Balloon** and **Bow tie** put that on him. If the viewer has no dude yet, he comes out wearing it.
+- One thing per spot: a second hat swaps with the first. Gear is kept in OBS's browser storage, so on a later stream he comes back dressed the first time his viewer chats.
+- He hops when his viewer chats. At most 10 stay on screen (`most`); an extra one sends off whoever has been quiet the longest, and that dude comes back when they chat.
+
+**For Lady K and her mods in chat:** `!dude` sends out your own, `!dude top hat` dresses him, `!dude give @name top hat` gives gear to a viewer, `!dude bye @name` sends one home for the day, `!dudes off` and `!dudes on` clear and bring back everyone. Viewers can't use these.
+
+They stay on a strip above the taskbar: never over the iPad picture or game, the ticker or the chat, and they pass behind doodle notes.
+
+**Drawings:** square PNGs with see-through backgrounds, all from one canvas, facing right, feet on the line 94% of the way down. Put small copies in `dudes/art/` and name them under `art` and `gear` in `dudes/dudes-config.js`.
