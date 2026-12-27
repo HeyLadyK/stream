@@ -41,6 +41,9 @@ async function hmac(key, text) {
 // the secret Twitch signs with: made from the client secret, so Lady K has one fewer thing to copy
 export const eventsubSecret = env => hmac(String(env.TWITCH_CLIENT_SECRET || ""), "lady-k eventsub");
 const ready = env => !!(env.TWITCH_CLIENT_ID && env.TWITCH_CLIENT_SECRET && String(env.TWITCH_CLIENT_SECRET).length >= 10);
+// which of the two Twitch settings Cloudflare doesn't have, by name only (never a value)
+export const twitchMissing = env => [!env.TWITCH_CLIENT_ID && "TWITCH_CLIENT_ID", !(env.TWITCH_CLIENT_SECRET && String(env.TWITCH_CLIENT_SECRET).length >= 10) && "TWITCH_CLIENT_SECRET"].filter(Boolean);
+const missingLine = env => "Missing in Cloudflare (Settings > Variables and Secrets, add as a Secret): " + twitchMissing(env).join(" and ") + ".";
 
 async function sameHex(a, b) {   // constant-time comparison
   const [x, y] = await Promise.all([a, b].map(s => crypto.subtle.digest("SHA-256", enc.encode(String(s || "")))));
@@ -122,7 +125,7 @@ const page = (title, lines, status = 200) => new Response(
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export async function connect(url, env, sameKey) {
-  if (!ready(env)) return page("Twitch app not set up", ["Add TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET in Cloudflare first (Settings > Variables and Secrets)."], 503);
+  if (!ready(env)) return page("Twitch app not set up", [missingLine(env)], 503);
   if (!(await sameKey(url.searchParams.get("key"), env.OVERLAY_KEY))) return page("Wrong key", ["Put your overlay key after key= in the address."], 401);
   const q = new URLSearchParams({ response_type: "code", client_id: env.TWITCH_CLIENT_ID, redirect_uri: url.origin + "/twitch/done",
     scope: SCOPES.join(" "), state: await newState(env), force_verify: "true" });
@@ -137,7 +140,7 @@ export async function connect(url, env, sameKey) {
 }
 
 export async function done(url, env, f = fetch) {
-  if (!ready(env)) return page("Twitch app not set up", ["Add TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET in Cloudflare first."], 503);
+  if (!ready(env)) return page("Twitch app not set up", [missingLine(env)], 503);
   if (url.searchParams.get("error")) return page("Not connected", ["Twitch said: " + esc(url.searchParams.get("error_description") || url.searchParams.get("error")).slice(0, 120)], 400);
   if (!(await goodState(env, url.searchParams.get("state")))) return page("That link ran out", ["Open the connect address again and allow the app within 15 minutes."], 400);
   const code = url.searchParams.get("code");
@@ -175,7 +178,7 @@ export async function done(url, env, f = fetch) {
 }
 
 export async function statusLines(env) {
-  if (!ready(env)) return "Twitch app set: no (only needed for Power-ups)\n";
+  if (!ready(env)) return "Twitch app set: NO, missing " + twitchMissing(env).join(" and ") + " (only needed for Twitch)\n";
   const login = env.DB ? await getSetting(env.DB, "twitch_login") : "";
   const st = env.DB ? await getSetting(env.DB, "twitch_status") : "";
   return "Twitch app set: yes\nTwitch Power-ups: " + (login ? `${st || "unknown"} (${login})` : "not connected yet") + "\n";

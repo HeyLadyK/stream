@@ -37,6 +37,7 @@ Nothing posts in chat and no reward is made until you press its button in steps 
 2. **Twitch:** choose Manage on the new app. Copy the Client ID. Choose New Secret and copy the Client Secret.
 3. **Cloudflare:** the Worker > Settings > Variables and Secrets > Add. Type Secret, name TWITCH_CLIENT_ID, value the
    Client ID. Add again: TWITCH_CLIENT_SECRET with the Client Secret. Choose Deploy.
+   Add every setting as a Secret, not Text. If one ever goes missing, /health and the /perks page name it.
 4. **Browser, signed in to Twitch as you:** open the Worker's address with `/twitch/connect?key=<your word>` on the end.
    The page says what each permission is for. Choose Continue to Twitch, then Authorize. Twitch lists seven lines: Bits,
    channel point rewards, subscriptions, letting a chat bot in, and three about chat (the bot using your account there,

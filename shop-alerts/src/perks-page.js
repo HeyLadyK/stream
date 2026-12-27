@@ -1,6 +1,6 @@
 /* /perks?key=<overlay key>: Lady K's page for the sub perks and the bot. Looking changes nothing; every change is a button. */
 import { PERKS } from "./perks-config.js";
-import { getSetting } from "./twitch.js";
+import { getSetting, twitchMissing } from "./twitch.js";
 import { put, helix } from "./tokens.js";
 import { NEEDS, rewardIds, makeRewards, switchRewards, wanted } from "./perks.js";
 import { BOT } from "./bot-messages.js";
@@ -11,7 +11,7 @@ export async function perksPage(req, url, env, sameKey, f = fetch) {
   let key = url.searchParams.get("key"), act = "", said = [];
   if (req.method === "POST") { const b = new URLSearchParams(await req.text()); key = b.get("key"); act = b.get("do"); }
   if (!(await sameKey(key, env.OVERLAY_KEY))) return page("Wrong key", ["Put your overlay key after key= in the address."], 401);
-  if (!env.TWITCH_CLIENT_ID || !env.TWITCH_CLIENT_SECRET) return page("Sub perks", ["The Twitch app isn't set up in Cloudflare yet."], 503);
+  if (twitchMissing(env).length) return page("Sub perks", ["Cloudflare is missing " + twitchMissing(env).join(" and ") + ". Add it in the Worker's Settings > Variables and Secrets, as a Secret, then reload this page."], 503);
   const get = k => getSetting(env.DB, k), me = await get("twitch_channel");
   if (act === "make") said = await makeRewards(env, f);
   if (act === "on" || act === "off") { const ok = await switchRewards(env, true, act === "on", f); if (act === "off" || ok) await put(env.DB, "perks_on", act === "on" ? "yes" : "no"); said = [ok ? "Sub perks are " + act + "." : act === "on" ? "Not turned on: make the rewards first." : "The bot is quiet, but Twitch didn't switch both rewards off. Check them in Twitch."]; }

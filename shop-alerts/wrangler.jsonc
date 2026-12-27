@@ -9,5 +9,7 @@
     { "binding": "DB", "database_name": "lady-k-shop-alerts" }
   ],
   "triggers": { "crons": ["*/5 * * * *"] },
-  "observability": { "enabled": false }
+  "observability": { "enabled": false },
+  // keep anything typed in Cloudflare's Variables and Secrets as plain text when this file deploys (secrets are always kept)
+  "keep_vars": true
 }

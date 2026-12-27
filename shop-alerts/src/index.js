@@ -141,8 +141,16 @@ async function menuUsed(req, url, env) {
   return json({ ok: true, result: await menuEnded(env, b.id, b.picked === true) }, 200, OPEN);
 }
 
+// Settings pasted into Cloudflare can carry a stray space or line break: read the Twitch two without it
+function tidyEnv(env) {
+  const e = Object.create(env || {});
+  for (const k of ["TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET"]) e[k] = String((env && env[k]) || "").trim();
+  return e;
+}
+
 export default {
   async fetch(req, env) {
+    env = tidyEnv(env);
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
     try {
@@ -167,5 +175,5 @@ export default {
       return json({ error: "something went wrong here" }, 500);
     }
   },
-  async scheduled(event, env, ctx) { ctx.waitUntil(tick(env)); }   // the chat bot's timer (bot.js)
+  async scheduled(event, env, ctx) { ctx.waitUntil(tick(tidyEnv(env))); }   // the chat bot's timer (bot.js)
 };
