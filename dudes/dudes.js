@@ -51,6 +51,7 @@ const STANDIN = {   // simple test shapes, not art
   "gear/top hat": `<rect x="790" y="250" width="420" height="330" ${BLUE}/><rect x="650" y="560" width="700" height="80" ${BLUE}/>`,
   "gear/crown": `<path d="M720 640V330L860 470L1000 270L1140 470L1280 330V640Z" fill="#f2c230" stroke="#7a5a10" stroke-width="34" stroke-linejoin="round"/>`,
   "gear/bow tie": `<path d="M830 1210L1000 1280L830 1350Z M1170 1210L1000 1280L1170 1350Z" ${BLUE}/>`,
+  "extra/cloud": `<path d="M720 1190A150 150 0 0 1 730 890A210 210 0 0 1 1110 800A180 180 0 0 1 1330 960A130 130 0 0 1 1290 1190Z" ${GRAY}/>`,
   "gear/balloon": `<path d="M1590 1270L1700 830" fill="none" stroke="#3c5876" stroke-width="22"/><circle cx="1700" cy="640" r="200" ${BLUE}/>`,
   "gear/roller skates": `<rect x="1050" y="1690" width="270" height="110" ${BLUE}/><circle cx="1110" cy="1845" r="36" fill="#3c5876"/><circle cx="1260" cy="1845" r="36" fill="#3c5876"/>`
 };
@@ -316,15 +317,16 @@ function next() {
   }
 }
 const SKIP = new Set([...(D.skip || []), ...(C.bots || [])].map(low));
-function chatted(login, name, mine, uid, sure) {   // he hops. The first time someone chats they get a plain one, free; on later streams the same one comes back
+function chatted(login, name, mine, uid, sure, words, id) {   // he hops. The first time someone chats they get a plain one, free; on later streams the same one comes back
   S = read(); let k = find(login, name), r = S.who[k];
   if (!r && (D.free === false || mine || SKIP.has(low(login)) || S.off)) return;
-  if (r && r.bye && Date.now() - r.bye < BYE) return;
+  if (r && r.bye && Date.now() - r.bye < BYE) return; const asked = Date.now();
   const on = info => {   // info: what the Worker says about this viewer, or null when it can't say (then everyone gets one)
     if (D.followersOnly !== false && !sure && info && info.follows === false) return;
     S = read(); r = S.who[k = find(login, name)]; const had = actors.has(k), tell = !had && !mine && info && info.customize && untold(r);
     if (tell || !r || !isOut(r) || Date.now() - (r.at || 0) > 20000) change(s => { let x; [k, x] = touch(s, login, name); if (tell) x.told = Date.now(); });
     const a = show(k); if (a && had) a.hop(1); else if (a && tell) greet(a);
+    if (a && words && !unsaid.some(([test, at]) => at > asked && test({ id }, a))) a.say(words, id);
   };
   const wait = actors.has(k) ? null : about(uid); if (wait) wait.then(on); else on(null);
 }
@@ -352,6 +354,56 @@ function bubble(a) {   // he has stopped at the left: the words come up beside h
 }
 function hush(a) { if (telling !== a) return; telling = null; $("hint").classList.remove("up"); }
 function sendOff(login) { let k; change(s => { k = find(login, login); const r = s.who[k]; if (r) { r.out = false; r.bye = Date.now(); } }); const a = actors.get(k); if (a) a.leave(); }
+
+/* ---------- the FART reward: the viewer's own dude does it ---------- */
+// It's Lady K's own reward, heard from Streamer.bot like the others (its title comes from redeemTitles in ../config.js), so there is
+// nothing to set up. The overlay plays the sound, and each time it picks one it moves its place in "hlk-fart" in the storage both
+// pages share. That's the cue here, so he goes when the sound does, even if other alerts were in line first. This page plays no sound.
+const GAS = D.fart || {}, FARTS = new Set(Object.entries(C.redeemTitles || {}).filter(([, v]) => v === "fart").map(([t]) => squash(t))), PUFF = GAS.puffAfter == null ? .6 : GAS.puffAfter;
+const cue = () => { try { return localStorage.getItem("hlk-fart"); } catch (e) { return null; } }; let heard = cue(), heardAt = 0; const gas = [], gassed = [];
+const bound = id => { try { return ((C.redeems || {})[id] || JSON.parse(localStorage.getItem("hlk-binds") || "{}")[id]) === "fart"; } catch (e) { return false; } };   // linked in the overlay with !bind fart
+function gassy(login, name, src) {
+  if (GAS.on === false) return; S = read(); const k = find(login, name), now = Date.now();
+  if (gassed.some(g => g.k === k && g.src !== src && now - g.at < 10000)) return; gassed.push({ k, src, at: now }); if (gassed.length > 20) gassed.shift();
+  gas.push({ k, at: now, wait: heard == null ? 1500 : 20000 }); if (now - heardAt < 1500) { heardAt = 0; toot(gas.shift().k); } sniff();
+}
+function sniff() {   // has the overlay just started a sound? With no overlay about, he goes without one
+  const c = cue(), now = Date.now(); if (c !== heard) { heard = c; if (gas.length) toot(gas.shift().k); else heardAt = now; }
+  while (gas.length && now - gas[0].at > gas[0].wait) toot(gas.shift().k);
+}
+function toot(k) { const a = actors.get(k); if (!S.off && a) a.toot(); }
+// With fartDudes on in ../config.js the overlay shows no face picture. It asks here first ("hlk-fart-cue": whose turn it is); the answer
+// ("hlk-fart-ans") says he's on screen and how long until the puff, so the sound lands on it. No answer: the overlay writes the name instead.
+let lastCue = null;
+function called() {
+  let raw = null, q; try { raw = localStorage.getItem("hlk-fart-cue"); } catch (e) {} if (raw === lastCue) return; lastCue = raw;
+  try { q = JSON.parse(raw); } catch (e) {} if (!q || !q.id || Date.now() - q.at > 3000 || GAS.on === false) return; S = read();
+  let k = find(q.user, q.user); if (!actors.has(k)) k = [...actors.keys()].find(x => low((S.who[x] || {}).n) === low(q.user)) || k;
+  for (let i = gas.length - 1; i >= 0; i--) if (gas[i].k === k) gas.splice(i, 1); gassed.push({ k, src: "cue", at: Date.now() }); heardAt = 0;
+  toot(k); const a = actors.get(k); if (a && a.gas) try { localStorage.setItem("hlk-fart-ans", JSON.stringify({ id: q.id, wait: Math.round(Math.max(0, PUFF - a.gas.t) * 1000) })); } catch (e) {}
+}
+
+/* ---------- what they say in chat, in a small bubble by their own dude ---------- */
+// Plain text only. It comes up a moment after it's typed, so a chat bot that deletes messages gets there first, and it goes at once when the
+// message is deleted or its viewer is timed out or banned. He stands still while it's up. It never covers a doodle note, another bubble or the drawing.
+const SAY = D.chat === false ? 0 : (D.chatSeconds || 9) * 1000, SAYWAIT = (D.chatWaitSeconds == null ? 1 : D.chatWaitSeconds) * 1000, talk = $("talk"); talk.style.top = LANE.top + "px"; let noteBoxes = [];
+function spoken(m) {   // a chat line as he'd say it, or "" when there's nothing to show
+  let t = m.text.replace(/^\u0001ACTION /, "").replace(/\u0001$/, ""); const c = [...t];
+  String(m.tags.emotes || "").split("/").forEach(e => (e.split(":")[1] || "").split(",").forEach(r => { const [a, b] = r.split("-").map(Number); for (let i = a; i <= b && i < c.length; i++) c[i] = ""; }));   // emotes would only show as their code names
+  t = c.join("").replace(/(https?:\/\/|www\.)\S+/gi, "(link)").replace(/\b[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|net|org|tv|gg|ly|io|co|me|xyz|link|shop|ru|info)(\/\S*)?\b/gi, "(link)").replace(/[\p{C}]/gu, " ").replace(/(\p{M})\p{M}+/gu, "$1").replace(/\s+/g, " ").trim();
+  const max = D.chatLetters || 80; if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(t)) return ""; const l = [...t]; return l.length <= max ? t : l.slice(0, max).join("").replace(/\s+\S{0,12}$/, "") + "\u2026";
+}
+function unsay(test) { actors.forEach(a => { if (a.words && test(a.words, a)) a.quiet(); }); unsaid.push([test, Date.now()]); if (unsaid.length > 20) unsaid.shift(); }
+const unsaid = [];   // a message can be deleted while the Worker is still being asked about its viewer
+function place(a, b) {   // the first spot that's free: over his name, else low down beside him. False when there's none
+  const W = LANE.right, H = LANE.floor - LANE.top, busy = [...noteBoxes], hit = (l, t, w, h) => busy.some(r => l < r[2] + 4 && l + w > r[0] - 4 && t < r[3] + 4 && t + h > r[1] - 4);
+  actors.forEach(o => { if (o !== a && o.words && o.words.rect) busy.push(o.words.rect); }); const hint = $("hint"); if (hint.classList.contains("up")) busy.push([hint.offsetLeft, hint.offsetTop - LANE.top, hint.offsetLeft + hint.offsetWidth, hint.offsetTop - LANE.top + hint.offsetHeight]);
+  const set = (cls, l, t, w, h) => { b.className = "say " + cls; b.style.left = l + "px"; b.style.top = t + "px"; b.style.setProperty("--tail", Math.max(12, Math.min(w - 12, a.x - l)) + "px"); a.words.rect = [l, t, l + w, t + h]; return true; };
+  const lines = Math.min(2, Math.floor((a.tagY - 17) / 20)); if (lines > 0) { b.className = "say over"; b.style.setProperty("--lines", lines); const w = b.offsetWidth, h = b.offsetHeight, t = a.tagY - h - 7;
+    if (t >= 0) for (const s of [.5, .25, .75, .08, .92]) { const l = Math.max(4, Math.min(W - w - 4, a.x - w * s)); if (!hit(l, t, w, h)) return set("over", l, t, w, h); } }
+  b.className = "say low"; const w = b.offsetWidth, h = b.offsetHeight, t = H - h - 3, side = a.box * .3; if (a.x + side + w < W - 4 && !hit(a.x + side, t, w, h)) return set("low right", a.x + side, t, w, h);
+  if (a.x - side - w > 4 && !hit(a.x - side - w, t, w, h)) return set("low left", a.x - side - w, t, w, h); return false;
+}
 
 /* ---------- a dude on screen ---------- */
 const actors = new Map();
@@ -391,12 +443,35 @@ class Dude {
     const n = this.rec().n || this.k; this.tag.replaceChildren(document.createTextNode(n.length > 18 ? n.slice(0, 17) + "\u2026" : n)); if (extra) this.tag.append(" ", el("b", "", (off ? "" : "+ ") + extra));
     this.half = this.tag.offsetWidth / 2; clearTimeout(this.nt); if (extra) this.nt = setTimeout(() => this.name(), 6000);
   }
-  hop(n, now) { if (this.act || this.mode === "leave" || (!now && Date.now() - this.lastHop < 4000)) return; this.lastHop = Date.now(); this.hops = Math.max(this.hops, n); }
+  hop(n, now) { if (this.act || this.gas || this.mode === "leave" || (!now && Date.now() - this.lastHop < 4000)) return; this.lastHop = Date.now(); this.hops = Math.max(this.hops, n); }
   go() { this.to = spot(this); this.mode = "walk"; if (Math.abs(this.to - this.x) > 2) this.dir = this.to > this.x ? 1 : -1; }
-  leave() { hush(this); if (this.act) { this.act.steps = []; this.act.bye = true; return; } this.mode = "leave"; this.to = -SIZE * 1.4; this.dir = -1; this.hops = 0; }
+  say(text, id) { if (!SAY || !text || this.mode === "leave") return; this.quiet(); const now = Date.now(); this.words = { text, id, from: now + SAYWAIT, next: 0, coming: this.x < 85 }; }
+  quiet() { const w = this.words; if (!w) return; this.words = null; if (w.el) { w.el.classList.remove("up"); setTimeout(() => w.el.remove(), 500); } }
+  chat() {
+    const w = this.words, now = Date.now(); if (w.el) { if (now > w.until) this.quiet(); return; }
+    if (now < w.from || now < w.next) return; if (now - w.from > (w.coming ? 15000 : 7000)) return this.quiet();   // no free spot in time: old words are worse than none
+    if (this.act || this.gas || this.mode === "leave" || this.x < 85 || (telling === this && this.mode !== "rest")) return; w.next = now + 500;
+    const b = el("div", "say"); b.append(el("span", "", w.text)); talk.append(b); if (!place(this, b)) { b.remove(); return; }
+    w.el = b; w.until = now + SAY; void b.offsetWidth; b.classList.add("up"); if (telling !== this) this.mode = "rest"; this.t = Math.max(this.mode === "rest" ? this.t : 0, SAY / 1000 + .5);
+  }
+  // he stops, gets bigger so everyone sees whose he is, bends forward, and a small cloud puffs out behind. Then back to his own size and on he walks
+  toot() {
+    if (this.act || this.gas || this.mode === "leave") return; hush(this); this.quiet(); this.hops = 0; this.hopT = 0;
+    const tall = this.box * (FEET - this.top / U), big = Math.max(1, Math.min(GAS.size || 1.6, (LANE.floor - LANE.top - 32) / tall)), R = LANE.right, x = this.x;
+    if (x < 200) this.dir = -1; else if (x > R - 200) this.dir = 1;   // near an edge he turns, so the cloud has room
+    this.gas = { t: 0, at: Date.now(), big, x0: x, x1: Math.max(125, Math.min(R - 125, x)), end: PUFF + 1.9 };
+    const c = this.puff = el("div", "puff"), i = el("img"), [x1, y1, x2, y2] = BOX["extra/cloud"], z = 1 / Math.max(x2 - x1, y2 - y1, 300); i.alt = ""; i.src = PIC["extra/cloud"];
+    Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); c.append(i); this.node.prepend(c);
+    front.appendChild(this.node); this.node.classList.add("loud"); this.name();   // in front of the doodle notes for these few seconds
+  }
+  calm(on) {
+    if (!this.gas) return; this.gas = null; this.puff.remove(); this.node.classList.remove("loud"); this.tag.style.top = this.tagY + "px"; if (!on) return;
+    yard.appendChild(this.node); this.name(); this.go();
+  }
+  leave() { hush(this); this.quiet(); this.calm(true); if (this.act) { this.act.steps = []; this.act.bye = true; return; } this.mode = "leave"; this.to = -SIZE * 1.4; this.dir = -1; this.hops = 0; }
   // his turn: up from the bottom (or out of nowhere), dressed one thing at a time, then down again
   star(q, here) {
-    hush(this);
+    hush(this); this.quiet(); this.calm();
     const s0 = this.box / BIG; this.act = q; q.x0 = this.x; q.s0 = s0; q.phase = here ? "rise" : "in"; q.t = 0; this.hops = 0; this.hopT = 0; this.dir = 1; this.mode = "rest"; this.t = 0;
     front.appendChild(this.node); this.node.classList.add("big");
     if (!here && q.steps[0].fly && PART(q.steps[0].fly) === "body") { this.dress(); this.piece(); } else { this.dress(); if (!here) this.fig.classList.add("fade"); }
@@ -421,10 +496,22 @@ class Dude {
     this.fig.classList.remove("fade", "gone"); this.node.classList.remove("big"); yard.appendChild(this.node); this.dress(); if (q.note) this.name(q.note, /^(no |\S+ is for subs)/.test(q.note)); if (q.bye || S.off) this.leave(); else { this.go(); this.hop(1, true); } setTimeout(next, 800);
   }
   tick(dt) {
+    if (this.words) this.chat();
     let y = 0, swing = 0, arms = 0, lean = 0, big = 1;
-    if (this.act) { const [h, s] = this.turn(dt); y = -h; big = s; this.step += dt * 1.6; if (this.act) { arms = 5 * Math.sin(this.step); lean = .8 * Math.sin(this.step * .7); this.tag.style.top = LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - 38 + "px"; } } const u = this.u, f = this.f;
-    if (!this.act && this.mode === "rest") { this.t -= dt; if (this.t <= 0) { hush(this); this.go(); } }
-    if (!this.act && this.mode !== "rest") {
+    if (this.act) { const [h, s] = this.turn(dt); y = -h; big = s; this.step += dt * 1.6; if (this.act) { arms = 5 * Math.sin(this.step); lean = .8 * Math.sin(this.step * .7); this.tag.style.top = LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - 38 + "px"; } } const u = this.u, f = this.f, g = this.gas; let bend = 0;
+    if (g) {
+      if (!g.t && Date.now() - g.at > 3000) this.calm(true);   // the page was asleep, and the sound is long over
+      else {
+        const e = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }, t = g.t += dt, q = t - PUFF, kick = q > 0 ? Math.exp(-q * 3) : 0, grown = e(t / .4);
+        big = 1 + (g.big - 1) * grown * (1 - e((t - g.end) / .6)); bend = e((t - PUFF + .4) / .38) * (1 - e((t - g.end + .3) / .5)); this.x = g.x0 + (g.x1 - g.x0) * grown;
+        lean = 34 * bend + 6 * kick * Math.sin(q * 24); y = -7 * kick * Math.abs(Math.sin(q * 12)); swing = -7 * bend;
+        const w = this.box * g.big, s = this.puff.style, far = w * (.2 + .24 * (1 - Math.exp(-Math.max(0, q) * 2.6))), size = w * .3;
+        s.width = s.height = px(size); s.opacity = q > 0 ? 1 - e((q - 1.2) / .8) : 0; s.transform = `translate(${px(-this.dir * far - size / 2)}, ${px(LANE.floor - LANE.top - w * .27 - size / 2 - 16 * e(q / 2))}) scale(${this.dir * (.25 + .75 * e(q / .35))}, ${.25 + .75 * e(q / .35)})`;
+        this.tag.style.top = Math.max(1, LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - 30) + "px"; if (t > g.end + .6) this.calm(true);
+      }
+    }
+    if (!this.act && !g && this.mode === "rest") { this.t -= dt; if (this.t <= 0) { hush(this); this.go(); } }
+    if (!this.act && !g && this.mode !== "rest") {
       const v = SPEED * (this.glide ? 1.35 : 1) * dt, d = this.to - this.x; this.dir = d < 0 ? -1 : 1;
       if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } this.mode = "rest"; if (telling === this) { this.dir = 1; this.t = HINT; bubble(this); } else this.t = hidden(this.x) ? 5 : rnd(REST[0], REST[1]); }
       else { this.x += Math.sign(d) * v; if (this.glide) lean = 3; else { this.step += dt * 4.6; const w = Math.sin(this.step); swing = 23 * w; arms = 13 * w; y = -2.5 * Math.abs(Math.cos(this.step)); lean = 1.6 * w; } }
@@ -436,12 +523,12 @@ class Dude {
     this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, 0) rotate(${swing.toFixed(1)}deg)`;
     this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, 0) rotate(${(-swing).toFixed(1)}deg)`;
     this.torso.style.transform = `translate(0, ${px(f.dy * u)}) rotate(${lean.toFixed(1)}deg)`;
-    this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u)}, 0) rotate(${(-arms - 55 * up).toFixed(1)}deg)`;
-    this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u)}, 0) rotate(${(-arms + 55 * up).toFixed(1)}deg) scaleX(-1)`;
+    this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u)}, 0) rotate(${(-arms - 55 * up + 22 * bend).toFixed(1)}deg)`;
+    this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u)}, 0) rotate(${(-arms + 55 * up - 22 * bend).toFixed(1)}deg) scaleX(-1)`;
     const inn = Math.max(0, Math.min(1, 1 + this.x / (SIZE / 2)));   // the name stays readable at the edges, and slides off with him when he goes
     this.tag.style.left = Math.max(0, this.half + 4 - this.x) * inn + Math.min(0, LANE.right - 6 - this.half - this.x) + "px";
   }
-  remove() { hush(this); clearTimeout(this.nt); this.node.remove(); if (actors.get(this.k) === this) actors.delete(this.k); }
+  remove() { hush(this); this.quiet(); clearTimeout(this.nt); this.node.remove(); if (actors.get(this.k) === this) actors.delete(this.k); }
 }
 // a place to stand: away from the others, and not behind a doodle note if there's room elsewhere
 let covered = [];   // [left, right] of each note
@@ -486,9 +573,10 @@ function notes() {
   mask();
 }
 function mask() {
-  const box = $("notes"), W = LANE.right, H = LANE.floor + 6 - LANE.top; covered = [];
+  const box = $("notes"), W = LANE.right, H = LANE.floor + 6 - LANE.top; covered = []; noteBoxes = [];
   let path = `M0 0H${W}V${H}H0Z`;
   [...box.children].forEach(n => { const w = n.offsetWidth + 6, h = n.offsetHeight + 6, cx = box.offsetLeft + n.offsetLeft + n.offsetWidth / 2, cy = box.offsetTop + n.offsetTop + n.offsetHeight / 2 - LANE.top, c = Math.cos(n._r), s = Math.sin(n._r);
+    const ex = (w * Math.abs(c) + h * Math.abs(s)) / 2, ey = (w * Math.abs(s) + h * Math.abs(c)) / 2; noteBoxes.push([cx - ex, cy - ey, cx + ex, cy + ey]);
     const pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => `${(cx + x * c - y * s).toFixed(1)} ${(cy + x * s + y * c).toFixed(1)}`);
     path += `M${pts.join("L")}Z`; covered.push([cx - w / 2, cx + w / 2]); });
   yard.style.clipPath = covered.length ? `path(evenodd, "${path}")` : "";
@@ -498,9 +586,10 @@ function mask() {
 const rewards = {}; for (const [k, v] of Object.entries(REWARDS)) rewards[squash(k)] = v;
 let botUp = false;
 function redeemed(d) {   // a Streamer.bot RewardRedemption
-  const title = (d.reward && d.reward.title) || d.rewardTitle || d.title || "", what = rewards[squash(title)]; if (!what) return false;
-  if (workerUp) return true;
+  const title = (d.reward && d.reward.title) || d.rewardTitle || d.title || "", what = rewards[squash(title)];
   const u = d.user || {}, name = d.user_name || d.userName || u.name || u.display_name || d.displayName || "", login = d.user_login || d.userLogin || u.login || name, id = d.id || d.redemptionId;
+  if (FARTS.has(squash(title))) { gassy(login, name, "sb"); return true; }
+  if (!what) return false; if (workerUp) return true;
   redeem(what, login, name, d.user_input || d.userInput || d.input || "", id ? "sb" + id : null, "sb"); return true;
 }
 // For Lady K and her mods: !dude · !dude banana, grumpy · !dude give @name banana · !dude grow @name · !dude bye @name · !dudes off · !dudes on
@@ -526,6 +615,8 @@ function parse(raw) {
   out.prefix = m[1]; out.cmd = m[2]; out.text = m[4] || ""; return out;
 }
 function irc(m) {
+  if (m.cmd === "CLEARMSG") return unsay(w => w.id && w.id === m.tags["target-msg-id"]);   // one message deleted
+  if (m.cmd === "CLEARCHAT") return unsay((w, a) => !m.text || a.k === low(m.text));   // a timeout or a ban, or the whole chat cleared
   if (m.cmd !== "PRIVMSG") return; const login = (m.prefix || "").split("!")[0], name = m.tags["display-name"] || login;
   const marks = m.tags.badges || "", mine = /broadcaster/.test(marks), rid = m.tags["custom-reward-id"];
   if (mine && /^\s*\[bot\]/i.test(m.text)) return;   // the chat bot posts from Lady K's own account: those lines aren't her talking
@@ -533,11 +624,11 @@ function irc(m) {
   if (rid) {   // a reward with text, straight from chat: it carries the reward's id but not its name, so it has to be linked once
     if (S.pend && Date.now() - S.pend[1] < 300000) change(s => { if (s.pend) { s.links[rid] = s.pend[0]; delete s.pend; } });
     const kind = S.links[rid]; if (kind && !botUp && !workerUp) return redeem(kind, login, name, m.text, m.tags.id ? "irc" + m.tags.id : null, "irc");
-    if (kind) return;
+    if (kind) return; if (!botUp && bound(rid)) gassy(login, name, "irc");
   }
   const boss = /broadcaster|moderator/.test(marks); if (boss && command(m.text, login, name, m.tags.id)) return;
   if (LOOKWORD && low(m.text).split(/\s/)[0] === LOOKWORD) { board(boss); return chatted(login, name, mine, m.tags["user-id"], boss || sub); }
-  if (!picked(login, name, m.text, sub)) chatted(login, name, mine, m.tags["user-id"], boss || sub);
+  if (!picked(login, name, m.text, sub)) chatted(login, name, mine, m.tags["user-id"], boss || sub, rid || /^\s*!/.test(m.text) || (mine && !D.chatMine) ? "" : spoken(m), m.tags.id);
 }
 function chat(channel) {
   let ws, tries = 0;
@@ -588,16 +679,16 @@ const dressAll = () => actors.forEach(a => a.dress());
 async function start() {
   notes(); setInterval(notes, 1000); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { mask(); actors.forEach(a => a.name()); });
   const all = []; TYPES.forEach(t => Object.entries(PARTS[t] || {}).forEach(([n, d]) => all.push(loadPart(t, n, d.file)))); Object.entries(GEAR).forEach(([n, d]) => all.push(loadPart("gear", n, d.file)));
-  await Promise.all(all);
+  all.push(loadPart("extra", "cloud", GAS.cloud)); await Promise.all(all);
   change(s => { for (const [k, r] of Object.entries(s.who)) if (isPlain(r) && !r.bye && Date.now() - (r.at || 0) > 60 * 86400000) delete s.who[k]; });   // plain ones nobody has used in two months
   change(s => { s.menus = s.menus.filter(m => Date.now() - Math.max(m.at, m.until) < 1800000); });
   ready = true; sync(); requestAnimationFrame(frame); setInterval(menus, 500);
   setInterval(() => actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); }), 30000);   // quiet for a long while: he strolls off
-  addEventListener("storage", e => { if (e.key === KEY) sync(); });
+  addEventListener("storage", e => { if (e.key === KEY) sync(); if (e.key === "hlk-fart-cue") called(); if (e.key === "hlk-fart") sniff(); }); setInterval(() => { called(); sniff(); }, 120);
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker();
 }
 const api = { pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=10"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=11"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();

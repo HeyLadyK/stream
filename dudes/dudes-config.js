@@ -96,6 +96,27 @@ window.HLK_DUDES = {
   dropSeconds: 1,             // the drop to the bottom
   showWaiting: 4,             // this many can wait for their turn. Any more than that change on the spot, so nobody waits for minutes
 
+  // ---------- WHAT THEY SAY ----------
+  // When someone chats, a small bubble by their own one shows what they typed. Commands, menu picks, text typed for a reward and the
+  // chat bot's lines never show, emotes are left out and a web address shows as "(link)". It goes at once if the message is deleted or its
+  // viewer is timed out or banned.
+  chat: true,
+  chatSeconds: 9,        // how long it stays up. A new message takes the place of the old one
+  chatWaitSeconds: 1,    // it waits this long first, so a bot that deletes messages gets there before it shows
+  chatLetters: 80,       // longer messages are cut short with ...
+  chatMine: false,       // true shows Lady K's own messages too
+
+  // ---------- THE FART REWARD ----------
+  // When a viewer redeems FART their own one stops, gets bigger with his name up, bends forward and a small cloud puffs out behind, along
+  // with the overlay's sound. The reward's title is in ../config.js, and so is fartDudes: turn it on when these go live on stream, and the
+  // overlay stops showing its face picture. Nobody on screen for that viewer: the overlay writes their name instead.
+  fart: {
+    on: true,
+    cloud: "",         // Lady K's drawing of the cloud, "art/cloud.png". "" shows a plain gray stand-in
+    size: 1.6,         // how much bigger he gets, at most (a tall one with a hat gets a little less, to stay below the drawing)
+    puffAfter: 0.6     // seconds from the sound's cue to the puff: the time he gets to grow and bend
+  },
+
   // ---------- HOW THEY BEHAVE ----------
   size: 170,             // the canvas's height on stream, in pixels (he's about two thirds of it; the rest is hat room)
   sizeInGame: 150,       // the same in the gaming layout (?game=1), where there's a little less room

@@ -34,12 +34,21 @@
   .dude .gone { animation: fade .5s reverse both; }
   .dude.big .fig { z-index: 1; }   /* a part floats past in front of the name, not behind it */
   .dude.big .tag { font-size: 30px; padding: 2px 10px 4px; }
+  .dude .puff { position: absolute; left: 0; top: 0; opacity: 0; } .dude .puff img { position: absolute; }
+  .dude.loud .tag { font-size: 28px; padding: 1px 9px 3px; }
   .dude .tag { position: absolute; white-space: nowrap; transform: translateX(-50%); padding: 1px 7px 2px; background: #2a1a0e; color: #efe3c4; font: 20px/1 VT323, monospace; border-radius: 3px; }
   .dude .tag b { font-weight: normal; color: #ffd27a; }
   /* what a new viewer's dude says, beside him in the strip he walks on */
   #hint { position: absolute; opacity: 0; transition: opacity .6s; pointer-events: none; white-space: nowrap; padding: 6px 14px 8px; background: #efe3c4; color: #2a1a0e; border: 3px solid #2a1a0e; border-radius: 16px; box-shadow: 3px 4px 0 rgba(0,0,0,.35); font: 28px/1 VT323, monospace; }
   #hint.up { opacity: 1; } #hint b { font-weight: normal; color: #b0432d; }
   #hint::before, #hint::after { content: ""; position: absolute; right: 100%; top: 10px; border: 9px solid transparent; border-right: 16px solid #2a1a0e; border-left: 0; } #hint::after { top: 13px; margin-right: -4px; border-width: 6px 11px 6px 0; border-right-color: #efe3c4; }
+  /* what someone typed in chat, by their own dude */
+  #talk { position: absolute; left: 0; pointer-events: none; }
+  .say { position: absolute; opacity: 0; transition: opacity .4s; width: max-content; max-width: 236px; padding: 4px 9px 6px; background: #fffaf0; color: #2a1a0e; border: 2px solid #2a1a0e; border-radius: 11px; font: 22px/20px VT323, monospace; }
+  .say.up { opacity: 1; } .say.low { max-width: 300px; }
+  .say span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); overflow: hidden; overflow-wrap: anywhere; } .say.low span { display: block; white-space: nowrap; text-overflow: ellipsis; }
+  .say::after { content: ""; position: absolute; width: 9px; height: 9px; background: inherit; border: solid #2a1a0e; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .say.over::after { left: calc(var(--tail, 50%) - 8px); bottom: -7px; } .say.right::after { left: -7px; top: 9px; transform: rotate(135deg); } .say.left::after { right: -7px; top: 9px; transform: rotate(-45deg); }
   /* the pick menu, in the corner left of the drawing */
   #menu { position: absolute; opacity: 0; transition: opacity .8s; pointer-events: none; padding: 0 0 6px; background: #efe3c4; color: #2a1a0e; border: 3px solid #2a1a0e; border-radius: 6px; box-shadow: 4px 5px 0 rgba(0,0,0,.35); font: 22px/1 VT323, monospace; overflow: hidden; }
   #menu.up { opacity: 1; }
@@ -80,14 +89,15 @@
   <div id="back" hidden></div>
   <div id="notes" aria-hidden="true"></div>
   <div id="yard"></div>
+  <div id="talk"></div>
   <div id="hint"></div>
   <div id="menu"></div>
   <div id="show"></div>
 </div>
 <div id="panel" hidden></div>
-<script src="../config.js?v=68"></script>
+<script src="../config.js?v=69"></script>
 <script src="../shop.js?v=3"></script>
-<script src="dudes-config.js?v=12"></script>
-<script src="dudes.js?v=18"></script>
+<script src="dudes-config.js?v=13"></script>
+<script src="dudes.js?v=19"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 window.HLK_DUDES_DEMO = api => {
   const $ = id => document.getElementById(id), stage = $("stage"), panel = $("panel"), back = $("back");
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const f = el("iframe"); f.title = "The overlay's demo"; f.src = "../index.html" + (api.GAME ? "?game=1" : "") + "#demo"; back.appendChild(f); back.hidden = false; panel.hidden = false;
+  const f = el("iframe"); f.title = "The overlay's demo"; f.src = "../index.html" + (api.GAME ? "?game=1&dudes=1" : "?dudes=1") + "#demo"; back.appendChild(f); back.hidden = false; panel.hidden = false;
   const fit = () => { const s = Math.min(1, document.documentElement.clientWidth / 1920); stage.style.transform = `scale(${s})`; panel.style.top = Math.round(1080 * s) + "px"; };
   addEventListener("resize", fit); fit();
   const people = ["moonbeam_mo", "TapeHead88", "GlitterGhoul", "radarlove", "orbit_olive", "vhs_val", "cosmic_carl", "a_very_long_viewer_name", "Pip", "regular_rita", "sleepy_sam", "late_larry", "one_more_mo", "last_in_line"];
@@ -26,6 +26,12 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "A new follower says hi (he says how to dress him)", () => { api.pretend({ follows: true, customize: true }); type(fresh(), "hello, first time here!"); });
   btn(d, "The same with the reward off (no bubble)", () => { api.pretend({ follows: true, customize: false }); type(fresh(), "hello!"); });
   btn(d, "Someone who doesn't follow says hi (no dude)", () => { api.pretend({ follows: false, customize: true }); const v = fresh(); type(v, "hello!"); setTimeout(() => { api.pretend({ follows: true }); tell(v + " doesn't follow, so nobody walks out"); }, 300); });
+  d = row("Their chat shows in a small bubble");
+  const LINES = ["that cat is so good", "love the colors in this one", "good morning from Ohio! first coffee of the day and a drawing stream", "how long have you been drawing?", "\u2615\u2615\u2615"]; let ln = 0;
+  btn(d, "Says something", () => type(who, LINES[ln++ % 5])); btn(d, "Says something long", () => type(who, "I tried drawing one of these last night and it took me three hours, how do you get the lines so smooth without lifting the pen?"));
+  btn(d, "Five chat at once", () => people.slice(0, 5).forEach((p, i) => setTimeout(() => type(p, LINES[i]), i * 400)));
+  btn(d, "Their last message is deleted", () => { const a = api.actors.get(who.toLowerCase()); if (a && a.words) api.irc({ cmd: "CLEARMSG", tags: { "target-msg-id": a.words.id }, text: "" }); tell(a && a.words === null ? "Gone from the screen too" : who + " has nothing up right now"); });
+  btn(d, "They're timed out", () => { api.irc({ cmd: "CLEARCHAT", tags: {}, text: who.toLowerCase() }); tell(who + " timed out: their words are gone"); });
   d = row(`3. They redeem "${CUSTOM}", and the pick menu pops up`);
   btn(d, "Redeem", () => redeem(who, CUSTOM)); btn(d, "Skip ahead: the minute is up", () => { api.change(s => s.menus.forEach(m => { m.until = Math.min(m.until, Date.now()); })); api.menus(); tell("The menu closes. Late picks count for a few more seconds, then he comes in"); });
   d = row("4. They pick by typing in chat");
@@ -40,7 +46,13 @@ window.HLK_DUDES_DEMO = api => {
   d = row("5. !menu, free for anyone, to look before spending points");
   btn(d, "A viewer types !menu", () => type("vhs_val", "!menu")); btn(d, "Lady K types !menu (no wait between)", () => type("LadyK", "!menu", "broadcaster/1")); btn(d, "Lady K types !dude menu (a try without a redeem)", () => type("LadyK", "!dude menu", "broadcaster/1"));
   d = row("6. They redeem " + GROW); btn(d, GROW, () => redeem(who, GROW));
-  d = row("7. More to try");
+  d = row("7. They redeem FART");
+  // (the overlay is opened with ?dudes=1, so it leaves its face picture out here even while the live one still shows it)
+  const fart = name => { const had = api.actors.has(name.toLowerCase()); api.redeemed({ user_login: name.toLowerCase(), user_name: name, reward: { id: "demo", title: "FART" }, id: "demo" + Math.random() }); try { const t = f.contentWindow.HLK_TEST; if (t && t.fart) t.fart(name); else press("Fart"); } catch (e) { press("Fart"); }
+    let n = 0; const fix = setInterval(() => { try { f.contentDocument.querySelectorAll(".tag").forEach(t => { if (/ did it$/.test(t.textContent)) t.textContent = name + " did it"; }); } catch (e) {} if (++n > 100) clearInterval(fix); }, 50);   // the overlay's own demo button makes up a name
+    tell(had ? name + " redeemed FART" : name + " redeemed FART with nobody on screen, so the overlay plays the sound and writes the name"); };
+  btn(d, "FART", () => fart(who)); btn(d, "Someone with nobody on screen", () => fart("just_lurking"));
+  d = row("8. More to try");
   btn(d, "A crowd: 14 viewers chat", () => people.forEach((p, i) => setTimeout(() => { type(p, "hello!"); if (i % 4) redeem(p, CUSTOM, "surprise" + (i % 3 ? ", " + Object.keys(api.GEAR)[i % Object.keys(api.GEAR).length] : "")); if (i % 5 === 1) redeem(p, GROW); }, i * 500)));
   btn(d, "Two redeem at once, and pick", () => { redeem("TapeHead88", CUSTOM); redeem("GlitterGhoul", CUSTOM); setTimeout(() => type("TapeHead88", "2 6"), 3000); setTimeout(() => type("GlitterGhoul", "3 5 7"), 5000); });
   btn(d, "Four come in at once (they take turns)", () => [["TapeHead88", "banana, sleepy"], ["GlitterGhoul", "top hat"], ["radarlove", "eyeball, grumpy, bow tie"], ["orbit_olive", "surprise"]].forEach(([p, t]) => redeem(p, CUSTOM, t)));
@@ -50,12 +62,12 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "Lady K types !dude", () => type("LadyK", "!dude", "broadcaster/1")); btn(d, "A viewer types !dudes off (ignored)", () => type("vhs_val", "!dudes off"));
   btn(d, "Start over", () => { localStorage.removeItem(api.KEY); location.reload(); });
   const press = t => { try { const b = [...f.contentDocument.querySelectorAll("#demoPanel button")].find(b => b.textContent === t); if (b) b.click(); tell(b ? `Overlay: ${t}` : "The overlay is still loading"); } catch (e) { tell("The overlay behind isn't reachable here"); } };
-  d = row("8. With the overlay's own alerts and notes");
+  d = row("9. With the overlay's own alerts and notes");
   (api.GAME ? [] : [["Add a doodle note", "Doodle request"], ["Take a doodle note off", "Mod types !done"]]).concat([["Hydrate alert", "Hydrate"], ["Magazine page", "Magazine page"], ["Horoscope", "Horoscope"], ["Shop tip", "Shop tip"], ["Commercial", "Commercial"], ["Flying saucer", "UFO"]]).forEach(([t, b]) => btn(d, t, () => press(b)));
 
   // try drawings straight from the iPad or PC: the files stay in this browser, nothing is uploaded
   const ORDER = [...api.TYPES.flatMap(t => Object.keys(api.PARTS[t]).map(n => [t, n])), ...Object.keys(api.GEAR).map(n => ["gear", n])];
-  d = row("9. Try your own drawings");
+  d = row("10. Try your own drawings");
   d.appendChild(el("p", "", "Pick the PNGs together. They're only shown on this page, never uploaded, and a reload clears them. A file with a part's name in it (banana, grumpy) goes to that part. Files numbered by Procreate are read in this order: " + ORDER.map(([, n], i) => `${i + 1} ${n}`).join(", ") + "."));
   const inp = el("input"); inp.type = "file"; inp.accept = "image/png,image/webp"; inp.multiple = true; inp.setAttribute("aria-label", "Your drawings"); d.appendChild(inp);
   const tried = el("div"); tried.id = "tried"; d.appendChild(tried);
