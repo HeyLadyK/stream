@@ -6,7 +6,7 @@ https://heyladyk.github.io/stream/dudes/ puts a little character along the botto
 
 - The first time someone chats, a plain Doodle Dude walks out with their name over his head. It's free and nobody has to do anything. Chat bots don't get one.
 - **Customize my dude** brings up a pick menu at the left, titled "Customize your dude", with the viewer's name and every body, face and accessory, numbered. They type numbers in chat: `2 5 8`, or `face 2, hat 1`, or the names (`banana, grumpy`). `no 8` takes something off, `surprise` picks for them. Nothing needs to be typed with the redeem itself.
-- Only the viewer who redeemed can pick. The menu stays up a minute, and every pick starts the minute again. Then it closes and he makes his entrance. Typing `done` closes it early. Picks count for 8 more seconds after it closes, because viewers see the stream a little late.
+- Only the viewer who redeemed can pick. The menu stays up a minute, and every pick starts the minute again. Then it closes and he makes his entrance. Typing `done` closes it early, and the menu says so in its own big line: he only changes once the menu closes. Picks count for 8 more seconds after it closes, because viewers see the stream a little late.
 - Two people redeeming at once share the menu: both names are on it, each with their own picks and their own minute (three at most, then the next one waits for a place).
 - They can redeem again any time to change one thing; the rest of him stays as it is. If they pick nothing he stays as he is, and with the shop-alerts Worker their points go back.
 - **!menu** is free for anyone: the same menu to look at, with the reward's name and cost over it. It's up 45 seconds, then rests 3 minutes. A redeemed menu always comes first.

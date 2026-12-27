@@ -62,7 +62,8 @@ window.HLK_DUDES = {
   // Lady K and her mods can type !dude menu to see it without a redeem.
   menu: true,
   menuTitle: "Customize your dude",
-  menuHow: "Type the numbers you want in chat, like {eg}. Type done to finish.",   // {eg} becomes numbers that are on the menu
+  menuHow: "Type the numbers you want in chat, like {eg}.",   // {eg} becomes numbers that are on the menu
+  menuDone: "Type done when you're finished",   // the big line: he only changes once they type done, or when the minute is up
   menuSeconds: 60,                 // how long it stays up. Every pick starts this again
   menuLateSeconds: 8,              // picks still count this long after it closes, because viewers see the stream a few seconds late
   menuNames: 3,                    // this many viewers can pick from it at once. Any more wait for a place
