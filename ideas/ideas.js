@@ -1,4 +1,4 @@
-/* Lady K's drawing idea machine. The first spin picks a theme for the flash sheet, every spin after that lands on one thing
+/* Doodle Slots, Lady K's drawing idea machine. The first spin picks a theme for the flash sheet, every spin after that lands on one thing
    to draw and one twist for it. It only moves when someone spins. A page of its own: nothing here can change the overlay.
    Ideas: ideas.txt. Settings: ideas-config.js. */
 (function (root) {
@@ -94,12 +94,12 @@ function pull() { lever.classList.add("pull"); setTimeout(() => lever.classList.
 const SAY = { big: "Big one", medium: "Medium", small: "Small" }, short = n => { const a = Array.from(String(n || "")); return a.length > 20 ? a.slice(0, 19).join("") + "\u2026" : a.join(""); };
 const showing = () => !mac.classList.contains("away");
 async function bring() { slip.classList.add("away"); if (!showing()) { mac.classList.remove("away"); await wait(IO); } }
-function top() { $("kicker").textContent = S.theme ? "Flash sheet" : "Drawing ideas"; $("theme").textContent = S.theme; $("theme").style.fontSize = S.theme.length > 18 ? "28px" : ""; }
+function top() { $("kicker").textContent = "Doodle Slots"; $("theme").textContent = S.theme; $("theme").style.fontSize = S.theme.length > 18 ? "28px" : ""; }
 function mode(list) { $("list").hidden = !list; $("face").hidden = list; $("face").style.display = list ? "none" : ""; if (!list) mac.style.top = M.y + "px"; }
 
 async function themeSpin(name, by) {
   const t = (name && lib.themes.find(x => squash(x.name) === squash(name))) || pickTheme(lib, S, Math.random), was = S.theme;
-  Object.assign(S, { theme: "", items: [] }); mode(false); $("face").classList.add("one"); $("kicker").textContent = "Theme for the next sheet"; $("theme").textContent = ""; $("what").textContent = ""; $("who").textContent = by ? "spun by " + short(by) : "";
+  Object.assign(S, { theme: "", items: [] }); mode(false); $("face").classList.add("one"); $("kicker").textContent = "Theme for the next sheet"; $("theme").textContent = "Doodle Slots"; $("theme").style.fontSize = ""; $("what").textContent = ""; $("who").textContent = by ? "spun by " + short(by) : "";
   still($("r1"), was); await bring(); pull(); await wait(.4);
   await roll($("r1"), was, some(lib.themes.map(x => x.name), 8, t.name), t.name, D.spinSeconds || 4.5);
   S.theme = t.name; S.themes.push(t.name); save(); $("what").textContent = "Theme picked";
@@ -153,7 +153,7 @@ const add = job => { if (line.length < 20) line.push(job); run(); };
 /* ---------- where spins come from ---------- */
 // A channel point redeem, from anywhere (the shop-alerts Worker will call this): { id, title, name, login }
 function redeemed(ev) {
-  if (!ev || squash(ev.title) !== squash(D.reward || "Spin for a Drawing")) return false;
+  if (!ev || squash(ev.title) !== squash(D.reward || "Doodle Slots")) return false;
   if (ev.id) { if (S.done.includes(ev.id)) return true; S.done.push(ev.id); save(); }
   add({ kind: "draw", by: String(ev.name || ev.login || "") }); return true;
 }
@@ -188,5 +188,5 @@ async function start() {
   slipNow(); if (DEMO) return root.HLK_IDEAS_DEMO && root.HLK_IDEAS_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan && lib.themes.length) chat(chan);
 }
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=3"; s.onload = start; s.onerror = start; document.body.appendChild(s); } else start();
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=4"; s.onload = start; s.onerror = start; document.body.appendChild(s); } else start();
 })(typeof window !== "undefined" ? window : globalThis);

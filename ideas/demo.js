@@ -1,4 +1,4 @@
-/* The test page for the drawing idea machine (ideas/#demo). The overlay's own demo runs behind it, and every button goes
+/* The test page for Doodle Slots (ideas/#demo). The overlay's own demo runs behind it, and every button goes
    through the same code a real redeem or a typed command would. Its sheet is saved apart from the real one. */
 window.HLK_IDEAS_DEMO = api => {
   const $ = id => document.getElementById(id), stage = $("stage"), panel = $("panel"), back = $("back");
@@ -9,7 +9,8 @@ window.HLK_IDEAS_DEMO = api => {
   const row = t => { panel.appendChild(el("h4", "", t)); const d = el("div"); panel.appendChild(d); return d; };
   const btn = (d, t, fn, cls) => { const b = el("button", cls || "", t); b.type = "button"; b.onclick = fn; d.appendChild(b); return b; };
   const type = t => { api.irc({ cmd: "PRIVMSG", text: t, tags: { badges: "broadcaster/1" } }); $("said").textContent = "Lady K types " + t; };
-  panel.appendChild(el("p", "", "A test page. Nothing here touches the stream or Twitch."));
+  panel.appendChild(el("h1", "", "Doodle Slots"));
+  panel.appendChild(el("p", "", "The test page for Doodle Slots. Nothing here touches the stream or Twitch. The sheet stays until a new theme is spun."));
   let d = row("Spin");
   btn(d, "A viewer redeems a spin", () => { const n = people[who++ % people.length]; api.redeemed({ id: "demo" + Math.random(), title: window.HLK_IDEAS.reward, name: n }); $("said").textContent = n + ' redeemed "' + window.HLK_IDEAS.reward + '"'; }, "go");
   btn(d, "New sheet, random theme", () => type("!theme"));

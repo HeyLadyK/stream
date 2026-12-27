@@ -1,16 +1,17 @@
-/* Lady K's drawing idea machine: every setting. The ideas themselves are in ideas.txt. The Twitch channel comes from
+/* Doodle Slots, Lady K's drawing idea machine: every setting. The ideas themselves are in ideas.txt. The Twitch channel comes from
    ../config.js. Refresh the source in OBS after a change. */
 window.HLK_IDEAS = {
   // ---------- TWITCH REWARD ----------
   // The reward's title in Twitch (capitals, spaces and punctuation don't matter). One reward does it all: the first spin on
   // an empty sheet picks the theme and then a drawing, every spin after that adds a drawing.
-  reward: "Spin for a Drawing",
+  reward: "Doodle Slots",
 
   // ---------- THE SHEET ----------
   // What a flash sheet is made of, in the order the machine deals it. After these, extra spins add small ones up to "most".
   plan: ["big", "medium", "medium", "small", "small", "small"],
   most: 12,
-  // A sheet stays until Lady K or a mod types !theme, so it can last one stream or several weeks.
+  // A sheet stays until Lady K or a mod types !theme, through refreshes and from stream to stream. That suits a monthly spin:
+  // !theme and the spins on the first stream of the month, then !drawn as each one is finished on the streams after it.
 
   // ---------- SPEEDS (seconds) ----------
   spinSeconds: 4.5,        // how long the words roll

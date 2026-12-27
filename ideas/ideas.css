@@ -1,4 +1,4 @@
-/* Lady K's drawing idea machine: plain shapes and type on the overlay's Gold Paint wall */
+/* Doodle Slots, Lady K's drawing idea machine: plain shapes and type on the overlay's Gold Paint wall */
 :root { --umber: #2a1a0e; --rust: #b0432d; --cream: #efe3c4; --gold: #cfa73b; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: transparent; }
@@ -46,6 +46,7 @@ body { overflow: hidden; }
 html.demo body { overflow: auto; background: #fff8e8; }
 #back { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; } #back iframe { border: 0; width: 1920px; height: 1544px; }
 #panel { position: absolute; left: 0; width: 100%; padding: 14px 18px 50px; font: 16px/1.45 Tahoma, "Segoe UI", Arial, sans-serif; color: #1d1a17; }
+#panel h1 { margin: 0 0 4px; font: 400 28px/1.1 "Fontdiner Swanky", sans-serif; color: #b0432d; }
 #panel h4 { margin: 16px 0 4px; font-size: 16px; } #panel p { margin: 4px 0; max-width: 880px; }
 #panel button, #panel select { font: inherit; margin: 3px 5px 3px 0; padding: 6px 12px; min-height: 40px; background: #efe3c4; border: 2px solid #2a1a0e; border-radius: 4px; cursor: pointer; color: inherit; }
 #panel button.go { background: #b0432d; color: #fff; } #panel button:focus-visible, #panel select:focus-visible { outline: 3px solid #2a8bd1; } #panel button:disabled { opacity: .5; cursor: default; }

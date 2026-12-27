@@ -1,5 +1,5 @@
-# LADY K'S DRAWING IDEAS
-# The slot machine reads this file. Change anything, save it, and refresh the page.
+# DOODLE SLOTS: LADY K'S DRAWING IDEAS
+# Doodle Slots reads this file. Change anything, save it, and refresh the page.
 #
 # == starts a theme (one flash sheet).
 # big, medium and small say how large the drawings under them are.
