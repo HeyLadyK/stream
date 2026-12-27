@@ -5,13 +5,21 @@ https://heyladyk.github.io/stream/dudes/ puts a little character along the botto
 ## How it works for viewers
 
 - The first time someone chats, a plain Doodle Dude walks out with their name over his head. It's free and nobody has to do anything. Chat bots don't get one.
-- **Customize my dude**: the viewer types a body, a face and any accessories, like `banana, grumpy, top hat`. If they name only a body or a face, the other one is a surprise the first time and stays as it is after that. `surprise` changes both and adds an accessory. `no top hat` takes the hat off. The arms and legs are the same on everyone.
-- **Subs can also pick the crown** (`banana, crown`), any tier. It's never put on by itself, and `no crown` takes it off. Anyone else who types it gets the rest of what they typed. It comes off when the sub ends.
+- **Customize my dude** brings up a pick menu at the left, titled "Customize your dude", with the viewer's name and every body, face and accessory, numbered. They type numbers in chat: `2 5 8`, or `face 2, hat 1`, or the names (`banana, grumpy`). `no 8` takes something off, `surprise` picks for them. Nothing needs to be typed with the redeem itself.
+- Only the viewer who redeemed can pick. The menu stays up a minute, and every pick starts the minute again. Then it closes and he makes his entrance. Typing `done` closes it early. Picks count for 8 more seconds after it closes, because viewers see the stream a little late.
+- Two people redeeming at once share the menu: both names are on it, each with their own picks and their own minute (three at most, then the next one waits for a place).
+- They can redeem again any time to change one thing; the rest of him stays as it is. If they pick nothing he stays as he is, and with the shop-alerts Worker their points go back.
+- **!menu** is free for anyone: the same menu to look at, with the reward's name and cost over it. It's up 45 seconds, then rests 3 minutes. A redeemed menu always comes first.
+- **Subs can also pick the crown**, any tier. It's never put on by itself. On anyone else's menu it says it's for subs. It comes off when the sub ends. The arms and legs are the same on everyone.
 - On that redeem he shows big at the left, the parts they picked float in one at a time, then he drops to the bottom and walks. Someone who only picks a hat sees the hat float onto the one they have. Redeems take turns, and the spot is left of where the overlay's alerts pop up, so both can show together. Size, spot and speed are under THE BIG ENTRANCE in `dudes-config.js`. A free plain one just walks in.
-- Small misspellings work. Words it doesn't know are skipped, and if nothing in the text matches, he gets a surprise body or face so the points aren't wasted.
+- Small misspellings work, and ordinary chat isn't taken for a pick.
 - **Grow my dude** makes him a size bigger, three times at most.
 - He hops when his viewer chats. At most 12 stay on screen (`most`); an extra one sends off a quiet plain one first, and that Doodle Dude comes back when his viewer chats.
 - Doodle Dudes are kept in OBS's browser storage, so on a later stream he comes back the way he was the first time his viewer chats. Plain ones not seen for 60 days are forgotten.
+
+## Parts that cost more
+
+A Twitch reward has one set price, so each price is its own reward. Under `tiers` in `dudes-config.js` the first one is Customize my dude at 300, and a second one is ready for 1,000 but hidden: it has no name and no parts. Give it a reward name, mark parts with `tier: "special"`, and make the reward (its place in `shop-alerts/src/perks-config.js` has `later: true`; take that off and give it the same name). Its redeem then brings up its own parts, and !menu shows both prices.
 
 ## In OBS
 
@@ -24,16 +32,17 @@ They stay on a strip above the taskbar: never over the iPad picture or game, the
 Reward titles are in `dudes-config.js`. Three ways, any one is enough:
 - **The shop-alerts Worker.** Add the same `?shop=<Worker address>&shopkey=<your word>` as the overlay's to this page's address in OBS (`?game=1&shop=...` for the gaming one). Once a redeem has come this way, the page stops counting the other two.
 - **Streamer.bot** running with its WebSocket Server on. Nothing else to set up.
-- **Chat alone, no Streamer.bot.** Both rewards need "Require Viewer to Enter Text" on, because only those show up in chat. Link each one once: type `!dudes link customize` in chat, then redeem that reward yourself. Then `!dudes link grow` and redeem the other.
+- **Chat alone, no Streamer.bot.** Both rewards need "Require Viewer to Enter Text" on, because only those show up in chat (anything typed that isn't a part brings up the menu). Link each one once: type `!dudes link customize` in chat, then redeem that reward yourself. Then `!dudes link grow` and redeem the other.
 
 ## For Lady K and her mods in chat
 
 - `!dude` sends out your own, `!dude banana, grumpy` dresses him, `!dude grow` makes him bigger
 - `!dude give @name banana` and `!dude grow @name` do the same for a viewer
+- `!dude menu` brings up the pick menu for you, to try it without a redeem; `!menu` works for you with no wait
 - `!dude bye @name` sends one home for the day
 - `!dudes off` and `!dudes on` clear and bring back everyone
 
-Viewers can't use these.
+Viewers can't use these, apart from !menu.
 
 ## Drawings
 

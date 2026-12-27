@@ -55,7 +55,7 @@ const STANDIN = {   // simple test shapes, not art
   "gear/roller skates": `<rect x="1050" y="1690" width="270" height="110" ${BLUE}/><circle cx="1110" cy="1845" r="36" fill="#3c5876"/><circle cx="1260" cy="1845" r="36" fill="#3c5876"/>`
 };
 const anyPart = { body: `<rect x="640" y="660" width="720" height="820" ${GRAY}/>`, face: STANDIN["face/happy"], hands: STANDIN["hands/gloves"], legs: STANDIN["legs/boots"], gear: `<rect x="860" y="380" width="280" height="260" ${BLUE}/>` };
-const PIC = {}, FIT = {}, TOPS = {};   // id -> the picture; for a body, where its edges are; how far down a drawing starts
+const PIC = {}, FIT = {}, TOPS = {}, BOX = {};   // id -> the picture; for a body, where its edges are; how far down a drawing starts
 function pixels(src) {   // which of 200 x 200 squares have anything drawn in them; null if the picture won't load
   return new Promise(res => { const i = new Image(); i.onerror = () => res(null); i.onload = () => { try {
     const n = 200, cv = document.createElement("canvas"); cv.width = cv.height = n; const x = cv.getContext("2d", { willReadFrequently: true }); x.drawImage(i, 0, 0, n, n);
@@ -81,7 +81,17 @@ async function loadPart(type, name, file) {   // a drawing that won't load falls
   if (!op && file) { src = svg(own); op = await pixels(src); }
   PIC[id] = src; if (type === "body") FIT[name] = fitBody(op);
   const t = op && first(0, 1990, 10, y => first(0, 1990, 10, x => op(x, y)) != null); TOPS[id] = t == null ? 640 : t;
+  if (t == null) { BOX[id] = [500, 500, 1500, 1500]; return; }   // where the drawing is on its canvas, so the menu can show it up close
+  const row = y => first(0, 1990, 10, x => op(x, y)) != null, col = x => first(0, 1990, 10, y => op(x, y)) != null; BOX[id] = [first(0, 1990, 10, col), t, first(1990, 0, -10, col) + 10, first(1990, 0, -10, row) + 10];
 }
+
+/* ---------- which redeem each part belongs to ---------- */
+// Twitch rewards each have one set price, so each price is a redeem of its own with its own parts (tiers in dudes-config.js). The
+// first one has every part that doesn't say otherwise. One with no reward name or no parts yet shows nowhere.
+const TIERS = D.tiers || { basic: { reward: Object.keys(D.rewards || {}).find(t => D.rewards[t] === "customize") || "Customize my dude", cost: 0 } }, BASIC = Object.keys(TIERS)[0];
+const partOf = (t, n) => (t === "gear" ? GEAR : PARTS[t] || {})[n] || {}, tierOf = (t, n) => TIERS[partOf(t, n).tier] ? partOf(t, n).tier : BASIC;
+const ITEMS = Object.keys(TIERS).filter(q => TIERS[q].reward).flatMap(q => [...PICK, "gear"].flatMap(t => Object.keys(t === "gear" ? GEAR : PARTS[t] || {}).filter(n => tierOf(t, n) === q).map(name => ({ q, t, name })))).map((x, i) => ({ ...x, n: i + 1 }));
+const REWARDS = { ...(D.rewards || {}) }; Object.entries(TIERS).forEach(([q, x]) => { if (x.reward) REWARDS[x.reward] = q === BASIC ? "customize" : "customize:" + q; });
 
 /* ---------- what a viewer typed ---------- */
 // "banana, grumpy, top hat" -> body banana, face grumpy, wearing the top hat. Small misspellings count; words that mean nothing here are skipped.
@@ -102,7 +112,7 @@ function near(s) {   // the closest word that's close enough, or null
     const ok = d <= 1.5 || (d === 2 && s.length >= 6 && v.w.length >= 6 && s[0] === v.w[0]); if (ok && d < bd) { bd = d; best = v; } });
   return best;
 }
-function read4(text) {
+function read4(text, small) {   // small: the only little words that may stand beside a pick (for chat, where people also just talk)
   const words = (String(text || "").slice(0, 200).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/['\u2019]/g, "").match(/[\p{L}\p{N}]+/gu) || []).slice(0, 24);
   const used = words.map(() => false), out = { parts: {}, gear: [], off: [], reroll: false, said: [] };
   const take = (v, i, n) => { for (let k = i; k < i + n; k++) used[k] = true;
@@ -111,14 +121,14 @@ function read4(text) {
   const pass = (n, look) => { for (let i = 0; i + n <= words.length; i++) { if (used.slice(i, i + n).some(Boolean)) continue; const v = look(words.slice(i, i + n).join(""), n); if (v) take(v, i, n); } };
   const exact = s => VOCAB.find(v => v.w === s); pass(2, exact); pass(1, exact);
   words.forEach((w, i) => { if (!used[i] && REROLL.has(w)) { used[i] = true; out.reroll = true; } });
-  words.forEach((w, i) => { if (FILLER.has(w)) used[i] = true; });
+  words.forEach((w, i) => { if ((small || FILLER).has(w)) used[i] = true; });
   pass(2, s => s.length >= 6 ? VOCAB.find(v => v.w.length >= 6 && apart(s, v.w) <= 1) : null); pass(1, near);
-  return out;
+  out.left = used.filter(u => !u).length; return out;
 }
 
 /* ---------- who has a dude and what he looks like: kept in this browser's storage (OBS keeps it between streams) ---------- */
 const KEY = DEMO ? "hlk-dudes-demo" : "hlk-dudes";
-const blank = () => ({ v: 2, off: false, who: {}, done: [], links: {}, shows: [] });
+const blank = () => ({ v: 2, off: false, who: {}, done: [], links: {}, shows: [], menus: [], board: { until: 0 } });
 let S = null;
 function read() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2 && s.who) return Object.assign(blank(), s); } catch (e) {} return S || blank(); }
 // read fresh, change, write: the drawing and gaming scenes can both be loaded, and both hear every redeem. A redeem is only
@@ -157,20 +167,23 @@ function badges(login, name, sub) {
   if (sub && ask && Date.now() - ask[1] < 60000) { asked.delete(k); const g = ask[0]; change(s => { const x = s.who[k], from = outfit(x); x.g = x.g || {}; x.g[GEAR[g].slot || g] = g; plan(s, k, from, ["gear/" + g], g); }); shows(); }   // the redeem got here before the line that says they're a sub: the crown floats in now
   else if (!sub && Object.values(r.g || {}).some(forSubs)) { change(s => { const g = s.who[k].g; Object.keys(g).forEach(sl => { if (forSubs(g[sl])) delete g[sl]; }); }); if (a && !a.act && a.mode !== "leave") a.dress(); }   // the sub ended
 }
-function redeem(kind, login, name, text, key, src, sub) {
-  if (!low(login) && !low(name)) return; let k, note = "", was = true;
+function redeem(what, login, name, text, key, src, sub) {   // what: grow, customize, or customize:<tier>
+  if (!low(login) && !low(name)) return; let k, note = "", was = true; const [kind, tier = BASIC] = what.split(":"), mine = (t, n) => tierOf(t, n) === tier;
+  if (kind === "customize" && MENU && !/^(cmd|menu)$/.test(src || "cmd")) { const w = read4(text); if (!w.said.length && !w.reroll) return openMenu(login, name, key, src, tier); }   // nothing typed with it: the menu pops up
   change(s => {
-    const id = find(login, name); if (!once(s, key || `${id}:${kind}:${text}:${Math.floor(Date.now() / 5000)}`, id, kind, src || "cmd")) { k = null; return; }
+    const id = find(login, name); if (!once(s, key || `${id}:${kind}:${text}:${Math.floor(Date.now() / 5000)}`, id, src === "menu" ? "picks" : kind, src || "cmd")) { k = null; return; }
     let r; [k, r] = touch(s, login, name); const roll = dice(key || id + Date.now());
     if (kind === "grow") { const top = GROW.length - 1; was = (r.big || 0) < top; r.big = Math.min(top, (r.big || 0) + 1); note = was ? "bigger" : "full size already"; return; }
-    const want = read4(text), subOk = sub || badge.get(k), no = subOk ? null : want.gear.find(forSubs), from = outfit(r), now = from.L, had = r.p || {}, p = Object.assign({}, had, want.parts), got = [];
-    const other = t => { const rest = Object.keys(PARTS[t] || {}).filter(n => n !== now[t]); if (rest.length) got.push(p[t] = rest[roll(rest.length)]); };   // never the one he has already
+    const want = read4(text), subOk = sub || badge.get(k), no = subOk ? null : want.gear.find(forSubs), from = outfit(r), now = from.L, had = r.p || {};
+    if (src && src !== "cmd") keepTo(want, tier);   // a redeem only covers its own parts; Lady K and her mods can give any
+    const p = Object.assign({}, had, want.parts), got = [];
+    const other = t => { const rest = Object.keys(PARTS[t] || {}).filter(n => n !== now[t] && mine(t, n)); if (rest.length) got.push(p[t] = rest[roll(rest.length)]); };   // never the one he has already
     if (no) { want.gear = want.gear.filter(g => !forSubs(g)); want.said = want.said.filter(g => !forSubs(g)); note = no + " is for subs"; if (subOk !== false) asked.set(k, [no, Date.now()]); }
     r.g = r.g || {};
     if (want.reroll) {   // "surprise": something new for everything they didn't name
       PICK.forEach(t => { if (!want.parts[t]) other(t); });
-      if (!want.gear.length) { const free = Object.keys(GEAR).filter(g => !forSubs(g) && !r.g[GEAR[g].slot || g] && !want.off.includes(g)); if (free.length) { want.gear.push(free[roll(free.length)]); got.push(want.gear[0]); } }
-    } else if (Object.keys(want.parts).length) PICK.forEach(t => { const all = Object.keys(PARTS[t] || {}); if (!p[t] && all.length) p[t] = all[roll(all.length)]; });
+      if (!want.gear.length) { const free = Object.keys(GEAR).filter(g => !forSubs(g) && mine("gear", g) && !r.g[GEAR[g].slot || g] && !want.off.includes(g)); if (free.length) { want.gear.push(free[roll(free.length)]); got.push(want.gear[0]); } }
+    } else if (src === "menu") { /* just what they picked: the rest of him stays as it is */ } else if (Object.keys(want.parts).length) PICK.forEach(t => { const all = Object.keys(PARTS[t] || {}).filter(n => mine(t, n)); if (!p[t] && all.length) p[t] = all[roll(all.length)]; });
     else if (!want.said.length && PICK.length && !(no && subOk !== false)) { const open = PICK.filter(t => !had[t]); (open.length ? open : [PICK[roll(PICK.length)]]).forEach(other); }
     if (got.length) note = (note ? note + ", so a surprise: " : "surprise: ") + got.join(", ");
     if (Object.keys(p).length) r.p = p; want.off.forEach(g => { const sl = GEAR[g].slot || g; if (r.g[sl] === g) delete r.g[sl]; }); want.gear.forEach(g => { r.g[GEAR[g].slot || g] = g; });
@@ -180,6 +193,88 @@ function redeem(kind, login, name, text, key, src, sub) {
   if (!k) return sync(); if (kind !== "grow") return shows();
   const had = actors.has(k), a = show(k); if (!a) return;
   if (!a.act) a.dress(null, had && was); a.name(note); if (had) setTimeout(() => a.hop(was ? 1 : 3, true), 900);
+}
+
+function keepTo(want, tier) {   // drops parts that belong to another redeem, and says which one the first of them is in
+  const out = [...Object.entries(want.parts), ...want.gear.map(g => ["gear", g])].filter(([t, n]) => tierOf(t, n) !== tier); if (!out.length) return "";
+  out.forEach(([t, n]) => { if (t === "gear") want.gear = want.gear.filter(g => g !== n); else delete want.parts[t]; want.said = want.said.filter(x => x !== n); });
+  const at = TIERS[tierOf(...out[0])].reward; return out[0][1] + (at ? " is in " + at : " isn't out yet");
+}
+
+/* ---------- the pick menu ---------- */
+// "Customize my dude" puts a menu up with the viewer's name on it. Every part has a number, straight from dudes-config.js. Only
+// that viewer's chat counts. Each pick starts the minute again; then he makes his big entrance with all of it.
+// Two viewers can use the same menu at once: it lists both names, each with their own picks and their own minute.
+const MENU = D.menu === false ? 0 : (D.menuSeconds || 60) * 1000, LATE = (D.menuLateSeconds == null ? 8 : D.menuLateSeconds) * 1000, NAMES = D.menuNames || 3;
+const GROUP = { body: "body", bodies: "body", face: "face", faces: "face", hat: "gear", hats: "gear", accessory: "gear", accessories: "gear", extra: "gear", extras: "gear", gear: "gear" }, HEADS = { body: "Body", face: "Face", hands: "Arms", legs: "Legs", gear: "Accessories" };
+const SMALL = new Set("a an the and or with my i want have give me please pls plz no not plus wearing body face number".split(" ")), DONE = /^(done|finished|finish)$/;
+function menuRead(text, tier = BASIC) {   // "2 5 8", "face 2, hat 1", "banana, grumpy", "no 8", "done". Null when it's just someone chatting
+  const w = String(text || "").toLowerCase().match(/\p{L}[\p{L}\p{M}'\u2019]*|\d+/gu) || [], out = []; let done = false;
+  for (let i = 0; i < w.length; i++) {
+    if (DONE.test(w[i])) { done = true; if (/^(im|i'm|i\u2019m|all)$/.test(out[out.length - 1] || "")) out.pop(); continue; }
+    const g = GROUP[w[i]], n = g && /^\d/.test(w[i + 1] || "") ? w[++i] : /^\d/.test(w[i]) ? w[i] : null; if (n == null) { out.push(w[i]); continue; }
+    const its = ITEMS.filter(x => x.t === (n === w[i] && g ? g : x.t)), own = its.filter(x => x.q === tier), hit = own.find(x => x.n === +n) || (g && own[+n - 1]) || its.find(x => x.n === +n); out.push(hit ? hit.name : "?" + n);   // "face 5" and "face 2" can both mean the second face
+  }
+  const got = read4(out.join(" "), SMALL), many = got.said.length + (got.reroll ? 1 : 0);
+  return (many || done) && (!got.left || (many > 1 && got.left === 1)) ? { ...got, done } : null;
+}
+const picksOf = m => [...PICK.map(t => m.parts[t]).filter(Boolean), ...m.gear, ...m.off.map(g => "no " + g), ...(m.reroll ? ["surprise"] : [])];
+function openMenu(login, name, key, src, tier = BASIC) {
+  let fresh = true, extra = false; const now = Date.now();
+  change(s => { const k = find(login, name), id = key || k + ":menu:" + Math.floor(now / 5000); if (!once(s, id, k, "menu", src || "cmd")) { fresh = false; return; }
+    const mine = s.menus.find(m => m.k === k); if (mine) { extra = true; if (mine.until) mine.until = now + MENU; return; }   // they already have one up
+    s.menus.push({ id, k, q: tier, login: login || name, name: name || login, at: now, until: 0, parts: {}, gear: [], off: [], reroll: false, sub: false, note: "" }); });
+  const no = S.off || !ITEMS.some(x => x.q === tier);
+  if (fresh && (extra || no)) { if (no) change(s => { s.menus = s.menus.filter(m => m.id !== key); }); used(key, false); }
+  menus();
+}
+function picked(login, name, text, sub) {   // a chat line from someone whose menu is up. True if it was a pick
+  S = read(); const k = find(login, name); if (!S.menus.some(m => m.k === k)) return false;
+  const got = menuRead(text, S.menus.find(m => m.k === k).q); if (!got) return false; let over = null;
+  change(s => { const m = s.menus.find(x => x.k === k); if (!m) return; const slot = g => GEAR[g].slot || g; m.sub = sub; m.note = keepTo(got, m.q);
+    const no = sub ? null : got.gear.find(forSubs); if (no) { m.note = no + " is for subs"; got.gear = got.gear.filter(g => !forSubs(g)); }
+    Object.assign(m.parts, got.parts); got.gear.forEach(g => { m.gear = [...m.gear.filter(x => slot(x) !== slot(g)), g]; m.off = m.off.filter(x => x !== g); });
+    got.off.forEach(g => { m.gear = m.gear.filter(x => x !== g); if (!m.off.includes(g)) m.off.push(g); }); m.reroll = m.reroll || got.reroll;
+    m.until = Date.now() + MENU; if (got.done) over = m.id; });
+  if (over) shut(over); menus(); return true;
+}
+function shut(id) {   // time's up, or they typed done
+  let m; change(s => { m = s.menus.find(x => x.id === id); s.menus = s.menus.filter(x => x.id !== id); }); if (!m) return;
+  const list = picksOf(m); used(id, list.length > 0); if (list.length) redeem("customize:" + m.q, m.login, m.name, list.join(", "), "menu" + id, "menu", m.sub);
+}
+let wasOn = false;
+function menus() {   // twice a second: who's up, whose minute is over
+  if (!ready || !MENU) return; S = read(); const now = Date.now(), on = !!onNow; if (S.off) { S.menus.forEach(m => used(m.id, false)); if (S.menus.length) change(s => { s.menus = []; }); return draw([]); }
+  if (!on) S.menus.filter(m => m.until && now > m.until + LATE).forEach(m => shut(m.id));
+  // the entrance uses the same corner. The menu steps aside for it, and whoever is picking gets their full minute again after
+  if (wasOn && !on && S.menus.some(m => m.until)) change(s => s.menus.forEach(m => { if (m.until) m.until = now + MENU; })); wasOn = on;
+  const live = S.menus.filter(m => m.until), wait = S.menus.filter(m => !m.until), q = (live[0] || wait[0] || {}).q, other = wait.findIndex(m => m.q !== q), go = wait.slice(0, Math.max(0, Math.min(NAMES - live.length, other < 0 ? 9 : other))).map(m => m.id);
+  if (!on && go.length) change(s => { s.board.until = 0; s.menus.forEach(m => { if (go.includes(m.id)) m.until = now + MENU; }); });   // names share a menu when it's the same redeem; a different one waits for this to close
+  const up = on ? [] : S.menus.filter(m => m.until > now); draw(up, S.menus.filter(m => !m.until).length, !on && !up.length && S.board.until > now ? S.board.until : 0);
+}
+// !menu, free for anyone: every part, grouped by the redeem it belongs to, to look at before spending points. A redeemed menu always comes first
+const LOOK = (D.lookSeconds || 45) * 1000, LOOKREST = (D.lookCooldownMinutes == null ? 3 : D.lookCooldownMinutes) * 60000, LOOKWORD = low(D.lookCommand == null ? "!menu" : D.lookCommand);
+function board(boss) {
+  S = read(); const now = Date.now(); if (!MENU || S.off || onNow || line.length || S.menus.length || S.board.until > now || (!boss && now - S.board.until < LOOKREST)) return;
+  change(s => { s.board.until = now + LOOK; }); menus();
+}
+const [MX, MY, MW, MH] = (GAME ? D.menuBoxInGame : D.menuBox) || [6, 10, 190, 800]; let drawn = "";
+function draw(up, more = 0, look = 0) {
+  const box = $("menu"), key = JSON.stringify([up, more, look]); if (key === drawn) return; drawn = key; box.classList.toggle("up", !!(up.length || look)); if (!up.length && !look) return;   // it fades with what was on it
+  Object.assign(box.style, { left: MX + "px", top: MY + "px", width: MW + "px" }); const solo = up.length === 1 ? picksOf(up[0]) : [], kids = [el("h1", "", (look && D.lookTitle) || D.menuTitle || "Customize your dude")], q = up.length ? up[0].q : null, list = q ? ITEMS.filter(x => x.q === q) : ITEMS;
+  up.forEach(m => { const d = el("div", "who"), bar = el("i"), left = Math.max(0, m.until - Date.now()); d.append(el("b", "", m.name), el("span", "", m.note || picksOf(m).join(", ") || "picking\u2026"), bar); bar.style.setProperty("--from", left / MENU); bar.style.animationDuration = left + "ms"; kids.push(d); });
+  if (more) kids.push(el("p", "next", "+ " + more + " more waiting")); const eg = PICK.concat("gear").map(t => list.filter(x => x.t === t && !(t === "gear" && forSubs(x.name)))).filter(l => l.length).map(l => l[Math.min(1, l.length - 1)].n).join(" ");
+  kids.push(el("p", "how", (look ? D.lookHow || "Redeem with channel points, then type your numbers in chat." : D.menuHow || "Type the numbers you want in chat, like {eg}. Type done to finish.").replace("{eg}", eg)));
+  Object.keys(TIERS).forEach(tier => { if (look && list.some(x => x.q === tier)) kids.push(el("h3", "", TIERS[tier].reward), el("p", "cost", TIERS[tier].cost ? TIERS[tier].cost.toLocaleString("en-US") + " points" : ""));
+   [...PICK, "gear"].forEach(t => { const its = list.filter(x => x.t === t && x.q === tier); if (!its.length) return; kids.push(el("h2", "", HEADS[t] || t));
+    its.forEach(x => { const d = el("div", "it" + (solo.includes(x.name) ? " on" : "")), th = el("div", "th"), i = el("img"), [x1, y1, x2, y2] = BOX[t + "/" + x.name], z = 1 / Math.max(x2 - x1, y2 - y1, 300); i.alt = ""; i.src = PIC[t + "/" + x.name];
+      Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); th.append(i); d.append(el("b", "", x.n), th, el("span", "", x.name)); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); kids.push(d); }); }); });
+  box.replaceChildren(...kids); let h = 56; do box.style.setProperty("--row", h + "px"); while (box.offsetHeight > MH && (h -= 2) >= 20);   // more parts: smaller rows, so it always fits
+}
+// The Worker can give the points back when nothing was picked, and tick the redeem off when something was
+function used(key, yes, tries = 0) {
+  const q = new URLSearchParams(location.search), base = (q.get("shop") || "").replace(/\/+$/, ""); if (!/^wk/.test(key || "") || !/^https:\/\//.test(base)) return;
+  fetch(`${base}/used?key=${encodeURIComponent(q.get("shopkey") || "")}`, { method: "POST", body: JSON.stringify({ id: key.slice(2), picked: yes }) }).then(r => { if (r.status >= 500) throw 0; }).catch(() => { if (tries < 3) setTimeout(() => used(key, yes, tries + 1), 4000 * (tries + 1)); });
 }
 
 /* ---------- the big entrance ---------- */
@@ -340,8 +435,8 @@ function show(k, at) {   // bring him on, from the left edge (or already standin
 }
 function sync() {   // after a reload, or when the other scene's page changed something
   S = read(); if (!ready) return;
-  if (S.off) { line.splice(0).forEach(q => { if (!onNow || q.k !== onNow.k) VIEW.delete(q.k); }); return actors.forEach(a => a.leave()); }
-  shows();
+  if (S.off) { menus(); line.splice(0).forEach(q => { if (!onNow || q.k !== onNow.k) VIEW.delete(q.k); }); return actors.forEach(a => a.leave()); }
+  shows(); menus();
   actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); else if (!a.act && a._w !== a.sign()) a.dress(); });
   Object.entries(S.who).filter(([k, r]) => isOut(r) && !actors.has(k) && !VIEW.has(k)).sort((p, q) => q[1].at - p[1].at).slice(0, Math.max(0, MOST - actors.size)).forEach(([k]) => { const a = show(k, 0); if (a) { a.x = spot(a); a.mode = "rest"; a.t = rnd(3, 15); } });
 }
@@ -368,7 +463,7 @@ function mask() {
 }
 
 /* ---------- redeems and chat ---------- */
-const rewards = {}; for (const [k, v] of Object.entries(D.rewards || {})) rewards[squash(k)] = v;
+const rewards = {}; for (const [k, v] of Object.entries(REWARDS)) rewards[squash(k)] = v;
 let botUp = false;
 function redeemed(d) {   // a Streamer.bot RewardRedemption
   const title = (d.reward && d.reward.title) || d.rewardTitle || d.title || "", what = rewards[squash(title)]; if (!what) return false;
@@ -377,6 +472,7 @@ function redeemed(d) {   // a Streamer.bot RewardRedemption
   redeem(what, login, name, d.user_input || d.userInput || d.input || "", id ? "sb" + id : null, "sb"); return true;
 }
 // For Lady K and her mods: !dude · !dude banana, grumpy · !dude give @name banana · !dude grow @name · !dude bye @name · !dudes off · !dudes on
+// !dude menu puts the pick menu up for whoever typed it, to try it without a redeem.
 // !dudes link customize (or grow), then redeem that reward once: from then on it works through chat, without Streamer.bot.
 // Twitch only puts a redeem in chat when the reward asks for text, so that has to be on.
 function command(text, login, name, id) {
@@ -388,6 +484,7 @@ function command(text, login, name, id) {
   if (p && /bye/i.test(p[1])) { sendOff(p[2]); return true; }
   if (p && /grow/i.test(p[1])) { redeem("grow", p[2], who, "", key, "cmd"); return true; }
   if (p) { if (p[3]) redeem("customize", p[2], who, p[3], key, "cmd"); else join(p[2], who); return true; }
+  if (/^menu$/i.test(arg) && MENU) { openMenu(login, name, key, "cmd"); return true; }
   if (/^grow$/i.test(arg)) redeem("grow", login, name, "", key, "cmd"); else if (arg) redeem("customize", login, name, arg, key, "cmd"); else join(login, name); return true;
 }
 function parse(raw) {
@@ -400,14 +497,15 @@ function irc(m) {
   if (m.cmd !== "PRIVMSG") return; const login = (m.prefix || "").split("!")[0], name = m.tags["display-name"] || login;
   const marks = m.tags.badges || "", mine = /broadcaster/.test(marks), rid = m.tags["custom-reward-id"];
   if (mine && /^\s*\[bot\]/i.test(m.text)) return;   // the chat bot posts from Lady K's own account: those lines aren't her talking
-  badges(login, name, mine || /(^|,)(subscriber|founder)\//.test(marks + "," + (m.tags["badge-info"] || "")));
+  const sub = mine || /(^|,)(subscriber|founder)\//.test(marks + "," + (m.tags["badge-info"] || "")); badges(login, name, sub);
   if (rid) {   // a reward with text, straight from chat: it carries the reward's id but not its name, so it has to be linked once
     if (S.pend && Date.now() - S.pend[1] < 300000) change(s => { if (s.pend) { s.links[rid] = s.pend[0]; delete s.pend; } });
     const kind = S.links[rid]; if (kind && !botUp && !workerUp) return redeem(kind, login, name, m.text, m.tags.id ? "irc" + m.tags.id : null, "irc");
     if (kind) return;
   }
   if (/broadcaster|moderator/.test(marks) && command(m.text, login, name, m.tags.id)) return;
-  chatted(login, name, mine);
+  if (LOOKWORD && low(m.text).split(/\s/)[0] === LOOKWORD) { board(/broadcaster|moderator/.test(marks)); return chatted(login, name, mine); }
+  if (!picked(login, name, m.text, sub)) chatted(login, name, mine);
 }
 function chat(channel) {
   let ws, tries = 0;
@@ -460,13 +558,14 @@ async function start() {
   const all = []; TYPES.forEach(t => Object.entries(PARTS[t] || {}).forEach(([n, d]) => all.push(loadPart(t, n, d.file)))); Object.entries(GEAR).forEach(([n, d]) => all.push(loadPart("gear", n, d.file)));
   await Promise.all(all);
   change(s => { for (const [k, r] of Object.entries(s.who)) if (isPlain(r) && !r.bye && Date.now() - (r.at || 0) > 60 * 86400000) delete s.who[k]; });   // plain ones nobody has used in two months
-  ready = true; sync(); requestAnimationFrame(frame);
+  change(s => { s.menus = s.menus.filter(m => Date.now() - Math.max(m.at, m.until) < 1800000); });
+  ready = true; sync(); requestAnimationFrame(frame); setInterval(menus, 500);
   setInterval(() => actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); }), 30000);   // quiet for a long while: he strolls off
   addEventListener("storage", e => { if (e.key === KEY) sync(); });
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker();
 }
-const api = { irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS: D.rewards || {}, KEY, GAME, FIT, LANE };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=8"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=9"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();

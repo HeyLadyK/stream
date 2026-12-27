@@ -9,10 +9,16 @@ window.HLK_DUDES = {
     "botrixoficial", "streamerbot", "commanderroot", "pokemoncommunitygame", "blerp", "own3d", "frostytoolsdotcom"],
 
   // ---------- TWITCH REWARDS ----------
-  // The reward's title in Twitch (capitals, spaces and punctuation don't matter): what it does here.
-  // "customize": the viewer types a body, a face and any accessories. "grow": one size bigger, three times at most.
-  // Turn on "Require Viewer to Enter Text" for customize.
-  rewards: { "Customize my dude": "customize", "Grow my dude": "grow" },
+  // Titles as they are in Twitch (capitals, spaces and punctuation don't matter). None of them needs text.
+  // tiers: the rewards that change parts, one for each price, because a Twitch reward has one set price. Redeeming one brings up
+  // the pick menu with that reward's own parts. cost is only shown on the !menu list: change it here too if it changes in Twitch.
+  // A part goes with the first one unless it says tier: "special". The second one has no name and no parts yet, so it shows nowhere:
+  // give it a reward name and mark some parts, make the reward in Twitch, and it's on.
+  tiers: {
+    basic:   { reward: "Customize my dude", cost: 300 },
+    special: { reward: "", cost: 1000 }
+  },
+  rewards: { "Grow my dude": "grow" },   // one size bigger, three times at most
 
   // ---------- THE PARTS ----------
   // Each part is one drawing by Lady K, all on the same square canvas (template.png shows where each one goes).
@@ -39,6 +45,7 @@ window.HLK_DUDES = {
   // Accessories, typed in the same reward ("banana, grumpy, top hat"). They stay on until the viewer types "no top hat".
   // slot: head sits on top of whatever body he has, neck goes on the body, hand goes with his hand, feet goes on both feet.
   // subs: true: only subs can pick it, any tier. It comes off when the sub ends.
+  // tier: "special": it belongs to that redeem (tiers, above). Works on any part, bodies and faces too.
   // glide: true makes him roll along instead of walking.
   gear: {
     "top hat": { file: "", slot: "head", words: ["hat", "tophat"] },
@@ -48,6 +55,26 @@ window.HLK_DUDES = {
     // "balloon":       { file: "", slot: "hand", words: [] },
     // "roller skates": { file: "", slot: "feet", glide: true, words: ["skates", "skate", "rollerskates"] }
   },
+
+  // ---------- THE PICK MENU ----------
+  // On a "Customize my dude" redeem a menu shows with the viewer's name and every part above, numbered in this order. They type
+  // numbers in chat ("2 5 7", or "face 2, hat 1", or the names). Only the viewer who redeemed can pick. Typing done ends it early.
+  // Lady K and her mods can type !dude menu to see it without a redeem.
+  menu: true,
+  menuTitle: "Customize your dude",
+  menuHow: "Type the numbers you want in chat, like {eg}. Type done to finish.",   // {eg} becomes numbers that are on the menu
+  menuSeconds: 60,                 // how long it stays up. Every pick starts this again
+  menuLateSeconds: 8,              // picks still count this long after it closes, because viewers see the stream a few seconds late
+  menuNames: 3,                    // this many viewers can pick from it at once. Any more wait for a place
+  // !menu is free for anyone in chat: every part under its reward's name and cost, to look at before spending points. Nobody can
+  // pick from it, and a redeemed menu always comes first. Lady K and her mods skip the wait between two.
+  lookCommand: "!menu",
+  lookTitle: "Doodle Dudes menu",
+  lookHow: "Redeem one with channel points, then type your numbers in chat.",
+  lookSeconds: 45,                 // how long it stays up
+  lookCooldownMinutes: 3,          // how long after it closes before chat can bring it up again
+  menuBox: [6, 10, 190, 800],      // left, top, width, tallest it may get: the strip left of the drawing
+  menuBoxInGame: [8, 10, 230, 830],
 
   // ---------- THE BIG ENTRANCE ----------
   // On a "Customize my dude" redeem he shows big, each thing they picked floats in, then he drops to the bottom and walks off.
