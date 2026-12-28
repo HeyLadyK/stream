@@ -285,9 +285,9 @@ function draw(up, more = 0, look = 0) {
   kids.push(el("p", "how", (look ? D.lookHow || "Redeem with channel points, then type your numbers in chat." : D.menuHow || "Type the numbers you want in chat, like {eg}.").replace("{eg}", eg)));
   if (!look) kids.push(el("p", "end", D.menuDone || "Type done when you're finished"));
   Object.keys(TIERS).forEach(tier => { if (look && list.some(x => x.q === tier)) kids.push(el("h3", "", TIERS[tier].reward), el("p", "cost", TIERS[tier].cost ? TIERS[tier].cost.toLocaleString("en-US") + " points" : ""));
-   [...PICK, "gear"].forEach(t => { const its = list.filter(x => x.t === t && x.q === tier); if (!its.length) return; kids.push(el("h2", "", HEADS[t] || t));
+   [...[...PICK, "gear"].map(t => [t, HEADS[t] || t, x => x.t === t && !x.only]), ...mine.map(m => ["body", up.length > 1 ? "Only for " + m.only : "Only for you", x => x.only === m.only])].forEach(([t, head, ok]) => { const its = list.filter(x => ok(x) && x.q === tier); if (!its.length) return; kids.push(el("h2", "", head));
     its.forEach(x => { const d = el("div", "it" + (solo.includes(titled(x.name)) ? " on" : "")), th = el("div", "th"), i = el("img"), [x1, y1, x2, y2] = BOX[t + "/" + x.name], z = 1 / Math.max(x2 - x1, y2 - y1, 300); i.alt = ""; i.src = PIC[t + "/" + x.name];
-      Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); th.append(i); d.append(el("b", "", x.n), th, el("span", "", titled(x.name))); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); if (x.only) d.append(el("em", "", up.length > 1 ? "for " + x.only : "yours")); kids.push(d); }); }); });
+      Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); th.append(i); d.append(el("b", "", x.n), th, el("span", "", titled(x.name))); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); kids.push(d); }); }); });
   box.replaceChildren(...kids); let h = 50; do box.style.setProperty("--row", h + "px"); while (box.offsetHeight > MH && (h -= 2) >= 20);   // more parts: smaller rows, so it always fits
 }
 // The Worker can give the points back when nothing was picked, and tick the redeem off when something was
@@ -515,7 +515,7 @@ class Dude {
     if (!here && q.steps[0].fly && PART(q.steps[0].fly) === "body") { this.dress(); this.piece(); } else { this.dress(); if (!here) this.fig.classList.add("fade"); }
   }
   piece() {   // the next thing they picked
-    const q = this.act, s = q.steps.shift(); this.fig.classList.remove("fade", "gone"); VIEW.set(this.k, s.look); q.phase = "piece"; q.t = 0; q.long = (s.fly ? FLOAT : 1.1) + PAUSE + (q.steps.length ? 0 : .6); this.dress(null, false, s.fly, s.off); this.name(s.fly ? NAME(s.fly) : "no " + NAME(s.off[0]), !s.fly);
+    const q = this.act, s = q.steps.shift(); this.fig.classList.remove("fade", "gone"); VIEW.set(this.k, s.look); q.phase = "piece"; q.t = 0; q.long = (s.fly ? FLOAT : 1.1) + PAUSE + (q.steps.length ? 0 : .6); this.dress(null, false, s.fly, s.off); this.name(s.fly ? titled(NAME(s.fly)) : "no " + NAME(s.off[0]), !s.fly);
   }
   turn(dt) {   // [how far up his feet are, how big he is] at this moment
     const q = this.act, up = LANE.floor - BY, ease = p => p * p * (3 - 2 * p), small = this.usual() / BIG; q.t += dt;

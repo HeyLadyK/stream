@@ -32,7 +32,7 @@ A body Lady K draws for one sub, any tier. One line each under `subShapes` in `d
 
     "their_twitch_name": { file: "art/subs/ghost.png", name: "ghost" },
 
-- It's on that viewer's own pick menu, marked "yours", with the number after all the others. It's never on anyone else's menu or on !menu, `surprise` never gives it, and it does nothing when someone else types its name.
+- It's on that viewer's own pick menu, at the bottom under "Only for you", with the number after all the others. It's never on anyone else's menu or on !menu, `surprise` never gives it, and it does nothing when someone else types its name.
 - They pick it like any other part, or Lady K puts it on them with `!dude give @name ghost`.
 - When their sub ends he goes back to the plain body the next time they chat, and keeps his face and accessories. If they sub again they can pick it again.
 - `face` and `fit` work here as on the other bodies. Give each shape a name no other body has.
