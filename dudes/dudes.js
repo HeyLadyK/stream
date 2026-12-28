@@ -12,7 +12,7 @@ const low = s => String(s || "").toLowerCase().replace(/^@/, "").trim();
 const DEMO = location.hash.includes("demo"), GAME = /[?&]game=1\b/.test(location.search);
 const GEAR = D.gear || {}, FEET = 0.94;
 const SIZE = GAME ? D.sizeInGame || 150 : D.size || 170;
-const HOP = Math.max(0, D.hopHeight == null ? 22 : D.hopHeight), SPEED = D.walkSpeed || 36, REST = D.restSeconds || [9, 26];
+const HOP = Math.max(0, D.hopHeight == null ? 22 : D.hopHeight), SPEED = D.walkSpeed || 36, REST = D.restSeconds || [9, 26], WAVE = D.waveSeconds == null ? 3 : D.waveSeconds;
 const MOST = Math.max(1, D.most || 10), QUIET = (D.quietMinutes || 120) * 60000;
 
 /* ---------- where they may walk: along the top of the taskbar, left of the ticker and chat ---------- */
@@ -544,13 +544,17 @@ class Dude {
     let up = 0; const room = Math.max(5, Math.min(HOP, this.tagY - 2));
     if (this.hops > 0 && this.sit < .3) { this.hopT += dt / 0.62; if (this.hopT >= 1) { this.hopT = 0; this.hops--; } else { up = Math.sin(Math.PI * this.hopT); y = -room * up; swing = swing * (1 - up) + 20 * up; } }
     const s = this.sit * this.sit * (3 - 2 * this.sit); if (s) { const i = Math.max(0, BED.indexOf(this)); big *= 1 + (NEST.size / this.usual() - 1) * s; this.breath = (this.breath || Math.random() * 6) + dt * 1.5; lean = lean * (1 - s) + s * (NEST.tilt[i] + Math.sin(this.breath)); swing *= 1 - s; y += 380 * u * big * s; } y -= this.lift;   // asleep: everyone the same size, breathing slowly
+    let wave = 0, sway = 0;   // the first time he's out where people can see him, he puts a hand up and waves, once
+    if (this.hello != null && !this.act && !g && !s && !this.bed && this.mode !== "leave" && (this.hello || (this.x > 70 && !hidden(this.x)))) {
+      const h = this.hello += dt, e = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }; wave = e(h / .6) * (1 - e((h - WAVE + .6) / .6)); sway = 14 * Math.sin(Math.max(0, h - .5) * 6); if (h >= WAVE) this.hello = null;
+    }
     this.node.style.transform = `translate(${this.x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     this.fig.style.transform = `scale(${(this.dir * big).toFixed(4)}, ${big.toFixed(4)})`;
     this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, 0) rotate(${(swing - 84 * s).toFixed(1)}deg)`;
     this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, 0) rotate(${(-swing - 70 * s).toFixed(1)}deg)`;
     this.torso.style.transform = `translate(0, ${px(f.dy * u)}) rotate(${lean.toFixed(1)}deg)`;
-    this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u)}, 0) rotate(${(-arms - 55 * up + 22 * bend + 46 * s).toFixed(1)}deg)`;
-    this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u)}, 0) rotate(${(-arms + 55 * up - 22 * bend - 46 * s).toFixed(1)}deg) scaleX(-1)`;
+    this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u)}, 0) rotate(${((-arms - 55 * up + 22 * bend + 95 * s) * (1 - wave) + (sway - 98) * wave).toFixed(1)}deg)`;
+    this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u)}, 0) rotate(${(-arms + 55 * up - 22 * bend - 95 * s).toFixed(1)}deg) scaleX(-1)`;
     const inn = Math.max(0, Math.min(1, 1 + this.x / (SIZE / 2)));   // the name stays readable at the edges, and slides off with him when he goes
     this.tag.style.left = Math.max(0, this.half + 4 - this.x) * inn + Math.min(0, LANE.right - 6 - this.half - this.x) + "px";
   }
@@ -595,7 +599,7 @@ function show(k, at) {   // bring him on, from the left edge (or already standin
   const here = [...actors.values()].filter(o => o.mode !== "leave");
   if (here.length >= MOST) here.filter(o => !VIEW.has(o.k)).sort((p, q) => (!!q.bed - !!p.bed) || (isPlain(q.rec()) - isPlain(p.rec())) || (p.rec().at || 0) - (q.rec().at || 0)).slice(0, here.length - MOST + 1).forEach(o => { o.leave(); });
   const line = Math.min(...[...actors.values()].filter(o => o.x < 0 && o.mode !== "leave").map(o => o.x - 95), -SIZE / 2);   // several at once come on in single file
-  a = new Dude(k, at == null ? line : at); actors.set(k, a); return a;
+  a = new Dude(k, at == null ? line : at); a.hello = at == null && WAVE ? 0 : null; actors.set(k, a); return a;
 }
 function sync() {   // after a reload, or when the other scene's page changed something
   S = read(); if (!ready) return;

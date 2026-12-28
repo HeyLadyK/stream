@@ -44,7 +44,7 @@ window.HLK_DUDES = {
       "side eye": { file: "art/side-eye.png", words: ["sideways", "suspicious"] },
       "aww":     { file: "art/aww.png", words: ["awww", "awwww"] }
     },
-    hands: { "arm": { file: "" } },   // one rubber hose arm with its hand; the page draws it on both sides
+    hands: { "arm": { file: "art/arm.png" } },   // one rubber hose arm with its hand; the page draws it on both sides
     legs:  { "leg": { file: "" } }    // one rubber hose leg with its shoe; the page draws it twice and swings them to walk
   },                                  // (to make either one a choice again, add more of them here and add it to choose)
   plain: { body: "heart", face: "happy", hands: "arm", legs: "leg" },   // the free Doodle Dude
@@ -137,6 +137,7 @@ window.HLK_DUDES = {
   sizeInGame: 150,       // the same in the gaming layout (?game=1), where there's a little less room
   growth: [1, 1.13, 1.26, 1.38],   // how big he is after each "Grow my dude"
   most: 12,              // Doodle Dudes on screen at once; one more sends off a quiet plain one first
+  waveSeconds: 3,        // how long he waves when he first comes out, once each time. 0: he doesn't
   walkSpeed: 36,         // pixels a second
   restSeconds: [9, 26],  // how long he stands around between strolls (shortest, longest)
   hopHeight: 22,
