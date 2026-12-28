@@ -21,7 +21,7 @@
     font: 17px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-user-select: none; user-select: none; touch-action: manipulation;
     padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
   h1 { font: 400 24px/1.2 "Fontdiner Swanky", Georgia, serif; margin: 0; color: var(--gold); }
-  #status { margin: 0; min-height: 1.35em; } #status.bad { color: #ffb3a8; font-weight: 600; }
+  #status { margin: 0; } #status:empty { display: none; } #status.bad { color: #ffb3a8; font-weight: 600; }
   #test { background: #40301f; border-radius: 10px; padding: 10px 12px; } #test p { margin: 0 0 8px; }
   #test button { font: inherit; color: var(--ink); background: var(--paper); border: 0; border-radius: 8px; padding: 10px 14px; min-height: 44px; }
   #grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(84px, 1fr); gap: 10px; flex: 1; }
@@ -32,7 +32,8 @@
   #stop { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); font: 700 20px/1 system-ui, sans-serif; color: #fff; background: var(--red); border: 3px solid var(--ink); border-radius: 14px; min-height: 68px; cursor: pointer; }
   button:focus-visible { outline: 3px solid #7cc4f5; outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) { .b kbd { display: block; } }
-  @media (min-width: 640px) { #grid { grid-template-columns: repeat(3, 1fr); } }
+  .b:last-child:nth-child(odd) { grid-column: span 2; }
+  @media (min-width: 640px) { #grid { grid-template-columns: repeat(3, 1fr); } .b:last-child:nth-child(odd) { grid-column: auto; } }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -60,9 +61,9 @@
 
   if (!LIVE) {   // the test page: everything plays right here
     $("test").hidden = false; if (/[#&]t=/.test(location.hash)) say("This link isn't complete, so it's only the test page. Open the link from your square code again.", true);
-    const music = new Audio("stand-ins/music.mp3"); music.loop = true; music.volume = 1; let fade = null;
-    const to = v => { clearInterval(fade); const from = music.volume; let k = 0; fade = setInterval(() => { k++; music.volume = Math.max(0, Math.min(1, from + (v - from) * k / 8)); if (k >= 8) clearInterval(fade); }, 40); };
-    $("music").onclick = () => { const on = music.paused; if (on) music.play(); else music.pause(); $("music").setAttribute("aria-pressed", on); $("music").textContent = on ? "Stop the music" : "Play music under them"; };
+    const music = new Audio("stand-ins/music.mp3"); music.loop = true; let ctx = null, gain = null;   // through a gain, because an iPhone ignores a player's own volume
+    const to = v => { if (gain) gain.gain.setTargetAtTime(v, ctx.currentTime, 0.12); };
+    $("music").onclick = () => { if (!ctx) try { ctx = new (window.AudioContext || window.webkitAudioContext)(); gain = ctx.createGain(); ctx.createMediaElementSource(music).connect(gain).connect(ctx.destination); } catch (e) {} if (ctx) ctx.resume(); const on = music.paused; if (on) music.play(); else music.pause(); $("music").setAttribute("aria-pressed", on); $("music").textContent = on ? "Stop the music" : "Play music under them"; };
     const p = HLKVoice.player({ lines: LINES, standIns: true, asset: f => "../" + f, volume: () => 0.75, dip: on => to(on ? 0.3 : 1),
       onState: s => { LINES.forEach(l => mark(l.id, l.id === s.id ? "on" : l.id === s.next ? "next" : "", l.id === s.id ? "Playing" : l.id === s.next ? "Next" : "")); } });
     press = id => p.press(id); stop = () => p.stop();
