@@ -42,7 +42,7 @@ window.HLK_DUDES = {
     face: {
       "happy":   { file: "", words: ["smile", "smiling", "glad"] },
       "grumpy":  { file: "", words: ["angry", "mad", "cranky"] },
-      "sleepy":  { file: "", words: ["tired", "asleep"] }
+      "aww":     { file: "art/aww.png", words: ["awww", "awwww"] }
     },
     hands: { "arm": { file: "" } },   // one rubber hose arm with its hand; the page draws it on both sides
     legs:  { "leg": { file: "" } }    // one rubber hose leg with its shoe; the page draws it twice and swings them to walk

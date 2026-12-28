@@ -51,3 +51,5 @@ Viewers can't use these, apart from !menu.
 ## Drawings
 
 `template.png` is a sheet of guide lines to draw over. One part per PNG, all from the same square canvas with a see-through background: a body with no face on it, a face, the one arm with its hand, the one leg with its shoe, or an accessory. The first set is 12 drawings, in this order: three bodies, three faces, the arm, the leg, a top hat, a bow tie, a crown for subs and glasses. After those come the sleeping face (eyes shut, drawn like the other faces) and one floating Z, which go in `nap`, and an optional cloud for `fart`. The page draws the arm and leg twice, attaches them to the edge of whatever body he has, and swings them to walk. Put small copies (600 px is plenty) in `dudes/art/` and name them under `parts` and `gear` in `dudes-config.js`. To add a part, add a line there.
+
+Lady K's drawings are in `art/`, as small copies 600 pixels wide. In so far: `aww.png`, one of the three faces (`aww` in the menu). A face drawn to fill the canvas gets shrunk into the FACE box for its copy, about 490 of the 2000 tall and centered at 1000, 980, so its eyes land where glasses go. The lines stay as drawn.
