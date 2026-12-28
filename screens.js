@@ -88,12 +88,24 @@
   function startTV() {
     const TVD = window.LADYK_TV || { stations: [] }, EPOCH = Date.parse(TVD.epoch || "2026-12-24T00:00:00Z");
     const sts = (TVD.stations || []).filter(st => st.episodes && st.episodes.length && !st.risky); if (!sts.length) return;
-    sts.forEach(st => { let t = 0; st._cum = st.episodes.map(e => { const a = t; t += +e.length || 0; return a; }); st._total = t || 1; });
+    sts.forEach(st => { st._total = st.episodes.reduce((t, e) => t + (+e.length || 0), 0) || 1; });
+    // the same new order each full pass as the overlay's TV (overlay.js tvOrder), so both show the same thing
+    const seeded = str => { let a = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { a = Math.imul(a ^ str.charCodeAt(i), 3432918353); a = a << 13 | a >>> 19; }
+      return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+    const tvOrder = (st, cycle) => {
+      if (st._oc === cycle) return st._ord;
+      const rnd = seeded(`tv:${st.id}:${cycle}:${st.episodes.length}`), out = st.episodes.slice();
+      for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+      for (let i = 1; i < out.length; i++) if (out[i].series && out[i].series === out[i - 1].series) {
+        let j = i + 1; while (j < out.length && out[j].series === out[i - 1].series) j++;
+        if (j < out.length) [out[i], out[j]] = [out[j], out[i]];
+      }
+      let t = 0; st._cum = out.map(e => { const a = t; t += +e.length || 0; return a; }); st._ord = out; st._oc = cycle; return out; };
     const pickId = qs.get("tv") || S.startingStation || load("hlk-tv-station", "") || C.tvStart;
     const st = sts.find(x => x.id === pickId || x.name === pickId) || sts.find(x => x.name === C.tvStart) || sts[0];
     const scr = $("tvScreen"), pl = leveledPair(scr, $("tvCard")), broken = new Set(), noCors = new Set(); let cur = null, curSrc = "";
-    const at = () => { let pos = ((Date.now() - EPOCH) / 1000) % st._total; if (pos < 0) pos += st._total; let i = 0; while (i + 1 < st.episodes.length && st._cum[i + 1] <= pos) i++;
-      for (let k = 0; k < st.episodes.length; k++) { const j = (i + k) % st.episodes.length; if (!broken.has(st.episodes[j].src)) return { ep: st.episodes[j], offset: k ? 0 : pos - st._cum[i] }; } return { ep: st.episodes[i], offset: 0 }; };
+    const at = () => { const T = (Date.now() - EPOCH) / 1000, cycle = Math.floor(T / st._total), pos = T - cycle * st._total, ord = tvOrder(st, cycle); let i = 0; while (i + 1 < ord.length && st._cum[i + 1] <= pos) i++;
+      for (let k = 0; k < ord.length; k++) { const j = (i + k) % ord.length; if (!broken.has(ord[j].src)) return { ep: ord[j], offset: k ? 0 : pos - st._cum[i] }; } return { ep: ord[i], offset: 0 }; };
     const yearOf = e => (String(e.date || "").match(/\d{4}/) || [""])[0];
     function show() {
       if (!onAir) { [pl.A, pl.B].forEach(v => v.pause()); return; }
