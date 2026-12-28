@@ -29,15 +29,18 @@ window.HLK_DUDES = {
 
   // ---------- THE PARTS ----------
   // Each part is one drawing by Lady K, all on the same square canvas (template.png shows where each one goes).
-  // file: "" shows a plain gray stand-in. words: other things a viewer might type for it (small misspellings are fine).
+  // file: "" is a part she hasn't drawn yet: it stays off the stream and every menu until it has a drawing (onlyDrawn), and only the test
+  // page shows it, as a plain gray stand-in. words: other things a viewer might type for it (small misspellings are fine).
   // The name before the colon is what viewers type. To add one, add a line.
   // The face finds its own spot on each body. face: [right, down, size] on a body sets it by hand (canvas pixels, 1 = full size).
+  // fit does the same for the rest: left and right are where the arms start, gap is how far each leg is from the middle, dy moves him down.
+  onlyDrawn: true,            // false shows the gray stand-ins on stream too
   choose: ["body", "face"],   // what viewers pick, besides the accessories below. The arms and legs are the same on everyone
   parts: {
     body: {           // just the shape, with no face, arms or legs
       "heart":   { file: "", words: ["love"], face: [0, 80, .92] },   // below the dip, so it doesn't show through see-through eyelids
       "banana":  { file: "", words: ["fruit"] },
-      "eyeball": { file: "", words: ["eye"] }
+      "sun":     { file: "art/sun.png", words: ["sunshine", "sunny"], face: [10, 55, 1.05], fit: { left: 690, right: 1310, gap: 140, dy: 0 } }
     },
     face: {
       "sad":     { file: "art/sad.png", words: ["crying", "tears"] },
@@ -45,9 +48,9 @@ window.HLK_DUDES = {
       "aww":     { file: "art/aww.png", words: ["awww", "awwww"] }
     },
     hands: { "arm": { file: "art/arm.png" } },   // one rubber hose arm with its hand; the page draws it on both sides
-    legs:  { "leg": { file: "" } }    // one rubber hose leg with its shoe; the page draws it twice and swings them to walk
+    legs:  { "leg": { file: "" } }    // one rubber hose leg with its shoe; the page draws it twice and swings them to walk. Until it's drawn they float along
   },                                  // (to make either one a choice again, add more of them here and add it to choose)
-  plain: { body: "heart", face: "aww", hands: "arm", legs: "leg" },   // the free Doodle Dude
+  plain: { body: "sun", face: "aww", hands: "arm", legs: "leg" },   // the free Doodle Dude
 
   // Accessories, typed in the same reward ("banana, side eye, top hat"). They stay on until the viewer types "no top hat".
   // slot: head sits on top of whatever body he has, neck goes on the body, eyes (glasses) goes on the face, hand goes with his hand, feet goes on both feet.
@@ -113,7 +116,7 @@ window.HLK_DUDES = {
   // overlay stops showing its face picture. Nobody on screen for that viewer: the overlay writes their name instead.
   fart: {
     on: true,
-    cloud: "",         // Lady K's drawing of the cloud, "art/cloud.png". "" shows a plain gray stand-in
+    cloud: "",         // Lady K's drawing of the cloud, "art/cloud.png". Until then there's no cloud on stream
     size: 1.6,         // how much bigger he gets, at most (a tall one with a hat gets a little less, to stay below the drawing)
     puffAfter: 0.6     // seconds from the sound's cue to the puff: the time he gets to grow and bend
   },
@@ -122,10 +125,10 @@ window.HLK_DUDES = {
   // When a viewer hasn't typed anything for a while, theirs walks to the left corner, sits down on the pile and falls asleep, and slow Z's
   // drift up. He wakes the moment they chat or redeem something. Names are hidden while they sleep. After quietMinutes (below) he goes home.
   nap: {
-    on: true,
+    on: true,          // it starts by itself once both drawings below are in
     minutes: 10,       // how long someone has to be quiet
     most: 6,           // asleep at once, six at most (three rows, so the pile stays below the drawing). Any more keep strolling
-    face: "",          // Lady K's drawing of the sleeping face, "art/sleeping.png". Everyone asleep has this one. "" shows a plain stand-in
+    face: "",          // Lady K's drawing of the sleeping face, "art/sleeping.png". Everyone asleep has this one
     z: "",             // Lady K's drawing of one Z, "art/z.png". The page makes it drift, grow and fade
     zSeconds: 2,       // a new Z this often, from the whole pile together
     size: 1,           // how big they are asleep (1 is the usual size, for grown ones too)

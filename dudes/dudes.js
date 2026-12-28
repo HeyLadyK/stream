@@ -10,6 +10,9 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const squash = s => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const low = s => String(s || "").toLowerCase().replace(/^@/, "").trim();
 const DEMO = location.hash.includes("demo"), GAME = /[?&]game=1\b/.test(location.search);
+// On stream only what Lady K has drawn is there: a part with no file isn't on any menu, and nothing gray ever shows. The test page shows stand-ins too (?drawn=1: as on stream)
+const ONLY = D.onlyDrawn !== false && (!DEMO || /[?&]drawn=1\b/.test(location.search));
+if (ONLY) [...Object.values(D.parts || {}), D.gear || {}].forEach(set => Object.keys(set).forEach(n => { if (!set[n].file) delete set[n]; }));
 const GEAR = D.gear || {}, FEET = 0.94;
 const SIZE = GAME ? D.sizeInGame || 150 : D.size || 170;
 const HOP = Math.max(0, D.hopHeight == null ? 22 : D.hopHeight), SPEED = D.walkSpeed || 36, REST = D.restSeconds || [9, 26], WAVE = D.waveSeconds == null ? 3 : D.waveSeconds;
@@ -29,6 +32,7 @@ const front = $("show"); front.style.top = LANE.top + "px"; front.style.setPrope
 // draws each twice, moves them to the edge of whichever body he has, and swings them from the dot to walk.
 const U = 2000, SHOULDER = [1330, 1080], HIP = [1130, 1440], BRIM = 640;
 const TYPES = ["body", "face", "hands", "legs"].filter(t => D.parts && D.parts[t]), PARTS = D.parts || {}, PICK = TYPES.filter(t => (D.choose || TYPES).includes(t)), PLAIN = D.plain || {}, GROW = D.growth || [1, 1.13, 1.26, 1.38];
+const FLOATS = !!PARTS.legs && !Object.keys(PARTS.legs).length;   // no leg drawn yet: he floats just above the taskbar
 const svg = body => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 2000" width="400" height="400">${body}</svg>`);
 const GRAY = 'fill="#bdbdbd" stroke="#555" stroke-width="34" stroke-dasharray="90 50"', STICK = 'fill="none" stroke="#555" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"';
 const LINE = 'fill="none" stroke="#444" stroke-width="40" stroke-linecap="round"', BLUE = 'fill="#9db8d6" stroke="#3c5876" stroke-width="30" stroke-dasharray="80 44"';
@@ -36,7 +40,6 @@ const LEG = `<path d="M1130 1440V1800" ${STICK}/>`, ARM = `<path d="M1330 1080Q1
 const STANDIN = {   // simple test shapes, not art
   "body/heart": `<path d="M1000 860C900 590 560 640 600 960C630 1180 850 1360 1000 1500C1150 1360 1370 1180 1400 960C1440 640 1100 590 1000 860Z" ${GRAY}/>`,
   "body/banana": `<path d="M900 640C690 950 740 1350 1000 1500L1130 1480C960 1300 950 1000 1060 660Z" ${GRAY}/>`,
-  "body/eyeball": `<circle cx="1000" cy="1070" r="410" ${GRAY}/>`,
   "body/coffin": `<path d="M800 650H1200L1390 900L1180 1480H820L610 900Z" ${GRAY}/>`,
   "face/happy": dot(910, 950, 42) + dot(1110, 950, 42) + `<path d="M880 1080Q1010 1200 1140 1080" ${LINE}/>`,
   "face/grumpy": dot(910, 970, 42) + dot(1110, 970, 42) + `<path d="M840 860L970 910M1180 860L1050 910M900 1130H1120" ${LINE}/>`,
@@ -78,13 +81,14 @@ function fitBody(op) {   // so any shape works: legs and arms start at the body'
   const any = y => first(0, 1990, 10, x => op(x, y)) != null, y1 = first(0, 1990, 10, any), y2 = first(1990, 0, -10, any); if (y1 == null) return f;
   const at = (part, y0, slack) => { const y = y1 + (y2 - y1) * part, ls = [], rs = []; [-40, 0, 40].forEach(d => { const a = first(0, 1990, 10, x => op(x, y + d)), b = first(1990, 0, -10, x => op(x, y + d)); if (a != null) { ls.push(a); rs.push(b); } });
     if (!ls.length) return [0, 0, 1]; const l = Math.min(...ls), r = Math.max(...rs), dx = (l + r) / 2 - 1000, dy = y - y0; return [Math.abs(dx) > 60 ? dx : 0, Math.abs(dy) > slack ? dy : 0, Math.min(1, (r - l) / 380)]; };
-  f.face = at(.43, 1010, 110); f.neck = at(.76, 1280, 110);
+  f.face = at(.43, 1010, 110); f.neck = at(.76, 1280, 110); f.low = y2;
   return f;
 }
-async function loadPart(type, name, file) {   // a drawing that won't load falls back to the stand-in, so a typo never leaves a blank
-  const id = type + "/" + name, own = STANDIN[id] || anyPart[type]; let src = file || svg(own), op = await pixels(src);
-  if (!op && file) { src = svg(own); op = await pixels(src); }
-  PIC[id] = src; if (type === "body") FIT[name] = fitBody(op);
+async function loadPart(type, name, file) {   // a drawing that won't load: tried again on stream, a stand-in on the test page
+  const id = type + "/" + name, own = STANDIN[id] || anyPart[type]; let src = file || svg(ONLY ? "" : own), op = await pixels(src);
+  for (let i = 0; ONLY && file && !op && i < 3; i++) { await new Promise(r => setTimeout(r, 1500)); op = await pixels(src); }
+  if (!op && file && !ONLY) { src = svg(own); op = await pixels(src); }
+  PIC[id] = src; if (type === "body") { const f = FIT[name] = { ...fitBody(op), ...(((PARTS.body || {})[name] || {}).fit || {}) }; if (FLOATS) f.dy += Math.max(0, 1770 - f.dy - (f.low || 1480)); }
   const t = op && first(0, 1990, 10, y => first(0, 1990, 10, x => op(x, y)) != null); TOPS[id] = t == null ? 640 : t;
   if (t == null) { BOX[id] = [500, 500, 1500, 1500]; return; }   // where the drawing is on its canvas, so the menu can show it up close
   const row = y => first(0, 1990, 10, x => op(x, y)) != null, col = x => first(0, 1990, 10, y => op(x, y)) != null; BOX[id] = [first(0, 1990, 10, col), t, first(1990, 0, -10, col) + 10, first(1990, 0, -10, row) + 10];
@@ -366,7 +370,7 @@ const GAS = D.fart || {}, FARTS = new Set(Object.entries(C.redeemTitles || {}).f
 const cue = () => { try { return localStorage.getItem("hlk-fart"); } catch (e) { return null; } }; let heard = cue(), heardAt = 0; const gas = [], gassed = [];
 const bound = id => { try { return ((C.redeems || {})[id] || JSON.parse(localStorage.getItem("hlk-binds") || "{}")[id]) === "fart"; } catch (e) { return false; } };   // linked in the overlay with !bind fart
 function gassy(login, name, src) {
-  if (GAS.on === false) return; S = read(); const k = find(login, name), now = Date.now();
+  if (GAS.on === false || (!DEMO && C.fartDudes !== true)) return; S = read(); const k = find(login, name), now = Date.now();   // until fartDudes is on, the overlay's own card does it
   if (gassed.some(g => g.k === k && g.src !== src && now - g.at < 10000)) return; gassed.push({ k, src, at: now }); if (gassed.length > 20) gassed.shift();
   gas.push({ k, at: now, wait: heard == null ? 1500 : 20000 }); if (now - heardAt < 1500) { heardAt = 0; toot(gas.shift().k); } sniff();
 }
@@ -430,7 +434,7 @@ class Dude {
     const cls = id => id === fly ? "float" : body ? "late" : off.includes(id) ? PART(id) === "gear" ? "away" : "gone" : "", gear = id => img("gear/" + id, id === fresh ? "drop" : cls("gear/" + id));
     const all = [...off.filter(id => PART(id) === "gear").map(NAME), ...worn], on = slot => all.filter(id => GEAR[id].slot === slot).map(gear);
     const limb = (id, extra, at) => { const d = el("div", "limb"); d.style.transformOrigin = `${px(at[0] * u)} ${px(at[1] * u)}`; d.append(...extra, img(id, cls(id))); return d; };
-    const leg = () => { const d = limb("legs/" + L.legs, [], HIP); d.append(...on("feet")); return d; };
+    const leg = () => { if (!L.legs) return el("div", "limb"); const d = limb("legs/" + L.legs, [], HIP); d.append(...on("feet")); return d; };
     this.legFar = leg(); this.legNear = leg(); this.armFar = limb("hands/" + L.hands, [], SHOULDER); this.armNear = limb("hands/" + L.hands, on("hand"), SHOULDER);
     const torso = this.torso = el("div", "limb"); torso.style.transformOrigin = `50% ${px((HIP[1] + 0) * u)}`;
     const eyes = this.dozing() ? "extra/sleeping face" : L.face && "face/" + L.face, before = this.blink; this.blink = null;
@@ -539,8 +543,9 @@ class Dude {
     if (!this.act && !g && this.mode !== "rest" && this.mode !== "nap" && !this.sit) {
       const v = SPEED * (this.glide ? 1.35 : 1) * dt, d = this.to - this.x; this.dir = d < 0 ? -1 : 1;
       if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } if (this.bed) { this.mode = "nap"; this.tuck(); this.bed.phase = "climb"; } else { this.mode = "rest"; if (telling === this) { this.dir = 1; this.t = HINT; bubble(this); } else this.t = hidden(this.x) ? 5 : rnd(REST[0], REST[1]); } }
-      else { this.x += Math.sign(d) * v; if (this.glide) lean = 3; else { this.step += dt * 4.6; const w = Math.sin(this.step); swing = 23 * w; arms = 13 * w; y = -2.5 * Math.abs(Math.cos(this.step)); lean = 1.6 * w; } }
+      else { this.x += Math.sign(d) * v; if (this.glide) lean = 3; else if (FLOATS) lean = 4; else { this.step += dt * 4.6; const w = Math.sin(this.step); swing = 23 * w; arms = 13 * w; y = -2.5 * Math.abs(Math.cos(this.step)); lean = 1.6 * w; } }
     }
+    if (FLOATS && !this.act && !g) { const t = this.bob = (this.bob || Math.random() * 6) + dt * 1.7; y -= 3 + 3 * Math.sin(t); arms += 6 * Math.sin(t + 1); lean += 1.5 * Math.sin(t * .6); }   // a slow bob
     let up = 0; const room = Math.max(5, Math.min(HOP, this.tagY - 2));
     if (this.hops > 0 && this.sit < .3) { this.hopT += dt / 0.62; if (this.hopT >= 1) { this.hopT = 0; this.hops--; } else { up = Math.sin(Math.PI * this.hopT); y = -room * up; swing = swing * (1 - up) + 20 * up; } }
     const s = this.sit * this.sit * (3 - 2 * this.sit); if (s) { const i = Math.max(0, BED.indexOf(this)); big *= 1 + (NEST.size / this.usual() - 1) * s; this.breath = (this.breath || Math.random() * 6) + dt * 1.5; lean = lean * (1 - s) + s * (NEST.tilt[i] + Math.sin(this.breath)); swing *= 1 - s; y += 380 * u * big * s; } y -= this.lift;   // asleep: everyone the same size, breathing slowly
@@ -562,7 +567,7 @@ class Dude {
 }
 /* ---------- the nap corner: quiet ones go and sleep in a small pile at the left ---------- */
 // Three rows, so the whole pile stays in the strip under the drawing and the pick menu. When somebody gets up, the one on top takes the empty place.
-const NAP = D.nap || {}, NAPMS = (NAP.minutes || 10) * 60000, NAPS = NAP.on === false ? 0 : Math.max(0, Math.min(6, NAP.most == null ? 6 : NAP.most)), BED = [];
+const NAP = D.nap || {}, NAPMS = (NAP.minutes || 10) * 60000, NAPS = NAP.on === false || (ONLY && !(NAP.face && NAP.z)) ? 0 : Math.max(0, Math.min(6, NAP.most == null ? 6 : NAP.most)), BED = [];
 const NEST = { size: SIZE * (NAP.size || 1), spots: [[0, 0, 1], [1, 0, 1], [.5, 1, 1], [2, 0, -1], [1.5, 1, -1], [1, 2, 1]], tilt: [-7, 5, -5, 7, 6, -9], z: [3, 4, 2, 5, 2, 1], top: () => NEST.size * .45 + (BED.length ? Math.max(...BED.map((a, i) => nest(i)[1])) : 0) };
 function nest(i) { const [c, r, dir] = NEST.spots[i], k = NEST.size / 170; return [(46 + 62 * c) * k, 50 * r * k, dir]; }
 const pile = () => BED.length ? Math.max(...BED.map((a, i) => nest(i)[0])) + NEST.size * .24 : 0;   // how far right it reaches
@@ -739,7 +744,7 @@ async function start() {
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker();
 }
-const api = { BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=15"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=16"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();

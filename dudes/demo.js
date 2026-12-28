@@ -17,8 +17,8 @@ window.HLK_DUDES_DEMO = api => {
     const r = (api.S().who[name.toLowerCase()] || {}), L = api.looks(r); tell(`${name} redeemed "${title}"${text ? `: ${text}` : ""}. Now: ${api.TYPES.map(t => L[t]).join(", ")}${Object.values(r.g || {}).map(g => ", " + g).join("")}${r.big ? `, grown ${r.big}x` : ""}`); };
   const type = (name, text, badges = "") => { api.irc({ cmd: "PRIVMSG", prefix: `${name.toLowerCase()}!x@x`, text, tags: { "display-name": name, badges, id: "demo" + Math.random() } }); tell(`${name}: ${text}`); };
 
-  panel.appendChild(el("p", "", "These are the Doodle Dudes. The gray shapes are only stand-ins for Lady K's drawings. Nothing here touches the stream."));
-  const nav = el("p"); [["Drawing layout", "?#demo", !api.GAME], ["Gaming layout", "?game=1#demo", api.GAME]].forEach(([t, h, on], i) => { if (i) nav.append(" \u00b7 "); if (on) nav.append(el("b", "", t)); else { const a = el("a", "", t); a.href = h; nav.append(a); } }); panel.appendChild(nav);
+  panel.appendChild(el("p", "", api.ONLY ? "This is what the stream shows: only the parts Lady K has drawn. Nothing here touches the stream." : "These are the Doodle Dudes. The gray shapes are only stand-ins for Lady K's drawings, and they never show on stream. Nothing here touches the stream."));
+  const nav = el("p"); [["Drawing layout", "?#demo", !api.GAME && !api.ONLY], ["Gaming layout", "?game=1#demo", api.GAME], ["Only what's drawn, as on stream", "?drawn=1#demo", api.ONLY && !api.GAME]].forEach(([t, h, on], i) => { if (i) nav.append(" \u00b7 "); if (on) nav.append(el("b", "", t)); else { const a = el("a", "", t); a.href = h; nav.append(a); } }); panel.appendChild(nav);
   let d = row("1. Pick a viewer");
   people.slice(0, 5).forEach(p => { const b = btn(d, p, () => { who = p; d0.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }); if (p === who) b.className = "on"; }); const d0 = d;
   d = row("2. They chat, and a plain one walks out free");
@@ -42,7 +42,7 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "Someone else types 1 4", () => type(people[(people.indexOf(who) + 1) % 5], "1 4"));
   panel.appendChild(said);
   const names = t => Object.keys(t === "gear" ? api.GEAR : api.PARTS[t]).filter(n => t !== "gear" || !api.GEAR[n].subs).join(", ");
-  panel.appendChild(el("p", "", `Bodies: ${names("body")}. Faces: ${names("face")}. Accessories: ${names("gear")}. For subs only: ${Object.keys(api.GEAR).filter(n => api.GEAR[n].subs).join(", ")}. The arms and legs are the same on everyone.`));
+  panel.appendChild(el("p", "", [["Bodies", names("body")], ["Faces", names("face")], ["Accessories", names("gear")], ["For subs only", Object.keys(api.GEAR).filter(n => api.GEAR[n].subs).join(", ")]].filter(x => x[1]).map(x => x.join(": ") + ". ").join("") + "The arms and legs are the same on everyone."));
   d = row("5. !menu, free for anyone, to look before spending points");
   btn(d, "A viewer types !menu", () => type("vhs_val", "!menu")); btn(d, "Lady K types !menu (no wait between)", () => type("LadyK", "!menu", "broadcaster/1")); btn(d, "Lady K types !dude menu (a try without a redeem)", () => type("LadyK", "!dude menu", "broadcaster/1"));
   d = row("6. They redeem " + GROW); btn(d, GROW, () => redeem(who, GROW));
@@ -60,9 +60,9 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "Six asleep already (skips the walk)", () => all(people.slice(0, 6), () => { people.slice(0, 6).forEach(p => { const a = api.actors.get(p.toLowerCase()); if (a && !a.bed && !a.act && api.BED.length < 6) a.nod(true); }); tell("Six quiet viewers, asleep in the corner"); }));
   btn(d, "They chat again (he wakes up)", () => type(who, "I'm back!"));
   d = row("9. More to try");
-  btn(d, "A crowd: 14 viewers chat", () => people.forEach((p, i) => setTimeout(() => { type(p, "hello!"); if (i % 4) redeem(p, CUSTOM, "surprise" + (i % 3 ? ", " + Object.keys(api.GEAR)[i % Object.keys(api.GEAR).length] : "")); if (i % 5 === 1) redeem(p, GROW); }, i * 500)));
+  btn(d, "A crowd: 14 viewers chat", () => people.forEach((p, i) => setTimeout(() => { type(p, "hello!"); if (i % 4) redeem(p, CUSTOM, "surprise" + (i % 3 && Object.keys(api.GEAR).length ? ", " + Object.keys(api.GEAR)[i % Object.keys(api.GEAR).length] : "")); if (i % 5 === 1) redeem(p, GROW); }, i * 500)));
   btn(d, "Two redeem at once, and pick", () => { redeem("TapeHead88", CUSTOM); redeem("GlitterGhoul", CUSTOM); setTimeout(() => type("TapeHead88", "2 6"), 3000); setTimeout(() => type("GlitterGhoul", "3 5 7"), 5000); });
-  btn(d, "Four come in at once (they take turns)", () => [["TapeHead88", "banana, aww"], ["GlitterGhoul", "top hat"], ["radarlove", "eyeball, side eye, bow tie"], ["orbit_olive", "surprise"]].forEach(([p, t]) => redeem(p, CUSTOM, t)));
+  btn(d, "Four come in at once (they take turns)", () => [["TapeHead88", "banana, aww"], ["GlitterGhoul", "top hat"], ["radarlove", "sun, side eye, bow tie"], ["orbit_olive", "surprise"]].forEach(([p, t]) => redeem(p, CUSTOM, t)));
   btn(d, "Reload the page (they stay as they are)", () => location.reload());
   btn(d, "A mod types !dude bye", () => type("mod_mel", "!dude bye @" + who, "moderator/1"));
   btn(d, "Lady K types !dudes off", () => type("LadyK", "!dudes off", "broadcaster/1")); btn(d, "Lady K types !dudes on", () => type("LadyK", "!dudes on", "broadcaster/1"));
