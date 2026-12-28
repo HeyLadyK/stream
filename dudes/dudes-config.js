@@ -52,6 +52,13 @@ window.HLK_DUDES = {
   },                                  // (to make either one a choice again, add more of them here and add it to choose)
   plain: { body: "sun", face: "aww", hands: "arm", legs: "leg" },   // the free Doodle Dude
 
+  // ---------- A SUB'S OWN SHAPE ----------
+  // A body Lady K draws for one sub, any tier. Only that viewer can pick it: it's on their own pick menu and on nobody else's, never on !menu,
+  // and never a surprise. It goes back to the plain body when their sub ends. One line each: their Twitch name, the drawing, what the shape is called.
+  subShapes: {
+    // "their_twitch_name": { file: "art/subs/ghost.png", name: "ghost" },
+  },
+
   // Accessories, typed in the same reward ("banana, side eye, top hat"). They stay on until the viewer types "no top hat".
   // slot: head sits on top of whatever body he has, neck goes on the body, eyes (glasses) goes on the face, hand goes with his hand, feet goes on both feet.
   // subs: true: only subs can pick it, any tier. It comes off when the sub ends.

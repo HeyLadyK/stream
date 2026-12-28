@@ -32,6 +32,11 @@ const front = $("show"); front.style.top = LANE.top + "px"; front.style.setPrope
 // draws each twice, moves them to the edge of whichever body he has, and swings them from the dot to walk.
 const U = 2000, SHOULDER = [1330, 1080], HIP = [1130, 1440], BRIM = 640;
 const TYPES = ["body", "face", "hands", "legs"].filter(t => D.parts && D.parts[t]), PARTS = D.parts || {}, PICK = TYPES.filter(t => (D.choose || TYPES).includes(t)), PLAIN = D.plain || {}, GROW = D.growth || [1, 1.13, 1.26, 1.38];
+// A sub's own shape (subShapes in dudes-config.js): a body only that viewer can pick, while they're a sub. It's kept with the other bodies
+// under "own:theirname", and titled(id) is the name people see. The test page has a gray one for moonbeam_mo
+const OWN = {}, isOwn = n => !!n && !!((PARTS.body || {})[n] || {}).own, titled = n => isOwn(n) ? PARTS.body[n].name : n;
+Object.entries({ ...(DEMO && !ONLY ? { moonbeam_mo: { file: "", name: "custom shape" } } : {}), ...(D.subShapes || {}) }).forEach(([login, d]) => {
+  const k = low(login); if (!k || !d || !PARTS.body || (ONLY && !d.file)) return; OWN[k] = "own:" + k; PARTS.body[OWN[k]] = { ...d, name: low(d.name) || "my shape", own: k }; });
 const FLOATS = !!PARTS.legs && !Object.keys(PARTS.legs).length;   // no leg drawn yet: he floats just above the taskbar
 const svg = body => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 2000" width="400" height="400">${body}</svg>`);
 const GRAY = 'fill="#bdbdbd" stroke="#555" stroke-width="34" stroke-dasharray="90 50"', STICK = 'fill="none" stroke="#555" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"';
@@ -40,6 +45,7 @@ const LEG = `<path d="M1130 1440V1800" ${STICK}/>`, ARM = `<path d="M1330 1080Q1
 const STANDIN = {   // simple test shapes, not art
   "body/heart": `<path d="M1000 860C900 590 560 640 600 960C630 1180 850 1360 1000 1500C1150 1360 1370 1180 1400 960C1440 640 1100 590 1000 860Z" ${GRAY}/>`,
   "body/banana": `<path d="M900 640C690 950 740 1350 1000 1500L1130 1480C960 1300 950 1000 1060 660Z" ${GRAY}/>`,
+  "body/own:moonbeam_mo": `<path d="M1000 640L1360 850V1290L1000 1500L640 1290V850Z" ${GRAY}/>`,
   "body/coffin": `<path d="M800 650H1200L1390 900L1180 1480H820L610 900Z" ${GRAY}/>`,
   "face/happy": dot(910, 950, 42) + dot(1110, 950, 42) + `<path d="M880 1080Q1010 1200 1140 1080" ${LINE}/>`,
   "face/grumpy": dot(910, 970, 42) + dot(1110, 970, 42) + `<path d="M840 860L970 910M1180 860L1050 910M900 1130H1120" ${LINE}/>`,
@@ -99,7 +105,8 @@ async function loadPart(type, name, file) {   // a drawing that won't load: trie
 // first one has every part that doesn't say otherwise. One with no reward name or no parts yet shows nowhere.
 const TIERS = D.tiers || { basic: { reward: Object.keys(D.rewards || {}).find(t => D.rewards[t] === "customize") || "Customize my dude", cost: 0 } }, BASIC = Object.keys(TIERS)[0];
 const partOf = (t, n) => (t === "gear" ? GEAR : PARTS[t] || {})[n] || {}, tierOf = (t, n) => TIERS[partOf(t, n).tier] ? partOf(t, n).tier : BASIC;
-const ITEMS = Object.keys(TIERS).filter(q => TIERS[q].reward).flatMap(q => [...PICK, "gear"].flatMap(t => Object.keys(t === "gear" ? GEAR : PARTS[t] || {}).filter(n => tierOf(t, n) === q).map(name => ({ q, t, name })))).map((x, i) => ({ ...x, n: i + 1 }));
+const ITEMS = Object.keys(TIERS).filter(q => TIERS[q].reward).flatMap(q => [...PICK, "gear"].flatMap(t => Object.keys(t === "gear" ? GEAR : PARTS[t] || {}).filter(n => tierOf(t, n) === q && !(t === "body" && isOwn(n))).map(name => ({ q, t, name })))).map((x, i) => ({ ...x, n: i + 1 }));
+const ownItem = k => OWN[k] ? [{ q: tierOf("body", OWN[k]), t: "body", name: OWN[k], n: ITEMS.length + 1 }] : [];   // the number after all the others, so theirs stay the same
 const REWARDS = { ...(D.rewards || {}) }; Object.entries(TIERS).forEach(([q, x]) => { if (x.reward) REWARDS[x.reward] = q === BASIC ? "customize" : "customize:" + q; });
 
 /* ---------- what a viewer typed ---------- */
@@ -107,7 +114,7 @@ const REWARDS = { ...(D.rewards || {}) }; Object.entries(TIERS).forEach(([q, x])
 const FILLER = new Set("a an the and or with my me i to be of on for it its him her them his in is as at so um no not dude guy body face hands hand arms arm legs leg feet foot please pls plz make give want have like some plus wearing big bigger tiny small little cool one new just can you".split(" "));
 const REROLL = new Set(["surprise", "random", "anything", "whatever", "dealers choice", "idk"].map(squash));
 const VOCAB = [];
-PICK.forEach(t => Object.entries(PARTS[t] || {}).forEach(([n, d]) => [n, ...(d.words || [])].forEach(w => VOCAB.push({ w: squash(w), t, n }))));
+PICK.forEach(t => Object.entries(PARTS[t] || {}).forEach(([n, d]) => [t === "body" && isOwn(n) ? d.name : n, ...(d.words || [])].forEach(w => VOCAB.push({ w: squash(w), t, n, own: t === "body" ? d.own : null }))));
 Object.entries(GEAR).forEach(([n, d]) => [n, ...(d.words || [])].forEach(w => VOCAB.push({ w: squash(w), t: "gear", n })));
 function apart(a, b) {   // how many letters two words are apart (a swapped pair counts as one)
   const d = [...Array(a.length + 1)].map((_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
@@ -115,23 +122,24 @@ function apart(a, b) {   // how many letters two words are apart (a swapped pair
     if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); }
   return d[a.length][b.length];
 }
-function near(s) {   // the closest word that's close enough, or null
+function near(s, vocab) {   // the closest word that's close enough, or null
   if (s.length < 4) return null; let best = null, bd = 9;
-  VOCAB.forEach(v => { if (v.w.length < 4) return; let d = apart(s, v.w); if (d > 1 && s.length >= 4 && v.w.startsWith(s)) d = 1.5;
+  vocab.forEach(v => { if (v.w.length < 4) return; let d = apart(s, v.w); if (d > 1 && s.length >= 4 && v.w.startsWith(s)) d = 1.5;
     const ok = d <= 1.5 || (d === 2 && s.length >= 6 && v.w.length >= 6 && s[0] === v.w[0]); if (ok && d < bd) { bd = d; best = v; } });
   return best;
 }
-function read4(text, small) {   // small: the only little words that may stand beside a pick (for chat, where people also just talk)
+function read4(text, small, k) {   // small: the only little words that may stand beside a pick (for chat, where people also just talk). k: whose dude it's for
+  const vocab = [...VOCAB.filter(v => v.own && v.own === k), ...VOCAB.filter(v => !v.own)];   // a sub's own shape is only a word when it's for them
   const words = (String(text || "").slice(0, 200).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/['\u2019]/g, "").match(/[\p{L}\p{N}]+/gu) || []).slice(0, 24);
   const used = words.map(() => false), out = { parts: {}, gear: [], off: [], reroll: false, said: [] };
   const take = (v, i, n) => { for (let k = i; k < i + n; k++) used[k] = true;
     if (v.t === "gear") { const minus = i > 0 && /^(no|without|remove|minus)$/.test(words[i - 1]); const l = minus ? out.off : out.gear; if (!l.includes(v.n)) { l.push(v.n); out.said.push((minus ? "no " : "") + v.n); } }
-    else if (!out.parts[v.t]) { out.parts[v.t] = v.n; out.said.push(v.n); } };   // two bodies typed: the first one counts
+    else if (!out.parts[v.t]) { out.parts[v.t] = v.n; out.said.push(titled(v.n)); } };   // two bodies typed: the first one counts
   const pass = (n, look) => { for (let i = 0; i + n <= words.length; i++) { if (used.slice(i, i + n).some(Boolean)) continue; const v = look(words.slice(i, i + n).join(""), n); if (v) take(v, i, n); } };
-  const exact = s => VOCAB.find(v => v.w === s); pass(2, exact); pass(1, exact);
+  const exact = s => vocab.find(v => v.w === s); pass(2, exact); pass(1, exact);
   words.forEach((w, i) => { if (!used[i] && REROLL.has(w)) { used[i] = true; out.reroll = true; } });
   words.forEach((w, i) => { if ((small || FILLER).has(w)) used[i] = true; });
-  pass(2, s => s.length >= 6 ? VOCAB.find(v => v.w.length >= 6 && apart(s, v.w) <= 1) : null); pass(1, near);
+  pass(2, s => s.length >= 6 ? vocab.find(v => v.w.length >= 6 && apart(s, v.w) <= 1) : null); pass(1, s => near(s, vocab));
   out.left = used.filter(u => !u).length; return out;
 }
 
@@ -170,30 +178,31 @@ function once(s, key, k, kind, src) {   // false if this redeem has been counted
 // a redeem always does something: what they typed, and a surprise for a body or face they left out and never picked before.
 // Only an accessory typed: just that goes on, and he stays as he is
 // A crown is for subs. Twitch marks subs on every chat line, a typed reward's own line included; badge remembers the last one seen.
-const badge = new Map(), asked = new Map(), forSubs = g => !!(GEAR[g] && GEAR[g].subs);
+const badge = new Map(), asked = new Map(), forSubs = g => !!(GEAR[g] && GEAR[g].subs), subOnly = w => [...w.gear.filter(forSubs), ...(isOwn(w.parts.body) ? [w.parts.body] : [])];
+const withhold = (w, no) => { w.gear = w.gear.filter(g => !no.includes(g)); if (no.includes(w.parts.body)) delete w.parts.body; w.said = w.said.filter(x => !no.map(titled).includes(x)); return titled(no[0]) + " is for subs"; };
 function badges(login, name, sub) {
   S = read(); const k = find(login, name); badge.set(k, sub); const r = S.who[k], ask = asked.get(k), a = actors.get(k); if (!r) return;
-  if (sub && ask && Date.now() - ask[1] < 60000) { asked.delete(k); const g = ask[0]; change(s => { const x = s.who[k], from = outfit(x); x.g = x.g || {}; x.g[GEAR[g].slot || g] = g; plan(s, k, from, ["gear/" + g], g); }); shows(); }   // the redeem got here before the line that says they're a sub: the crown floats in now
-  else if (!sub && Object.values(r.g || {}).some(forSubs)) { change(s => { const g = s.who[k].g; Object.keys(g).forEach(sl => { if (forSubs(g[sl])) delete g[sl]; }); }); if (a && !a.act && a.mode !== "leave") a.dress(); }   // the sub ended
+  if (sub && ask && Date.now() - ask[1] < 60000) { asked.delete(k); change(s => { const x = s.who[k], from = outfit(x); x.g = x.g || {}; ask[0].forEach(g => { if (isOwn(g)) x.p = { ...x.p, body: g }; else x.g[GEAR[g].slot || g] = g; }); plan(s, k, from, ask[0].map(g => (isOwn(g) ? "body/" : "gear/") + g), ask[0].map(titled).join(", ")); }); shows(); }   // the redeem got here before the line that says they're a sub: the crown floats in now
+  else if (!sub && (Object.values(r.g || {}).some(forSubs) || isOwn((r.p || {}).body))) { change(s => { const x = s.who[k], g = x.g || {}; Object.keys(g).forEach(sl => { if (forSubs(g[sl])) delete g[sl]; }); if (isOwn((x.p || {}).body)) { delete x.p.body; if (!Object.keys(x.p).length) delete x.p; } }); if (a && !a.act && a.mode !== "leave") a.dress(); }   // the sub ended
 }
 function redeem(what, login, name, text, key, src, sub) {   // what: grow, customize, or customize:<tier>
   if (!low(login) && !low(name)) return; let k, note = "", was = true; const [kind, tier = BASIC] = what.split(":"), mine = (t, n) => tierOf(t, n) === tier;
-  if (kind === "customize" && MENU && !/^(cmd|menu)$/.test(src || "cmd")) { const w = read4(text); if (!w.said.length && !w.reroll) return openMenu(login, name, key, src, tier); }   // nothing typed with it: the menu pops up
+  if (kind === "customize" && MENU && !/^(cmd|menu)$/.test(src || "cmd")) { const w = read4(text, null, find(login, name)); if (!w.said.length && !w.reroll) return openMenu(login, name, key, src, tier); }   // nothing typed with it: the menu pops up
   change(s => {
     const id = find(login, name); if (!once(s, key || `${id}:${kind}:${text}:${Math.floor(Date.now() / 5000)}`, id, src === "menu" ? "picks" : kind, src || "cmd")) { k = null; return; }
     let r; [k, r] = touch(s, login, name); const roll = dice(key || id + Date.now());
     if (kind === "grow") { const top = GROW.length - 1; was = (r.big || 0) < top; r.big = Math.min(top, (r.big || 0) + 1); note = was ? "bigger" : "full size already"; return; }
-    const want = read4(text), subOk = sub || badge.get(k), no = subOk ? null : want.gear.find(forSubs), from = outfit(r), now = from.L, had = r.p || {};
+    const want = read4(text, null, id), subOk = sub || badge.get(k), no = subOk ? [] : subOnly(want), from = outfit(r), now = from.L, had = r.p || {};
     if (src && src !== "cmd") keepTo(want, tier);   // a redeem only covers its own parts; Lady K and her mods can give any
+    if (no.length) { note = withhold(want, no); if (subOk !== false) asked.set(k, [no, Date.now()]); }
     const p = Object.assign({}, had, want.parts), got = [];
-    const other = t => { const rest = Object.keys(PARTS[t] || {}).filter(n => n !== now[t] && mine(t, n)); if (rest.length) got.push(p[t] = rest[roll(rest.length)]); };   // never the one he has already
-    if (no) { want.gear = want.gear.filter(g => !forSubs(g)); want.said = want.said.filter(g => !forSubs(g)); note = no + " is for subs"; if (subOk !== false) asked.set(k, [no, Date.now()]); }
+    const other = t => { const rest = Object.keys(PARTS[t] || {}).filter(n => n !== now[t] && mine(t, n) && !(t === "body" && isOwn(n))); if (rest.length) got.push(p[t] = rest[roll(rest.length)]); };   // never the one he has already
     r.g = r.g || {};
     if (want.reroll) {   // "surprise": something new for everything they didn't name
       PICK.forEach(t => { if (!want.parts[t]) other(t); });
       if (!want.gear.length) { const free = Object.keys(GEAR).filter(g => !forSubs(g) && mine("gear", g) && !r.g[GEAR[g].slot || g] && !want.off.includes(g)); if (free.length) { want.gear.push(free[roll(free.length)]); got.push(want.gear[0]); } }
-    } else if (src === "menu") { /* just what they picked: the rest of him stays as it is */ } else if (Object.keys(want.parts).length) PICK.forEach(t => { const all = Object.keys(PARTS[t] || {}).filter(n => mine(t, n)); if (!p[t] && all.length) p[t] = all[roll(all.length)]; });
-    else if (!want.said.length && PICK.length && !(no && subOk !== false)) { const open = PICK.filter(t => !had[t]); (open.length ? open : [PICK[roll(PICK.length)]]).forEach(other); }
+    } else if (src === "menu") { /* just what they picked: the rest of him stays as it is */ } else if (Object.keys(want.parts).length) PICK.forEach(t => { const all = Object.keys(PARTS[t] || {}).filter(n => mine(t, n) && !(t === "body" && isOwn(n))); if (!p[t] && all.length) p[t] = all[roll(all.length)]; });
+    else if (!want.said.length && PICK.length && !(no.length && subOk !== false)) { const open = PICK.filter(t => !had[t]); (open.length ? open : [PICK[roll(PICK.length)]]).forEach(other); }
     if (got.length) note = (note ? note + ", so a surprise: " : "surprise: ") + got.join(", ");
     if (Object.keys(p).length) r.p = p; want.off.forEach(g => { const sl = GEAR[g].slot || g; if (r.g[sl] === g) delete r.g[sl]; }); want.gear.forEach(g => { r.g[GEAR[g].slot || g] = g; });
     note = note || want.said.slice(0, 3).join(", ");
@@ -206,8 +215,8 @@ function redeem(what, login, name, text, key, src, sub) {   // what: grow, custo
 
 function keepTo(want, tier) {   // drops parts that belong to another redeem, and says which one the first of them is in
   const out = [...Object.entries(want.parts), ...want.gear.map(g => ["gear", g])].filter(([t, n]) => tierOf(t, n) !== tier); if (!out.length) return "";
-  out.forEach(([t, n]) => { if (t === "gear") want.gear = want.gear.filter(g => g !== n); else delete want.parts[t]; want.said = want.said.filter(x => x !== n); });
-  const at = TIERS[tierOf(...out[0])].reward; return out[0][1] + (at ? " is in " + at : " isn't out yet");
+  out.forEach(([t, n]) => { if (t === "gear") want.gear = want.gear.filter(g => g !== n); else delete want.parts[t]; want.said = want.said.filter(x => x !== titled(n)); });
+  const at = TIERS[tierOf(...out[0])].reward; return titled(out[0][1]) + (at ? " is in " + at : " isn't out yet");
 }
 
 /* ---------- the pick menu ---------- */
@@ -217,17 +226,17 @@ function keepTo(want, tier) {   // drops parts that belong to another redeem, an
 const MENU = D.menu === false ? 0 : (D.menuSeconds || 60) * 1000, LATE = (D.menuLateSeconds == null ? 8 : D.menuLateSeconds) * 1000, NAMES = D.menuNames || 3;
 const GROUP = { body: "body", bodies: "body", face: "face", faces: "face", hat: "gear", hats: "gear", accessory: "gear", accessories: "gear", extra: "gear", extras: "gear", gear: "gear" }, HEADS = { body: "Body", face: "Face", hands: "Arms", legs: "Legs", gear: "Accessories" };
 const SMALL = new Set("a an the and or with my i want have give me please pls plz no not plus wearing body face number".split(" ")), DONE = /^(done|finished|finish)$/;
-function menuRead(text, tier = BASIC) {   // "2 5 8", "face 2, hat 1", "banana, grumpy", "no 8", "done". Null when it's just someone chatting
+function menuRead(text, tier = BASIC, k = "") {   // "2 5 8", "face 2, hat 1", "banana, grumpy", "no 8", "done". Null when it's just someone chatting
   const w = String(text || "").toLowerCase().match(/\p{L}[\p{L}\p{M}'\u2019]*|\d+/gu) || [], out = []; let done = false;
   for (let i = 0; i < w.length; i++) {
     if (DONE.test(w[i])) { done = true; if (/^(im|i'm|i\u2019m|all)$/.test(out[out.length - 1] || "")) out.pop(); continue; }
     const g = GROUP[w[i]], n = g && /^\d/.test(w[i + 1] || "") ? w[++i] : /^\d/.test(w[i]) ? w[i] : null; if (n == null) { out.push(w[i]); continue; }
-    const its = ITEMS.filter(x => x.t === (n === w[i] && g ? g : x.t)), own = its.filter(x => x.q === tier), hit = own.find(x => x.n === +n) || (g && own[+n - 1]) || its.find(x => x.n === +n); out.push(hit ? hit.name : "?" + n);   // "face 5" and "face 2" can both mean the second face
+    const its = [...ITEMS, ...ownItem(k)].filter(x => x.t === (n === w[i] && g ? g : x.t)), own = its.filter(x => x.q === tier), hit = own.find(x => x.n === +n) || (g && own[+n - 1]) || its.find(x => x.n === +n); out.push(hit ? titled(hit.name) : "?" + n);   // "face 5" and "face 2" can both mean the second face
   }
-  const got = read4(out.join(" "), SMALL), many = got.said.length + (got.reroll ? 1 : 0);
+  const got = read4(out.join(" "), SMALL, k), many = got.said.length + (got.reroll ? 1 : 0);
   return (many || done) && (!got.left || (many > 1 && got.left === 1)) ? { ...got, done } : null;
 }
-const picksOf = m => [...PICK.map(t => m.parts[t]).filter(Boolean), ...m.gear, ...m.off.map(g => "no " + g), ...(m.reroll ? ["surprise"] : [])];
+const picksOf = m => [...PICK.map(t => titled(m.parts[t])).filter(Boolean), ...m.gear, ...m.off.map(g => "no " + g), ...(m.reroll ? ["surprise"] : [])];
 function openMenu(login, name, key, src, tier = BASIC) {
   let fresh = true, extra = false; const now = Date.now();
   change(s => { const k = find(login, name), id = key || k + ":menu:" + Math.floor(now / 5000); if (!once(s, id, k, "menu", src || "cmd")) { fresh = false; return; }
@@ -239,9 +248,9 @@ function openMenu(login, name, key, src, tier = BASIC) {
 }
 function picked(login, name, text, sub) {   // a chat line from someone whose menu is up. True if it was a pick
   S = read(); const k = find(login, name); if (!S.menus.some(m => m.k === k)) return false;
-  const got = menuRead(text, S.menus.find(m => m.k === k).q); if (!got) return false; let over = null;
+  const got = menuRead(text, S.menus.find(m => m.k === k).q, k); if (!got) return false; let over = null;
   change(s => { const m = s.menus.find(x => x.k === k); if (!m) return; const slot = g => GEAR[g].slot || g; m.sub = sub; m.note = keepTo(got, m.q);
-    const no = sub ? null : got.gear.find(forSubs); if (no) { m.note = no + " is for subs"; got.gear = got.gear.filter(g => !forSubs(g)); }
+    const no = sub ? [] : subOnly(got); if (no.length) m.note = withhold(got, no);
     Object.assign(m.parts, got.parts); got.gear.forEach(g => { m.gear = [...m.gear.filter(x => slot(x) !== slot(g)), g]; m.off = m.off.filter(x => x !== g); });
     got.off.forEach(g => { m.gear = m.gear.filter(x => x !== g); if (!m.off.includes(g)) m.off.push(g); }); m.reroll = m.reroll || got.reroll;
     m.until = Date.now() + MENU; if (got.done) over = m.id; });
@@ -269,16 +278,16 @@ function board(boss) {
 }
 const [MX, MY, MW, MH] = (GAME ? D.menuBoxInGame : D.menuBox) || [6, 10, 190, 800]; let drawn = "";
 function draw(up, more = 0, look = 0) {
-  const box = $("menu"), key = JSON.stringify([up, more, look]); if (key === drawn) return; drawn = key; box.classList.toggle("up", !!(up.length || look)); if (!up.length && !look) return;   // it fades with what was on it
-  Object.assign(box.style, { left: MX + "px", top: MY + "px", width: MW + "px" }); const solo = up.length === 1 ? picksOf(up[0]) : [], kids = [el("h1", "", (look && D.lookTitle) || D.menuTitle || "Customize your dude")], q = up.length ? up[0].q : null, list = q ? ITEMS.filter(x => x.q === q) : ITEMS;
+  const mine = up.flatMap(m => badge.get(m.k) === false ? [] : ownItem(m.k).map(x => ({ ...x, only: m.name }))).filter(x => x.q === up[0].q), box = $("menu"), key = JSON.stringify([up, more, look, mine]); if (key === drawn) return; drawn = key; box.classList.toggle("up", !!(up.length || look)); if (!up.length && !look) return;   // it fades with what was on it
+  Object.assign(box.style, { left: MX + "px", top: MY + "px", width: MW + "px" }); const solo = up.length === 1 ? picksOf(up[0]) : [], kids = [el("h1", "", (look && D.lookTitle) || D.menuTitle || "Customize your dude")], q = up.length ? up[0].q : null, list = q ? [...ITEMS.filter(x => x.q === q), ...mine] : ITEMS;
   up.forEach(m => { const d = el("div", "who"), bar = el("i"), left = Math.max(0, m.until - Date.now()); d.append(el("b", "", m.name), el("span", "", m.note || picksOf(m).join(", ") || "picking\u2026"), bar); bar.style.setProperty("--from", left / MENU); bar.style.animationDuration = left + "ms"; kids.push(d); });
-  if (more) kids.push(el("p", "next", "+ " + more + " more waiting")); const eg = PICK.concat("gear").map(t => list.filter(x => x.t === t && !(t === "gear" && forSubs(x.name)))).filter(l => l.length).map(l => l[Math.min(1, l.length - 1)].n).join("\u00a0");
+  if (more) kids.push(el("p", "next", "+ " + more + " more waiting")); const eg = PICK.concat("gear").map(t => list.filter(x => x.t === t && !x.only && !(t === "gear" && forSubs(x.name)))).filter(l => l.length).map(l => l[Math.min(1, l.length - 1)].n).join("\u00a0");
   kids.push(el("p", "how", (look ? D.lookHow || "Redeem with channel points, then type your numbers in chat." : D.menuHow || "Type the numbers you want in chat, like {eg}.").replace("{eg}", eg)));
   if (!look) kids.push(el("p", "end", D.menuDone || "Type done when you're finished"));
   Object.keys(TIERS).forEach(tier => { if (look && list.some(x => x.q === tier)) kids.push(el("h3", "", TIERS[tier].reward), el("p", "cost", TIERS[tier].cost ? TIERS[tier].cost.toLocaleString("en-US") + " points" : ""));
    [...PICK, "gear"].forEach(t => { const its = list.filter(x => x.t === t && x.q === tier); if (!its.length) return; kids.push(el("h2", "", HEADS[t] || t));
-    its.forEach(x => { const d = el("div", "it" + (solo.includes(x.name) ? " on" : "")), th = el("div", "th"), i = el("img"), [x1, y1, x2, y2] = BOX[t + "/" + x.name], z = 1 / Math.max(x2 - x1, y2 - y1, 300); i.alt = ""; i.src = PIC[t + "/" + x.name];
-      Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); th.append(i); d.append(el("b", "", x.n), th, el("span", "", x.name)); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); kids.push(d); }); }); });
+    its.forEach(x => { const d = el("div", "it" + (solo.includes(titled(x.name)) ? " on" : "")), th = el("div", "th"), i = el("img"), [x1, y1, x2, y2] = BOX[t + "/" + x.name], z = 1 / Math.max(x2 - x1, y2 - y1, 300); i.alt = ""; i.src = PIC[t + "/" + x.name];
+      Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); th.append(i); d.append(el("b", "", x.n), th, el("span", "", titled(x.name))); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); if (x.only) d.append(el("em", "", up.length > 1 ? "for " + x.only : "yours")); kids.push(d); }); }); });
   box.replaceChildren(...kids); let h = 50; do box.style.setProperty("--row", h + "px"); while (box.offsetHeight > MH && (h -= 2) >= 20);   // more parts: smaller rows, so it always fits
 }
 // The Worker can give the points back when nothing was picked, and tick the redeem off when something was
@@ -744,7 +753,7 @@ async function start() {
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker();
 }
-const api = { BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=16"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=17"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();

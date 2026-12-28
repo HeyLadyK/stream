@@ -26,6 +26,18 @@ https://heyladyk.github.io/stream/dudes/ puts a little character along the botto
 
 `onlyDrawn: true` in `dudes-config.js` leaves out every body, face and accessory with no `file`: it isn't on the pick menu or !menu, `surprise` never picks it, and typing its name does nothing. Someone who picked one earlier shows as the plain one, and keeps the pick for when it's drawn. Naming a drawing's file in the config brings the part back. Until the leg is drawn they float a little above the taskbar; until the sleeping face and the Z are both in, nobody naps.
 
+## A sub's own shape
+
+A body Lady K draws for one sub, any tier. One line each under `subShapes` in `dudes-config.js`: their Twitch name, the drawing and what the shape is called.
+
+    "their_twitch_name": { file: "art/subs/ghost.png", name: "ghost" },
+
+- It's on that viewer's own pick menu, marked "yours", with the number after all the others. It's never on anyone else's menu or on !menu, `surprise` never gives it, and it does nothing when someone else types its name.
+- They pick it like any other part, or Lady K puts it on them with `!dude give @name ghost`.
+- When their sub ends he goes back to the plain body the next time they chat, and keeps his face and accessories. If they sub again they can pick it again.
+- `face` and `fit` work here as on the other bodies. Give each shape a name no other body has.
+- The test page has a gray one for moonbeam_mo.
+
 ## Parts that cost more
 
 A Twitch reward has one set price, so each price is its own reward. Under `tiers` in `dudes-config.js` the first one is Customize my dude at 300, and a second one is ready for 1,000 but hidden: it has no name and no parts. Give it a reward name, mark parts with `tier: "special"`, and make the reward (its place in `shop-alerts/src/perks-config.js` has `later: true`; take that off and give it the same name). Its redeem then brings up its own parts, and !menu shows both prices.

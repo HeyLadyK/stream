@@ -14,7 +14,7 @@ window.HLK_DUDES_DEMO = api => {
   const titleOf = kind => (Object.entries(api.REWARDS).find(([, v]) => v === kind) || [""])[0], CUSTOM = titleOf("customize"), GROW = titleOf("grow");
   // a made-up Streamer.bot redeem and a made-up Twitch chat line, shaped like the real ones
   const redeem = (name, title, text = "") => { api.redeemed({ user_login: name.toLowerCase(), user_name: name, user_input: text, reward: { id: "demo", title }, id: "demo" + Math.random() });
-    const r = (api.S().who[name.toLowerCase()] || {}), L = api.looks(r); tell(`${name} redeemed "${title}"${text ? `: ${text}` : ""}. Now: ${api.TYPES.map(t => L[t]).join(", ")}${Object.values(r.g || {}).map(g => ", " + g).join("")}${r.big ? `, grown ${r.big}x` : ""}`); };
+    const r = (api.S().who[name.toLowerCase()] || {}), L = api.looks(r); tell(`${name} redeemed "${title}"${text ? `: ${text}` : ""}. Now: ${api.TYPES.map(t => api.titled(L[t])).join(", ")}${Object.values(r.g || {}).map(g => ", " + g).join("")}${r.big ? `, grown ${r.big}x` : ""}`); };
   const type = (name, text, badges = "") => { api.irc({ cmd: "PRIVMSG", prefix: `${name.toLowerCase()}!x@x`, text, tags: { "display-name": name, badges, id: "demo" + Math.random() } }); tell(`${name}: ${text}`); };
 
   panel.appendChild(el("p", "", api.ONLY ? "This is what the stream shows: only the parts Lady K has drawn. Nothing here touches the stream." : "These are the Doodle Dudes. The gray shapes are only stand-ins for Lady K's drawings, and they never show on stream. Nothing here touches the stream."));
@@ -41,8 +41,13 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "Not a sub: 9 (the crown)", () => { badge = ""; box.value = "9"; go(); }); btn(d, "A sub: 9 (the crown)", () => { type(who, "9", "subscriber/0"); });
   btn(d, "Someone else types 1 4", () => type(people[(people.indexOf(who) + 1) % 5], "1 4"));
   panel.appendChild(said);
-  const names = t => Object.keys(t === "gear" ? api.GEAR : api.PARTS[t]).filter(n => t !== "gear" || !api.GEAR[n].subs).join(", ");
+  const names = t => Object.keys(t === "gear" ? api.GEAR : api.PARTS[t]).filter(n => t === "gear" ? !api.GEAR[n].subs : n === api.titled(n)).join(", ");
   panel.appendChild(el("p", "", [["Bodies", names("body")], ["Faces", names("face")], ["Accessories", names("gear")], ["For subs only", Object.keys(api.GEAR).filter(n => api.GEAR[n].subs).join(", ")]].filter(x => x[1]).map(x => x.join(": ") + ". ").join("") + "The arms and legs are the same on everyone."));
+  const [own, shape] = Object.entries(api.OWN)[0] || [];
+  if (own) { d = row("A sub's own shape, drawn just for them"); const word = api.titled(shape), other = people.find(p => p.toLowerCase() !== own), me = people.find(p => p.toLowerCase() === own) || own;
+    btn(d, me + ", a sub, redeems", () => { type(me, "hi!", "subscriber/3"); redeem(me, CUSTOM); }); btn(d, "They type its name and done", () => type(me, word + ", side eye, done", "subscriber/3"));
+    btn(d, other + " redeems too (it isn't theirs)", () => { type(other, "hi!", "subscriber/3"); redeem(other, CUSTOM); }); btn(d, other + " types its name (nothing happens)", () => type(other, word, "subscriber/3"));
+    btn(d, "Lady K puts it on them: !dude give", () => type("LadyK", `!dude give @${me} ${word}`, "broadcaster/1")); btn(d, "Their sub ended, and they chat", () => type(me, "hello again")); }
   d = row("5. !menu, free for anyone, to look before spending points");
   btn(d, "A viewer types !menu", () => type("vhs_val", "!menu")); btn(d, "Lady K types !menu (no wait between)", () => type("LadyK", "!menu", "broadcaster/1")); btn(d, "Lady K types !dude menu (a try without a redeem)", () => type("LadyK", "!dude menu", "broadcaster/1"));
   d = row("6. They redeem " + GROW); btn(d, GROW, () => redeem(who, GROW));
@@ -61,7 +66,7 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "They chat again (he wakes up)", () => type(who, "I'm back!"));
   d = row("9. More to try");
   btn(d, "A crowd: 14 viewers chat", () => people.forEach((p, i) => setTimeout(() => { type(p, "hello!"); if (i % 4) redeem(p, CUSTOM, "surprise" + (i % 3 && Object.keys(api.GEAR).length ? ", " + Object.keys(api.GEAR)[i % Object.keys(api.GEAR).length] : "")); if (i % 5 === 1) redeem(p, GROW); }, i * 500)));
-  btn(d, "Two redeem at once, and pick", () => { redeem("TapeHead88", CUSTOM); redeem("GlitterGhoul", CUSTOM); setTimeout(() => type("TapeHead88", "2 6"), 3000); setTimeout(() => type("GlitterGhoul", "3 5 7"), 5000); });
+  btn(d, "Two redeem at once, and pick", () => { redeem("TapeHead88", CUSTOM); redeem("GlitterGhoul", CUSTOM); setTimeout(() => type("TapeHead88", api.ONLY ? "1 3" : "2 6"), 3000); setTimeout(() => type("GlitterGhoul", api.ONLY ? "4" : "3 5 7"), 5000); });
   btn(d, "Four come in at once (they take turns)", () => [["TapeHead88", "banana, aww"], ["GlitterGhoul", "top hat"], ["radarlove", "sun, side eye, bow tie"], ["orbit_olive", "surprise"]].forEach(([p, t]) => redeem(p, CUSTOM, t)));
   btn(d, "Reload the page (they stay as they are)", () => location.reload());
   btn(d, "A mod types !dude bye", () => type("mod_mel", "!dude bye @" + who, "moderator/1"));
@@ -73,7 +78,7 @@ window.HLK_DUDES_DEMO = api => {
   (api.GAME ? [] : [["Add a doodle note", "Doodle request"], ["Take a doodle note off", "Mod types !done"]]).concat([["Hydrate alert", "Hydrate"], ["Magazine page", "Magazine page"], ["Horoscope", "Horoscope"], ["Shop tip", "Shop tip"], ["Commercial", "Commercial"], ["Flying saucer", "UFO"]]).forEach(([t, b]) => btn(d, t, () => press(b)));
 
   // try drawings straight from the iPad or PC: the files stay in this browser, nothing is uploaded
-  const ORDER = [...api.TYPES.flatMap(t => Object.keys(api.PARTS[t]).map(n => [t, n])), ...Object.keys(api.GEAR).map(n => ["gear", n]), ["extra", "sleeping face"], ["extra", "floating Z"], ["extra", "cloud"]];
+  const ORDER = [...api.TYPES.flatMap(t => Object.keys(api.PARTS[t]).filter(n => n === api.titled(n)).map(n => [t, n])), ...Object.keys(api.GEAR).map(n => ["gear", n]), ["extra", "sleeping face"], ["extra", "floating Z"], ["extra", "cloud"]];
   d = row("11. Try your own drawings");
   d.appendChild(el("p", "", "Pick the PNGs together. They're only shown on this page, never uploaded, and a reload clears them. A file with a part's name in it (banana, aww) goes to that part. Files numbered by Procreate are read in this order: " + ORDER.map(([, n], i) => `${i + 1} ${n}`).join(", ") + "."));
   const inp = el("input"); inp.type = "file"; inp.accept = "image/png,image/webp"; inp.multiple = true; inp.setAttribute("aria-label", "Your drawings"); d.appendChild(inp);
