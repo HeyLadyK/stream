@@ -48,7 +48,7 @@
       if (stopped) return;
       let soon = false;
       try {
-        const r = await f(`${base}/events?key=${encodeURIComponent(o.key || "")}&after=${after == null ? -1 : after}`, { cache: "no-store" });
+        const r = await f(`${base}/events?key=${encodeURIComponent(o.key || "")}&after=${after == null ? -1 : after}${o.onPhone ? "&voice=1" : ""}`, { cache: "no-store" });
         if (r.status === 401) { fails++; state("wrong key"); }
         else if (!r.ok) throw new Error("status " + r.status);
         else {
@@ -60,6 +60,7 @@
             if (Number(j.now) - Number(e.at) > maxAge) continue;   // missed while away for a long time: too late to thank on stream
             try { o.onAlert(card(e, o)); } catch (err) {}
           }
+          if (j.phone && o.onPhone) try { o.onPhone(); } catch (err) {}   // her voice buttons page is open (voice/voice.js)
           soon = (j.events || []).length > 0 && after < latest;
           fails = 0; state("connected");
         }

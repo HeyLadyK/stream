@@ -424,6 +424,7 @@ const TARGET = C.soundLevel ?? -24, dbTo = db => Math.pow(10, db / 20);
 // each alert sound's loudest moment lands alertLevel dB under the music (config.js alertLevel, alertLoudness)
 const alertGain = f => { const name = String(f || "").split("/").pop().replace(/\.\w+$/, ""); return dbTo(TARGET + (C.alertLevel ?? -4) - ((C.alertLoudness || {})[name] ?? -17)); };
 const DIP = C.alertDip ?? 0.8;
+const VOICE = C.voiceLines || {}, VDIP = VOICE.dip ?? 0.3; let voiced = false;   // Lady K's own voice lines (voice/voice.js): the music dips further under those
 const YT = dbTo(TARGET + 14.5);           // Lofi Girl's player at full volume was matched to -14.5 LUFS
 let actx = null, mix = null, legTV = null, legRadio = null, radioMeter = null;
 function audioChain() {
@@ -478,9 +479,9 @@ function ytVolume(v) {   // Lofi Girl's player only takes a volume, so fades are
   const fr = $("radioFrame"), from = ytNow == null ? v : ytNow; clearInterval(ytFade); let k = 0;
   ytFade = setInterval(() => { k++; ytNow = Math.round(from + (v - from) * k / 5); try { fr.contentWindow.postMessage({ hlk: "radio", cmd: "volume", v: ytNow }, "*"); } catch (e) {} if (k >= 5) clearInterval(ytFade); }, 100);
 }
-function radioLevel() { return hushed || soundMode !== "radio" ? 0 : VOL.radio * (ducked ? DIP : 1); }
+function radioLevel() { return hushed || soundMode !== "radio" ? 0 : VOL.radio * (voiced ? VDIP : ducked ? DIP : 1); }
 function applyLevels() {
-  const k = hushed ? 0 : ducked ? DIP : 1;   // the Do It, Lady! clip fades everything out; an alert sound dips it a little
+  const k = hushed ? 0 : voiced ? VDIP : ducked ? DIP : 1;   // the Do It, Lady! clip fades everything out; an alert sound dips it a little
   if (actx) mix.gain.setTargetAtTime(k, actx.currentTime, 0.12);
   const rOn = soundMode === "radio" ? VOL.radio * GL : 0;
   if (actx && radioAudio === radioA) radioA.volume = clamp01(rOn); else fadeEl(radioAudio, clamp01(rOn * k * plainGain(radioLufs())));
@@ -494,6 +495,10 @@ function applyLevels() {
 function duck(ms) {   // music dips a little under an alert sound
   if (DESK) { try { parent.postMessage({ hlk: "duck", ms }, "*"); } catch (e) {} return; }
   ducked++; applyLevels(); clearTimeout(duckTimer); duckTimer = setTimeout(() => { ducked = 0; applyLevels(); }, ms);
+}
+function voiceDip(on) {   // under a voice line everything dips: the music, the TV, and a commercial, clip or alert sound that's playing
+  if (voiced === on) return; voiced = on; applyLevels();
+  [...document.querySelectorAll(".pop video, .pop audio"), ...sounds].forEach(m => { if (on) { m._vv = m.volume; fadeEl(m, m._vv * VDIP); } else if (m._vv != null) { fadeEl(m, m._vv); m._vv = null; } });
 }
 function label() {
   const t = $("taskRadio"); if (!t) return;
@@ -1328,6 +1333,10 @@ if (SB.on && !PREVIEW && !DEMO) sbConnect();
 function shopMoney(n, cur) { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur || "USD" }).format(n); } catch (e) { return "$" + Number(n).toFixed(2); } }
 const SHOPQ = new URLSearchParams(location.search), SHOPC = C.shopAlerts || {};
 let shopDemo = null;
+// Lady K's voice lines (voice/): a press on her phone's buttons page plays her recording here. Off until config.js voiceLines.on.
+const voicePlayer = window.HLKVoice && !DESK && !PREVIEW && (VOICE.on || DEMO) ? HLKVoice.player({ lines: window.HLKVoiceLines || [], asset, next: nextIn, dip: voiceDip,
+  volume: () => dbTo(TARGET + (VOICE.level ?? 0) + 16), standIns: DEMO }) : null;   // the recordings are all set to -16 LUFS
+const voiceLink = voicePlayer && VOICE.on && SHOPQ.get("shop") && SHOPQ.get("shop") !== "demo" ? HLKVoice.link({ base: SHOPQ.get("shop"), key: SHOPQ.get("shopkey") || "", player: voicePlayer, onAir: () => ONAIR }) : null;
 function shopAlert(a) { if (!ONAIR) return; if (a.type === "redeem") return; if (a.type === "powerup") return powerUp(a); if (a.type === "tip") FX.tip(a); else FX.order(a); }
 if (window.HLKShop && SHOPQ.get("shop") && SHOPC.on !== false && !PREVIEW) {
   let fetchImpl, seen = false;
@@ -1339,7 +1348,7 @@ if (window.HLKShop && SHOPQ.get("shop") && SHOPC.on !== false && !PREVIEW) {
       return { ok: true, status: 200, json: async () => ({ now: Date.now(), latest: list.length, events: after >= 0 ? list.filter(e => e.seq > after).slice(0, 10) : [] }) }; };
   }
   HLKShop.start({ base: SHOPQ.get("shop"), key: SHOPQ.get("shopkey") || "", fetchImpl, everySeconds: SHOPC.checkSeconds || 5,
-    showMessages: SHOPC.showMessages !== false, maxMessage: SHOPC.maxMessage || 100, onAlert: shopAlert,
+    showMessages: SHOPC.showMessages !== false, maxMessage: SHOPC.maxMessage || 100, onAlert: shopAlert, onPhone: voiceLink ? () => voiceLink.wake() : null,
     onState: st => {
       if (st === "connected" && !seen) { seen = true; addLine("", "Shop alerts connected", null, null, true); }
       if (st === "wrong key") addLine("", "Shop alerts: the key in the OBS address doesn't match the one in Cloudflare", null, null, true);
@@ -1348,7 +1357,7 @@ if (window.HLKShop && SHOPQ.get("shop") && SHOPC.on !== false && !PREVIEW) {
 }
 
 /* ---------- on air or off air (OBS) ---------- */
-addEventListener("obsSourceActiveChanged", e => { const on = !!(e.detail && e.detail.active); if (on === ONAIR) return; ONAIR = on; hush(!on); });
+addEventListener("obsSourceActiveChanged", e => { const on = !!(e.detail && e.detail.active); if (on === ONAIR) return; ONAIR = on; if (!on && voicePlayer) voicePlayer.stop(0); hush(!on); });
 
 /* ---------- start ---------- */
 setInterval(() => { const d = new Date(); $("clock").textContent = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }, 1000);
@@ -1362,6 +1371,7 @@ if (!chan || PREVIEW || DEMO) { addLine("", "Demo mode: fake chat below", null, 
 
 /* ---------- demo: fake chat and a button for every effect ---------- */
 function demo() {
+  let demoLine = 0;
   const people = ["moonbeam_mo", "TapeHead88", "vhs_val", "cosmic_carl", "GlitterGhoul", "radarlove", "orbit_olive"];
   // plain chatter only: in the demo nothing changes the tape, the game, the music or an effect unless you press a button
   const say = ["the space taxi!! 🚕", "this tape is so cozy", "what are you drawing?", "love the colors", "omg the computer", "hi from Ohio", "lurking with tea", "that ad is wild"];
@@ -1399,6 +1409,7 @@ function demo() {
     "Mod types !ufo": () => { addLine("mod_mel", "!ufo"); handle({ user: "mod_mel", text: "!ufo", boss: true }); },
     "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"), "Follow": () => followed(pick(people)), "Gifted sub": () => FX.sub(pick(people), "gift from SpaceAgeSally", true),
     "Raid": () => FX.raid("SpaceAgeSally", 23), "Check in": () => checkIn(pick(people)), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => { const t = "thanks for the raid!! this ghost is getting a hat"; addLine("LadyK", t, "#e2382c"); if (C.showMyTyping) ladySays(t); }, "!commands": () => showHelp(),
+    "Voice line": () => { if (voicePlayer) { const l = window.HLKVoiceLines; voicePlayer.press(l[demoLine++ % l.length].id); } }, "Stop the voice line": () => voicePlayer && voicePlayer.stop(),
     "Shop tip": () => shopTry({ type: "tip", name: pick(people), message: "love watching you draw", amount: 5, currency: "USD" }),
     "Shop tip, no name": () => shopTry({ type: "tip", name: "", message: "", amount: 12.5, currency: "USD" }),
     "Shop order": () => shopTry({ type: "order", name: pick(people), message: "for my sister", product: "Heart Eyes Sticker", qty: 2, more: 1, picture: "" }),

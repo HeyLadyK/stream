@@ -181,6 +181,12 @@ window.HLK = {
     order: []
   },
 
+  // ---------- YOUR VOICE LINES (buttons on your phone, voice/README.md) ----------
+  // on: true lets the buttons play on stream. It needs the same &shop= and &shopkey= in the OBS address as the shop alerts.
+  // level: 0 plays your voice as loud as the music usually is; 2 is louder, -2 quieter (dB). dip: how much of the music is
+  // left under your voice (0.3 is about a third, 1 is no dip). The lines and recordings are listed in voice/lines.js.
+  voiceLines: { on: false, level: 0, dip: 0.3 },
+
   // ---------- SHOP ALERTS (tips and orders from your Fourthwall shop) ----------
   // Off until the overlay's address in OBS ends with &shop=<your Worker address>&shopkey=<your key> (setup in shop-alerts/README.md).
   // Messages come from strangers: links are taken out and long ones cut. showMessages: false shows no messages at all.

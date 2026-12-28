@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Voice buttons">
+<meta name="theme-color" content="#2a1a0e">
+<title>Voice buttons</title>
+<!-- LADY K'S VOICE BUTTONS. Opened from the private link on the shop-alerts Worker's /voice page, a press plays her recording
+     on stream. Opened without that link it is only a test page: the sounds play here and nothing reaches the stream. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fontdiner+Swanky&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #2a1a0e; --paper: #efe3c4; --gold: #e0a92e; --red: #c9372c; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--ink); }
+  body { margin: 0 auto; max-width: 760px; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; gap: 12px; color: var(--paper);
+    font: 17px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+    padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
+  h1 { font: 400 24px/1.2 "Fontdiner Swanky", Georgia, serif; margin: 0; color: var(--gold); }
+  #status { margin: 0; min-height: 1.35em; } #status.bad { color: #ffb3a8; font-weight: 600; }
+  #test { background: #40301f; border-radius: 10px; padding: 10px 12px; } #test p { margin: 0 0 8px; }
+  #test button { font: inherit; color: var(--ink); background: var(--paper); border: 0; border-radius: 8px; padding: 10px 14px; min-height: 44px; }
+  #grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(84px, 1fr); gap: 10px; flex: 1; }
+  .b { position: relative; font: 600 18px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); border: 3px solid transparent; border-radius: 14px; padding: 12px 10px 26px; cursor: pointer; }
+  .b:active { transform: scale(.98); } .b.on { background: var(--gold); border-color: #fff; } .b.next { border-color: var(--gold); }
+  .b small { position: absolute; left: 0; right: 0; bottom: 7px; font-size: 13px; font-weight: 500; }
+  .b kbd { display: none; position: absolute; left: 9px; top: 7px; font: 500 13px/1 system-ui, sans-serif; opacity: .65; }
+  #stop { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); font: 700 20px/1 system-ui, sans-serif; color: #fff; background: var(--red); border: 3px solid var(--ink); border-radius: 14px; min-height: 68px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #7cc4f5; outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) { .b kbd { display: block; } }
+  @media (min-width: 640px) { #grid { grid-template-columns: repeat(3, 1fr); } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Voice buttons</h1>
+<p id="status" role="status"></p>
+<div id="test" hidden><p>Test page. These little tunes stand in for your voice, and they play here, not on your stream.</p><button id="music" type="button" aria-pressed="false">Play music under them</button></div>
+<div id="grid"></div>
+<button id="stop" type="button">Stop</button>
+<script src="lines.js?v=1"></script>
+<script src="voice.js?v=1"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id), q = new URLSearchParams(location.hash.slice(1));
+  const host = q.get("w") || "", key = q.get("t") || "", LIVE = /^[a-z0-9.-]+\.workers\.dev$/i.test(host) && /^[\w-]{16,}$/.test(key);
+  const LINES = (window.HLKVoiceLines || []).filter(l => !LIVE || (l.clips || []).length), btn = {};
+  const say = (t, bad) => { if ($("status").textContent !== t) $("status").textContent = t; $("status").classList.toggle("bad", !!bad); };
+  function mark(id, cls, text) { const b = btn[id]; if (!b) return; b.classList.remove("on", "next"); if (cls) b.classList.add(cls); b.querySelector("small").textContent = text || ""; }
+  LINES.forEach((l, i) => {
+    const b = document.createElement("button"), k = document.createElement("kbd"), s = document.createElement("small");
+    b.type = "button"; b.className = "b"; b.title = l.say || ""; k.textContent = i < 9 ? i + 1 : ""; b.append(k, l.label, s); b.onclick = () => press(l.id); btn[l.id] = b; $("grid").appendChild(b);
+  });
+  let press, stop;
+
+  if (!LIVE) {   // the test page: everything plays right here
+    $("test").hidden = false; if (/[#&]t=/.test(location.hash)) say("This link isn't complete, so it's only the test page. Open the link from your square code again.", true);
+    const music = new Audio("stand-ins/music.mp3"); music.loop = true; music.volume = 1; let fade = null;
+    const to = v => { clearInterval(fade); const from = music.volume; let k = 0; fade = setInterval(() => { k++; music.volume = Math.max(0, Math.min(1, from + (v - from) * k / 8)); if (k >= 8) clearInterval(fade); }, 40); };
+    $("music").onclick = () => { const on = music.paused; if (on) music.play(); else music.pause(); $("music").setAttribute("aria-pressed", on); $("music").textContent = on ? "Stop the music" : "Play music under them"; };
+    const p = HLKVoice.player({ lines: LINES, standIns: true, asset: f => "../" + f, volume: () => 0.75, dip: on => to(on ? 0.3 : 1),
+      onState: s => { LINES.forEach(l => mark(l.id, l.id === s.id ? "on" : l.id === s.next ? "next" : "", l.id === s.id ? "Playing" : l.id === s.next ? "Next" : "")); } });
+    press = id => p.press(id); stop = () => p.stop();
+  } else {
+    const base = "https://" + host, track = new Map(); let timer = null, turn = 0, up = null, lastId = "", lastAt = 0;   // track: line id -> { n, at, on }
+    // sent as plain text, so the browser needs no extra permission round trip before each press
+    const send = async (path, body) => { const r = await fetch(base + path, { method: "POST", body: JSON.stringify(Object.assign({ t: key }, body)), cache: "no-store", referrerPolicy: "no-referrer" });
+      if (r.status === 401) throw new Error("key"); if (!r.ok) throw new Error("status " + r.status); return r.json(); };
+    const trouble = e => say(e.message === "key" ? "This link has stopped working. Get a new one from your /voice page." : navigator.onLine === false ? "This phone is offline." : "Can't reach the stream right now. Trying again.", true);
+    async function look() {
+      clearTimeout(timer); const mine = ++turn;
+      try {
+        const s = await send("/voice/state", {}), now = Date.now(); up = s.overlay;
+        for (const [id, x] of track) {
+          if (!x.n) continue;
+          if (s.on === x.n) { x.on = true; mark(id, "on", "Playing"); }
+          else if (x.on || (s.got >= x.n && !s.on && now - x.at > 6000)) { track.delete(id); mark(id, "", ""); }
+          else if (s.got >= x.n && s.on) mark(id, "next", "Next");
+          else if (s.got < x.n && now - x.at > 13000) { track.delete(id); mark(id, "", "Didn't play"); setTimeout(() => { if (!track.has(id)) mark(id, "", ""); }, 6000); }
+        }
+        if (!LINES.length) say("Connected. No recordings are in yet, so there are no buttons."); else if (up) say("Ready. Your overlay is listening."); else say(now - opened < 15000 ? "Finding your overlay…" : "Your overlay isn't answering. Is OBS open, with the overlay's scene showing?", now - opened >= 15000);
+      } catch (e) { trouble(e); if (e.message === "key") return; }
+      if (!document.hidden && mine === turn) timer = setTimeout(look, track.size ? 700 : up ? 5000 : 2000);
+    }
+    const opened = Date.now(), newId = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    async function go(line, body) { for (let i = 0; ; i++) { try { return await send("/voice/press", body); } catch (e) { if (i || e.message === "key") throw e; await new Promise(r => setTimeout(r, 400)); } } }   // one more try; the same press never counts twice
+    press = async id => {
+      const now = Date.now(); if (id === lastId && now - lastAt < 1500) return; lastId = id; lastAt = now;
+      const x = { n: 0, at: now, on: false }; for (const [o, y] of track) if (!y.on) { track.delete(o); if (o !== id && y.n) mark(o, "", ""); }
+      track.set(id, x); mark(id, "next", "Sending"); awake();
+      try { x.n = (await go(id, { line: id, id: newId() })).n; look(); } catch (e) { if (track.get(id) === x) track.delete(id); mark(id, "", "Didn't send"); trouble(e); }
+    };
+    stop = async () => { lastId = ""; track.clear(); LINES.forEach(l => mark(l.id)); try { await go("stop", { line: "stop", id: newId() }); } catch (e) { trouble(e); } };
+    addEventListener("pagehide", () => { try { navigator.sendBeacon(base + "/voice/state", JSON.stringify({ t: key, bye: true })); } catch (e) {} });
+    addEventListener("pageshow", e => { if (e.persisted) look(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { awake(); look(); } });
+    say("Finding your overlay…"); look();
+  }
+
+  // the screen stays on while this page is open
+  let lock = null; async function awake() { try { if (!document.hidden && navigator.wakeLock && (!lock || lock.released)) lock = await navigator.wakeLock.request("screen"); } catch (e) {} }
+  awake(); addEventListener("pointerdown", awake);
+  $("stop").onclick = () => stop();
+  addEventListener("keydown", e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "0" || e.key === "Escape") { e.preventDefault(); return stop(); }
+    const l = /^[1-9]$/.test(e.key) && LINES[e.key - 1]; if (l) { e.preventDefault(); press(l.id); }
+  });
+  addEventListener("hashchange", () => location.reload());
+})();
+</script>
+</body>
+</html>

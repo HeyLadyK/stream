@@ -10,13 +10,14 @@
      POST /fourthwall          where Fourthwall sends tips and orders
      GET  /events?key=&after=  what the overlay asks for every few seconds
      GET  /                    a plain "running" page that says whether both secrets are set
-   Twitch Power-ups (Doodle Request) come in the same way: see twitch.js. */
+   Twitch Power-ups (Doodle Request) come in the same way: see twitch.js. Lady K's voice buttons: see voice.js. */
 
 import { receiveTwitch, connect, done, statusLines } from "./twitch.js";
 import { tick } from "./bot.js";
 import { perksPage } from "./perks-page.js";
 import { menuEnded } from "./perks.js";
 import { dudeInfo } from "./dudes.js";
+import { voice, phoneOpen } from "./voice.js";
 
 const MAX_BODY = 256 * 1024;      // a real order message is far smaller
 const KEEP = 200;                 // newest alerts kept; older ones are deleted
@@ -130,7 +131,8 @@ async function events(url, env) {
     const r = await env.DB.prepare("SELECT seq, at, body FROM alerts WHERE seq > ? ORDER BY seq LIMIT ?").bind(after, PAGE).all();
     list = (r.results || []).map(x => ({ seq: x.seq, at: x.at, ...JSON.parse(x.body) }));
   }
-  return json({ now: Date.now(), latest, events: list }, 200, OPEN);
+  const extra = url.searchParams.get("voice") === "1" ? { phone: await phoneOpen(env) } : {};   // is her voice buttons page open?
+  return json({ now: Date.now(), latest, events: list, ...extra }, 200, OPEN);
 }
 
 // the Doodle Dudes page: a pick menu closed. { id: the redeem's id, picked: true or false }
@@ -161,6 +163,7 @@ export default {
       if (path === "/twitch/done") return await done(url, env);
       if (path === "/perks") return await perksPage(req, url, env, sameKey);
       if (path === "/used") return await menuUsed(req, url, env);
+      if (path === "/voice" || path.startsWith("/voice/")) return await voice(path, req, url, env, { sameKey, json, open: OPEN });
       if (path === "/dude") {
         if (!(await sameKey(url.searchParams.get("key"), env.OVERLAY_KEY))) return json({ error: "wrong key" }, 401, OPEN);
         return json(await dudeInfo(env, url.searchParams.get("id")), 200, OPEN);
