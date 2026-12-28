@@ -75,7 +75,7 @@ window.HLK_DUDES_DEMO = api => {
   // try drawings straight from the iPad or PC: the files stay in this browser, nothing is uploaded
   const ORDER = [...api.TYPES.flatMap(t => Object.keys(api.PARTS[t]).map(n => [t, n])), ...Object.keys(api.GEAR).map(n => ["gear", n]), ["extra", "sleeping face"], ["extra", "floating Z"], ["extra", "cloud"]];
   d = row("11. Try your own drawings");
-  d.appendChild(el("p", "", "Pick the PNGs together. They're only shown on this page, never uploaded, and a reload clears them. A file with a part's name in it (banana, happy) goes to that part. Files numbered by Procreate are read in this order: " + ORDER.map(([, n], i) => `${i + 1} ${n}`).join(", ") + "."));
+  d.appendChild(el("p", "", "Pick the PNGs together. They're only shown on this page, never uploaded, and a reload clears them. A file with a part's name in it (banana, aww) goes to that part. Files numbered by Procreate are read in this order: " + ORDER.map(([, n], i) => `${i + 1} ${n}`).join(", ") + "."));
   const inp = el("input"); inp.type = "file"; inp.accept = "image/png,image/webp"; inp.multiple = true; inp.setAttribute("aria-label", "Your drawings"); d.appendChild(inp);
   const tried = el("div"); tried.id = "tried"; d.appendChild(tried);
   const squash = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");

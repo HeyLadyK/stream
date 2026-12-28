@@ -40,14 +40,14 @@ window.HLK_DUDES = {
       "eyeball": { file: "", words: ["eye"] }
     },
     face: {
-      "happy":   { file: "", words: ["smile", "smiling", "glad"] },
+      "sad":     { file: "art/sad.png", words: ["crying", "tears"] },
       "side eye": { file: "art/side-eye.png", words: ["sideways", "suspicious"] },
       "aww":     { file: "art/aww.png", words: ["awww", "awwww"] }
     },
     hands: { "arm": { file: "art/arm.png" } },   // one rubber hose arm with its hand; the page draws it on both sides
     legs:  { "leg": { file: "" } }    // one rubber hose leg with its shoe; the page draws it twice and swings them to walk
   },                                  // (to make either one a choice again, add more of them here and add it to choose)
-  plain: { body: "heart", face: "happy", hands: "arm", legs: "leg" },   // the free Doodle Dude
+  plain: { body: "heart", face: "aww", hands: "arm", legs: "leg" },   // the free Doodle Dude
 
   // Accessories, typed in the same reward ("banana, side eye, top hat"). They stay on until the viewer types "no top hat".
   // slot: head sits on top of whatever body he has, neck goes on the body, eyes (glasses) goes on the face, hand goes with his hand, feet goes on both feet.
