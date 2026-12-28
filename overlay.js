@@ -231,7 +231,18 @@ async function fileFor(item, kind = "video") {
 const TVD = window.LADYK_TV || { stations: [] };
 const EPOCH = Date.parse(TVD.epoch || "2026-12-24T00:00:00Z"), LEVEL = TVD.level || -21.3;
 const stations = (TVD.stations || []).filter(st => st.episodes && st.episodes.length);
-stations.forEach(st => { let t = 0; st._cum = st.episodes.map(e => { const a = t; t += +e.length || 0; return a; }); st._total = t || 1; });
+stations.forEach(st => { st._total = st.episodes.reduce((t, e) => t + (+e.length || 0), 0) || 1; });
+// each full pass of a station plays in a new order, the same on every open page and every reload (like the decade radio),
+// so a show doesn't come back at the same hour every morning. The same series doesn't play twice in a row where it can be helped.
+function tvOrder(st, cycle) {
+  if (st._oc === cycle) return st._ord;
+  const out = shuffled(st.episodes, seeded(`tv:${st.id}:${cycle}:${st.episodes.length}`));
+  for (let i = 1; i < out.length; i++) if (out[i].series && out[i].series === out[i - 1].series) {
+    let j = i + 1; while (j < out.length && out[j].series === out[i - 1].series) j++;
+    if (j < out.length) [out[i], out[j]] = [out[j], out[i]];
+  }
+  let t = 0; st._cum = out.map(e => { const a = t; t += +e.length || 0; return a; }); st._ord = out; st._oc = cycle; return out;
+}
 const tapeStill = $("tapeStill"), scr = document.querySelector("#vcr .screen");
 // Two players: tapeA asks the Archive for permission to level its sound (most of its servers say yes); a show whose
 // server doesn't answer plays in tapeB instead, where it can only be turned down when it's loud, not up when it's quiet
@@ -249,14 +260,15 @@ const yearOf = e => (String(e && e.date || "").match(/\d{4}/) || [""])[0];
 const epName = e => e ? [e.series, e.title].filter(Boolean).join(": ") : "";
 function camDate(e) { const d = new Date(); return `${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2, " ")} ${yearOf(e) || 1989}`; }
 function onAir(st, ms = Date.now()) {
-  let pos = ((ms - EPOCH) / 1000) % st._total; if (pos < 0) pos += st._total;
-  let lo = 0, hi = st.episodes.length - 1;
+  const T = (ms - EPOCH) / 1000, cycle = Math.floor(T / st._total), pos = T - cycle * st._total, ord = tvOrder(st, cycle);
+  let lo = 0, hi = ord.length - 1;
   while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (st._cum[mid] <= pos) lo = mid; else hi = mid - 1; }
-  return { i: lo, ep: st.episodes[lo], offset: pos - st._cum[lo] };
+  return { i: lo, ep: ord[lo], offset: pos - st._cum[lo] };
 }
 function playable(st) {   // the show that's on now, or the next one that loads if it has gone from the Archive
   const now = onAir(st); if (!broken.has(now.ep.src)) return now;
-  for (let k = 1; k < st.episodes.length; k++) { const j = (now.i + k) % st.episodes.length, e = st.episodes[j]; if (!broken.has(e.src)) return { i: j, ep: e, offset: now.offset % Math.max(1, e.length) }; }
+  const ord = st._ord;
+  for (let k = 1; k < ord.length; k++) { const j = (now.i + k) % ord.length, e = ord[j]; if (!broken.has(e.src)) return { i: j, ep: e, offset: now.offset % Math.max(1, e.length) }; }
   return now;
 }
 function stationCard(st, e) {   // the station's name and group over the picture for a few seconds when it changes
