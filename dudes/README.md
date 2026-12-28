@@ -6,7 +6,7 @@ https://heyladyk.github.io/stream/dudes/ puts a little character along the botto
 
 - The first time a follower chats, a plain Doodle Dude walks out with their name over his head. It's free and nobody has to do anything. Chat bots don't get one. Lady K, her mods and subs always have one. Someone who doesn't follow gets theirs the first time they chat after following. The shop-alerts Worker does the check (`followersOnly`); before it's connected for that, or if Twitch doesn't answer, everyone who chats gets one.
 - That first time, he stops at the left and a speech bubble says "Redeem Customize my dude to dress me up." for 12 seconds. Once for each viewer, never for someone who has already changed theirs, and only while that reward is on in Twitch, which the Worker also checks.
-- **Customize my dude** brings up a pick menu at the left, titled "Customize your dude", with the viewer's name and every body, face and accessory, numbered. They type numbers in chat: `2 5 8`, or `face 2, hat 1`, or the names (`banana, grumpy`). `no 8` takes something off, `surprise` picks for them. Nothing needs to be typed with the redeem itself.
+- **Customize my dude** brings up a pick menu at the left, titled "Customize your dude", with the viewer's name and every body, face and accessory, numbered. They type numbers in chat: `2 5 8`, or `face 2, hat 1`, or the names (`banana, side eye`). `no 8` takes something off, `surprise` picks for them. Nothing needs to be typed with the redeem itself.
 - Only the viewer who redeemed can pick. The menu stays up a minute, and every pick starts the minute again. Then it closes and he makes his entrance. Typing `done` closes it early, and the menu says so in its own big line: he only changes once the menu closes. Picks count for 8 more seconds after it closes, because viewers see the stream a little late.
 - Two people redeeming at once share the menu: both names are on it, each with their own picks and their own minute (three at most, then the next one waits for a place).
 - They can redeem again any time to change one thing; the rest of him stays as it is. If they pick nothing he stays as he is, and with the shop-alerts Worker their points go back.
@@ -40,7 +40,7 @@ Reward titles are in `dudes-config.js`. Three ways, any one is enough:
 
 ## For Lady K and her mods in chat
 
-- `!dude` sends out your own, `!dude banana, grumpy` dresses him, `!dude grow` makes him bigger
+- `!dude` sends out your own, `!dude banana, side eye` dresses him, `!dude grow` makes him bigger
 - `!dude give @name banana` and `!dude grow @name` do the same for a viewer
 - `!dude menu` brings up the pick menu for you, to try it without a redeem; `!menu` works for you with no wait
 - `!dude bye @name` sends one home for the day
@@ -52,4 +52,4 @@ Viewers can't use these, apart from !menu.
 
 `template.png` is a sheet of guide lines to draw over. One part per PNG, all from the same square canvas with a see-through background: a body with no face on it, a face, the one arm with its hand, the one leg with its shoe, or an accessory. The first set is 12 drawings, in this order: three bodies, three faces, the arm, the leg, a top hat, a bow tie, a crown for subs and glasses. After those come the sleeping face (eyes shut, drawn like the other faces) and one floating Z, which go in `nap`, and an optional cloud for `fart`. The page draws the arm and leg twice, attaches them to the edge of whatever body he has, and swings them to walk. Put small copies (600 px is plenty) in `dudes/art/` and name them under `parts` and `gear` in `dudes-config.js`. To add a part, add a line there.
 
-Lady K's drawings are in `art/`, as small copies 600 pixels wide. In so far: `aww.png`, one of the three faces (`aww` in the menu). A face drawn to fill the canvas gets shrunk into the FACE box for its copy, about 490 of the 2000 tall and centered at 1000, 980, so its eyes land where glasses go. The lines stay as drawn.
+Lady K's drawings are in `art/`, as small copies 600 pixels wide. In so far: two of the three faces, `aww.png` (`aww` in the menu) and `side-eye.png` (`side eye`). The side eye's eyelids are see-through on purpose, so they take the color of the body. A face drawn to fill the canvas gets shrunk into the FACE box for its copy, about 430 to 500 of the 2000 wide, with its eyes centered near 1000, 930 where glasses go. The lines stay as drawn.

@@ -62,7 +62,7 @@ window.HLK_DUDES_DEMO = api => {
   d = row("9. More to try");
   btn(d, "A crowd: 14 viewers chat", () => people.forEach((p, i) => setTimeout(() => { type(p, "hello!"); if (i % 4) redeem(p, CUSTOM, "surprise" + (i % 3 ? ", " + Object.keys(api.GEAR)[i % Object.keys(api.GEAR).length] : "")); if (i % 5 === 1) redeem(p, GROW); }, i * 500)));
   btn(d, "Two redeem at once, and pick", () => { redeem("TapeHead88", CUSTOM); redeem("GlitterGhoul", CUSTOM); setTimeout(() => type("TapeHead88", "2 6"), 3000); setTimeout(() => type("GlitterGhoul", "3 5 7"), 5000); });
-  btn(d, "Four come in at once (they take turns)", () => [["TapeHead88", "banana, aww"], ["GlitterGhoul", "top hat"], ["radarlove", "eyeball, grumpy, bow tie"], ["orbit_olive", "surprise"]].forEach(([p, t]) => redeem(p, CUSTOM, t)));
+  btn(d, "Four come in at once (they take turns)", () => [["TapeHead88", "banana, aww"], ["GlitterGhoul", "top hat"], ["radarlove", "eyeball, side eye, bow tie"], ["orbit_olive", "surprise"]].forEach(([p, t]) => redeem(p, CUSTOM, t)));
   btn(d, "Reload the page (they stay as they are)", () => location.reload());
   btn(d, "A mod types !dude bye", () => type("mod_mel", "!dude bye @" + who, "moderator/1"));
   btn(d, "Lady K types !dudes off", () => type("LadyK", "!dudes off", "broadcaster/1")); btn(d, "Lady K types !dudes on", () => type("LadyK", "!dudes on", "broadcaster/1"));
@@ -75,7 +75,7 @@ window.HLK_DUDES_DEMO = api => {
   // try drawings straight from the iPad or PC: the files stay in this browser, nothing is uploaded
   const ORDER = [...api.TYPES.flatMap(t => Object.keys(api.PARTS[t]).map(n => [t, n])), ...Object.keys(api.GEAR).map(n => ["gear", n]), ["extra", "sleeping face"], ["extra", "floating Z"], ["extra", "cloud"]];
   d = row("11. Try your own drawings");
-  d.appendChild(el("p", "", "Pick the PNGs together. They're only shown on this page, never uploaded, and a reload clears them. A file with a part's name in it (banana, grumpy) goes to that part. Files numbered by Procreate are read in this order: " + ORDER.map(([, n], i) => `${i + 1} ${n}`).join(", ") + "."));
+  d.appendChild(el("p", "", "Pick the PNGs together. They're only shown on this page, never uploaded, and a reload clears them. A file with a part's name in it (banana, happy) goes to that part. Files numbered by Procreate are read in this order: " + ORDER.map(([, n], i) => `${i + 1} ${n}`).join(", ") + "."));
   const inp = el("input"); inp.type = "file"; inp.accept = "image/png,image/webp"; inp.multiple = true; inp.setAttribute("aria-label", "Your drawings"); d.appendChild(inp);
   const tried = el("div"); tried.id = "tried"; d.appendChild(tried);
   const squash = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");

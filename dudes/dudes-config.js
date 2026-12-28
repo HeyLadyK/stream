@@ -35,13 +35,13 @@ window.HLK_DUDES = {
   choose: ["body", "face"],   // what viewers pick, besides the accessories below. The arms and legs are the same on everyone
   parts: {
     body: {           // just the shape, with no face, arms or legs
-      "heart":   { file: "", words: ["love"] },
+      "heart":   { file: "", words: ["love"], face: [0, 80, .92] },   // below the dip, so it doesn't show through see-through eyelids
       "banana":  { file: "", words: ["fruit"] },
       "eyeball": { file: "", words: ["eye"] }
     },
     face: {
       "happy":   { file: "", words: ["smile", "smiling", "glad"] },
-      "grumpy":  { file: "", words: ["angry", "mad", "cranky"] },
+      "side eye": { file: "art/side-eye.png", words: ["sideways", "suspicious"] },
       "aww":     { file: "art/aww.png", words: ["awww", "awwww"] }
     },
     hands: { "arm": { file: "" } },   // one rubber hose arm with its hand; the page draws it on both sides
@@ -49,7 +49,7 @@ window.HLK_DUDES = {
   },                                  // (to make either one a choice again, add more of them here and add it to choose)
   plain: { body: "heart", face: "happy", hands: "arm", legs: "leg" },   // the free Doodle Dude
 
-  // Accessories, typed in the same reward ("banana, grumpy, top hat"). They stay on until the viewer types "no top hat".
+  // Accessories, typed in the same reward ("banana, side eye, top hat"). They stay on until the viewer types "no top hat".
   // slot: head sits on top of whatever body he has, neck goes on the body, eyes (glasses) goes on the face, hand goes with his hand, feet goes on both feet.
   // subs: true: only subs can pick it, any tier. It comes off when the sub ends.
   // tier: "special": it belongs to that redeem (tiers, above). Works on any part, bodies and faces too.
