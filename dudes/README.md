@@ -78,4 +78,6 @@ A new pair of shoes is a whole leg with its shoe on, drawn over a copy of the le
 
 `leg.png` is her leg and white shoe: turned 4 degrees so the sole is flat, at 0.27 of its size, with the sole on the FEET line and the top hidden behind the body. The page measures the bottom of the shoe and lifts a swinging leg as much as it needs, so a toe never dips into the taskbar. The plain black top runs on a little further up behind the body than in the drawing, so it stays hidden whichever way he walks. A new pair of shoes needs the same.
 
+`closer` in `dudes-config.js` tucks part of the black arms and legs in behind the body, so the hands and shoes sit close to it (0 is all of it out). A body can have its own `arms` and `legs` in its `fit`. The arm he waves with comes all the way out.
+
 Turning around: the body, the face and what he wears stay as drawn. Only the legs and shoes turn to point the way he walks, one foot after the other, in `turnSeconds`. `flip: true` in `dudes-config.js` mirrors all of him at once instead.

@@ -77,6 +77,7 @@ function pixels(src) {   // which of 200 x 200 squares have anything drawn in th
     const n = 200, cv = document.createElement("canvas"); cv.width = cv.height = n; const x = cv.getContext("2d", { willReadFrequently: true }); x.drawImage(i, 0, 0, n, n);
     const a = x.getImageData(0, 0, n, n).data; res((px, py) => px >= 0 && py >= 0 && px < U && py < U && a[(Math.floor(py / 10) * n + Math.floor(px / 10)) * 4 + 3] > 90); } catch (e) { res(null); } }; i.src = src; });
 }
+const CLOSE = D.closer || {}, IN = [.64, .77];   // how far the arms and legs are tucked in behind the body, and the way the arm runs (right, down) from the shoulder
 const first = (from, to, step, ok) => { for (let v = from; step > 0 ? v <= to : v >= to; v += step) if (ok(v)) return v; return null; };
 function fitBody(op) {   // so any shape works: legs and arms start at the body's own edge, and a hat sits on its own top
   const f = { gap: 130, dy: 0, left: 670, right: 1330, top: 700, hat: 1000, face: [0, 0, 1], neck: [0, 0] }; if (!op) return f;
@@ -98,7 +99,7 @@ async function loadPart(type, name, file) {   // a drawing that won't load: trie
   const id = type + "/" + name, own = STANDIN[id] || anyPart[type]; let src = file || svg(ONLY ? "" : own), op = await pixels(src);
   for (let i = 0; ONLY && file && !op && i < 3; i++) { await new Promise(r => setTimeout(r, 1500)); op = await pixels(src); }
   if (!op && file && !ONLY) { src = svg(own); op = await pixels(src); }
-  PIC[id] = src; if (type === "body") { const f = FIT[name] = { ...fitBody(op), ...(((PARTS.body || {})[name] || {}).fit || {}) }; if (FLOATS) f.dy += Math.max(0, 1770 - f.dy - (f.low || 1480)); }
+  PIC[id] = src; if (type === "body") { const f = FIT[name] = { ...fitBody(op), ...(((PARTS.body || {})[name] || {}).fit || {}) }; if (FLOATS) f.dy += Math.max(0, 1770 - f.dy - (f.low || 1480)); f.arms = f.arms == null ? CLOSE.arms || 0 : f.arms; f.legs = FLOATS ? 0 : f.legs == null ? CLOSE.legs || 0 : f.legs; f.dy += f.legs; }
   if (type === "legs") { const sole = SOLES[name] = []; for (let x = 0; op && x < U; x += 20) { const y = first(1990, HIP[1] + 200, -10, v => op(x, v)); if (y != null) sole.push([x - HIP[0], y - HIP[1]]); } }
   const t = op && first(0, 1990, 10, y => first(0, 1990, 10, x => op(x, y)) != null); TOPS[id] = t == null ? 640 : t;
   if (t == null) { BOX[id] = [500, 500, 1500, 1500]; return; }   // where the drawing is on its canvas, so the menu can show it up close
@@ -576,7 +577,7 @@ class Dude {
     if (FLOATS && !this.act && !g) { const t = this.bob = (this.bob || Math.random() * 6) + dt * 1.7; y -= 3 + 3 * Math.sin(t); arms += 6 * Math.sin(t + 1); lean += 1.5 * Math.sin(t * .6); }   // a slow bob
     let up = 0; const room = Math.max(5, Math.min(HOP, this.tagY - 2));
     if (this.hops > 0 && this.sit < .3) { this.hopT += dt / 0.62; if (this.hopT >= 1) { this.hopT = 0; this.hops--; } else { up = Math.sin(Math.PI * this.hopT); y = -room * up; swing = swing * (1 - up) + 20 * up; } }
-    const s = this.sit * this.sit * (3 - 2 * this.sit); if (s) { const i = Math.max(0, BED.indexOf(this)); big *= 1 + (NEST.size / this.usual() - 1) * s; this.breath = (this.breath || Math.random() * 6) + dt * 1.5; lean = lean * (1 - s) + s * (NEST.tilt[i] + Math.sin(this.breath)); swing *= 1 - s; y += 380 * u * big * s; } y -= this.lift;   // asleep: everyone the same size, breathing slowly
+    const s = this.sit * this.sit * (3 - 2 * this.sit); if (s) { const i = Math.max(0, BED.indexOf(this)); big *= 1 + (NEST.size / this.usual() - 1) * s; this.breath = (this.breath || Math.random() * 6) + dt * 1.5; lean = lean * (1 - s) + s * (NEST.tilt[i] + Math.sin(this.breath)); swing *= 1 - s; y += (380 - (f.legs || 0)) * u * big * s; } y -= this.lift;   // asleep: everyone the same size, breathing slowly
     let wave = 0, sway = 0;   // the first time he's out where people can see him, he puts a hand up and waves, once
     if (this.hello != null && !this.act && !g && !s && !this.bed && this.mode !== "leave" && (this.hello || (this.x > 70 && !hidden(this.x)))) {
       const h = this.hello += dt, e = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }; wave = e(h / .6) * (1 - e((h - WAVE + .6) / .6)); sway = 14 * Math.sin(Math.max(0, h - .5) * 6); if (h >= WAVE) this.hello = null;
@@ -588,12 +589,13 @@ class Dude {
     this.way = FLIP || this.way == null ? this.dir : this.way + Math.max(-2 * dt / TURN, Math.min(2 * dt / TURN, this.dir - this.way)); const turned = (this.way + 1) / 2, side = FLIP ? 1 : soft(turned) * 2 - 1;
     const foot = late => { if (FLIP) return ""; const k = soft(turned * 1.5 - late) * 2 - 1; return ` scaleX(${((k < 0 ? -1 : 1) * Math.max(.5, Math.abs(k))).toFixed(3)})`; };
     this.fig.style.transform = `scale(${((FLIP ? this.dir : 1) * big).toFixed(4)}, ${big.toFixed(4)})`;
-    this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, ${px(-dip(swing, this.sole) * u * (1 - s))})${foot(0)} rotate(${(swing - 84 * s).toFixed(1)}deg)`;
-    this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, ${px(-dip(-swing, this.sole) * u * (1 - s))})${foot(.5)} rotate(${(-swing - 70 * s).toFixed(1)}deg)`;
+    this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, ${px(-dip(swing, this.sole) * u * (1 - s) + (f.legs || 0) * s * u)})${foot(0)} rotate(${(swing - 84 * s).toFixed(1)}deg)`;
+    this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, ${px(-dip(-swing, this.sole) * u * (1 - s) + (f.legs || 0) * s * u)})${foot(.5)} rotate(${(-swing - 70 * s).toFixed(1)}deg)`;
     if (!FLIP) { this.legNear.style.zIndex = side < 0 ? 0 : 1; this.legFar.style.zIndex = side < 0 ? 1 : 0; this.torso.style.zIndex = 2; }   // the front foot is on top
     this.torso.style.transform = `translate(${px(-130 * bend * side * u)}, ${px(f.dy * u)}) rotate(${(lean * side).toFixed(1)}deg)`;
-    this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u)}, 0) rotate(${((-arms * side - 55 * up + 22 * bend + 95 * s) * (1 - wave) + (sway - 98) * wave).toFixed(1)}deg)`;
-    this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u)}, 0) rotate(${(-arms * side + 55 * up - 22 * bend - 95 * s).toFixed(1)}deg) scaleX(-1)`;
+    const ax = (f.arms || 0) * IN[0] * u, ay = (f.arms || 0) * IN[1] * u, still = 1 - s, out = still * (1 - wave), low = (f.legs || 0) * .65 * bend * u;   // the arm he waves with comes all the way out, so the hand is clear of his face. Asleep both do, so no hand shows through a hole. Bent forward they come up a little, off the floor
+    this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u - ax * out)}, ${px(-ay * out - low)}) rotate(${((-arms * side - 55 * up + 22 * bend + 95 * s) * (1 - wave) + (sway - 98) * wave).toFixed(1)}deg)`;
+    this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u + ax * still)}, ${px(-ay * still - low)}) rotate(${(-arms * side + 55 * up - 22 * bend - 95 * s).toFixed(1)}deg) scaleX(-1)`;
     const inn = Math.max(0, Math.min(1, 1 + this.x / (SIZE / 2)));   // the name stays readable at the edges, and slides off with him when he goes
     this.tag.style.left = Math.max(0, this.half + 4 - this.x) * inn + Math.min(0, LANE.right - 6 - this.half - this.x) + "px";
   }
