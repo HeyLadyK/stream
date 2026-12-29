@@ -103,6 +103,7 @@ async function loadPart(type, name, file) {   // a drawing that won't load: trie
   const t = op && first(0, 1990, 10, y => first(0, 1990, 10, x => op(x, y)) != null); TOPS[id] = t == null ? 640 : t;
   if (t == null) { BOX[id] = [500, 500, 1500, 1500]; return; }   // where the drawing is on its canvas, so the menu can show it up close
   const row = y => first(0, 1990, 10, x => op(x, y)) != null, col = x => first(0, 1990, 10, y => op(x, y)) != null; BOX[id] = [first(0, 1990, 10, col), t, first(1990, 0, -10, col) + 10, first(1990, 0, -10, row) + 10];
+  if (type === "legs") BOX[id][1] = Math.max(t, BOX[id][3] - 260);   // the menu shows the shoe, not the whole leg
 }
 
 /* ---------- which redeem each part belongs to ---------- */
@@ -143,7 +144,8 @@ function read4(text, small, k) {   // small: the only little words that may stan
     if (v.t === "gear") { const minus = i > 0 && /^(no|without|remove|minus)$/.test(words[i - 1]); const l = minus ? out.off : out.gear;
       const all = minus ? [v.n, ...Object.keys(GEAR).filter(g => g !== v.n && (GEAR[g].slot || g) === (GEAR[v.n].slot || v.n) && squash(g).endsWith(v.w))] : [v.n];   // "no shades" takes off any pair of shades
       all.forEach(n => { if (!l.includes(n)) { l.push(n); out.said.push((minus ? "no " : "") + n); } }); }
-    else if (!out.parts[v.t]) { out.parts[v.t] = v.n; out.said.push(titled(v.n)); } };   // two bodies typed: the first one counts
+    else if (!out.parts[v.t]) { const back = v.t === "legs" && /^(no|without|remove|minus)$/.test(words[i - 1] || "") && (D.plain || {}).legs, to = back || v.n;   // "no pink shoes" puts the usual ones back on
+      out.parts[v.t] = to; out.said.push(titled(to)); } };   // two bodies typed: the first one counts
   const pass = (n, look) => { for (let i = 0; i + n <= words.length; i++) { if (used.slice(i, i + n).some(Boolean)) continue; const v = look(words.slice(i, i + n).join(""), n); if (v) take(v, i, n); } };
   const exact = s => vocab.find(v => v.w === s); for (let n = LONG; n > 0; n--) pass(n, exact);   // the longest names first, so "polka dot bow tie" isn't the plain one
   words.forEach((w, i) => { if (!used[i] && REROLL.has(w)) { used[i] = true; out.reroll = true; } });
@@ -243,7 +245,9 @@ function menuRead(text, tier = BASIC, k = "") {   // "2 5 8", "face 2, hat 1", "
     const g = GROUP[w[i]], n = g && /^\d/.test(w[i + 1] || "") ? w[++i] : /^\d/.test(w[i]) ? w[i] : null; if (n == null) { out.push(w[i]); continue; }
     const its = [...ITEMS, ...ownItem(k)].filter(x => x.t === (n === w[i] && g ? g : x.t)), own = its.filter(x => x.q === tier), hit = own.find(x => x.n === +n) || (g && own[+n - 1]) || its.find(x => x.n === +n); out.push(hit ? titled(hit.name) : "?" + n);   // "face 5" and "face 2" can both mean the second face
   }
-  const got = read4(out.join(" "), SMALL, k), many = got.said.length + (got.reroll ? 1 : 0);
+  let got = read4(out.join(" "), SMALL, k);
+  if (SHOES.length && got.left && !got.parts.body) got = read4(out.map((x, i) => PARTS.legs[x + " shoes"] && !SHOES.includes(out[i + 1]) ? x + " shoes" : x).join(" "), SMALL, k);   // "pink" is the pink shoes, "pink donut" isn't
+  const many = got.said.length + (got.reroll ? 1 : 0);
   return (many || done) && (!got.left || (many > 1 && got.left === 1)) ? { ...got, done } : null;
 }
 const picksOf = m => [...PICK.map(t => titled(m.parts[t])).filter(Boolean), ...m.gear, ...m.off.map(g => "no " + g), ...(m.reroll ? ["surprise"] : [])];
@@ -297,7 +301,7 @@ function draw(up, more = 0, look = 0) {
   Object.keys(TIERS).forEach(tier => { if (look && list.some(x => x.q === tier)) kids.push(el("h3", "", TIERS[tier].reward), el("p", "cost", TIERS[tier].cost ? TIERS[tier].cost.toLocaleString("en-US") + " points" : ""));
    [...[...PICK, "gear"].map(t => [t, HEADS[t] || t, x => x.t === t && !x.only]), ...mine.map(m => ["body", up.length > 1 ? "Only for " + m.only : "Only for you", x => x.only === m.only])].forEach(([t, head, ok]) => { const its = list.filter(x => ok(x) && x.q === tier); if (!its.length) return; kids.push(el("h2", "", head));
     its.forEach(x => { const d = el("div", "it" + (solo.includes(titled(x.name)) ? " on" : "")), th = el("div", "th"), i = el("img"), [x1, y1, x2, y2] = BOX[t + "/" + x.name], z = 1 / Math.max(x2 - x1, y2 - y1, 300); i.alt = ""; i.src = PIC[t + "/" + x.name];
-      Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); th.append(i); d.append(el("b", "", x.n), th, el("span", titled(x.name).length > 9 ? "long" : "", titled(x.name))); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); kids.push(d); }); }); });
+      Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); th.append(i); d.append(el("b", "", x.n), th, el("span", ...(w => [w.length > 13 ? "long two" : w.length > 9 ? "long" : "", w])((t === "gear" && GEAR[x.name].menu) || titled(x.name)))); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); kids.push(d); }); }); });
   box.replaceChildren(...kids); let h = 50; do box.style.setProperty("--row", h + "px"); while (box.offsetHeight > MH && (h -= 2) >= 20);   // more parts: smaller rows, so it always fits
 }
 // The Worker can give the points back when nothing was picked, and tick the redeem off when something was
@@ -456,7 +460,7 @@ class Dude {
     this.sole = SOLES[L.legs]; const leg = () => { if (!L.legs) return el("div", "limb"); const d = limb("legs/" + L.legs, off.filter(id => PART(id) === "legs").map(id => img(id, "gone")), HIP); d.append(...on("feet")); return d; };
     this.legFar = leg(); this.legNear = leg(); this.armFar = limb("hands/" + L.hands, [], SHOULDER); this.armNear = limb("hands/" + L.hands, on("hand"), SHOULDER);
     const torso = this.torso = el("div", "limb"); torso.style.transformOrigin = `50% ${px((HIP[1] + 0) * u)}`;
-    const eyes = this.dozing() ? "extra/sleeping face" : L.face && "face/" + L.face, before = this.blink; this.blink = null;
+    const eyes = this.dozing() ? dreamy(L) : L.face && "face/" + L.face, before = this.blink; this.blink = null;
     const face = el("div", "limb"), [fx, fy, fs] = (PARTS.body[L.body] || {}).face || f.face; face.style.transformOrigin = `50% ${px(1010 * u)}`; face.style.transform = `translate(${px(fx * u)}, ${px(fy * u)}) scale(${fs || 1})`; face.append(...[...off.filter(id => PART(id) === "face"), ...(before && before !== eyes ? [before] : [])].map(id => img(id, id === before ? "gone" : cls(id))), ...(eyes ? [img(eyes, before && before !== eyes ? "fade" : cls(eyes))] : []), ...on("eyes"));   // glasses move with the face
     const hats = el("div", "limb"), lift = f.top + 25 - BRIM; hats.style.transform = `translate(${px((f.hat - 1000) * u)}, ${px(lift * u)})`; hats.append(...on("head"));
     const neck = el("div", "limb"); neck.style.transformOrigin = `50% ${px(1280 * u)}`; neck.style.transform = `translate(${px(f.neck[0] * u)}, ${px(f.neck[1] * u)}) scale(${f.neck[2] || 1})`; neck.append(...on("neck"));
@@ -482,7 +486,7 @@ class Dude {
   move() { if (this.bed.phase === "go") { this.to = nest(BED.indexOf(this))[0]; return; } this.bed.next = true; }   // someone under him got up: he comes down into that place
   wake() {   // his viewer is back
     const b = this.bed; if (!b) return; const i = BED.indexOf(this), last = BED.pop(); if (last !== this) { BED[i] = last; last.move(); }
-    const shut = this.dozing(); this.bed = null; this.mode = "rest"; this.t = 2.5; if (b.phase === "go") return; this.node.style.zIndex = ""; this.node.classList.remove("nap"); yard.appendChild(this.node); if (shut) { this.blink = "extra/sleeping face"; this.dress(); }
+    const shut = this.dozing(); this.bed = null; this.mode = "rest"; this.t = 2.5; if (b.phase === "go") return; this.node.style.zIndex = ""; this.node.classList.remove("nap"); yard.appendChild(this.node); if (shut) { this.blink = dreamy(looks(this.rec())); this.dress(); }
   }
   nap(dt) {
     const b = this.bed, e = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }; b.t += dt; if (b.next && (b.phase === "asleep" || b.phase === "sit")) { b.next = false; this.tuck(); b.phase = b.phase === "asleep" ? "asleep" : "sit"; b.slide = true; }
@@ -596,7 +600,7 @@ class Dude {
 }
 /* ---------- the nap corner: quiet ones go and sleep in a small pile at the left ---------- */
 // Three rows, so the whole pile stays in the strip under the drawing and the pick menu. When somebody gets up, the one on top takes the empty place.
-const NAP = D.nap || {}, NAPMS = (NAP.minutes || 10) * 60000, NAPS = NAP.on === false || (ONLY && !(NAP.face && NAP.z)) ? 0 : Math.max(0, Math.min(6, NAP.most == null ? 6 : NAP.most)), BED = [];
+const NAP = D.nap || {}, NAPMS = (NAP.minutes || 10) * 60000, NAPS = NAP.on === false || (ONLY && !NAP.z) ? 0 : Math.max(0, Math.min(6, NAP.most == null ? 6 : NAP.most)), BED = [];
 const NEST = { size: SIZE * (NAP.size || 1), spots: [[0, 0, 1], [1, 0, 1], [.5, 1, 1], [2, 0, -1], [1.5, 1, -1], [1, 2, 1]], tilt: [-7, 5, -5, 7, 6, -9], z: [3, 4, 2, 5, 2, 1], top: () => NEST.size * .45 + (BED.length ? Math.max(...BED.map((a, i) => nest(i)[1])) : 0) };
 function nest(i) { const [c, r, dir] = NEST.spots[i], k = NEST.size / 170; return [(46 + 62 * c) * k, 50 * r * k, dir]; }
 const pile = () => BED.length ? Math.max(...BED.map((a, i) => nest(i)[0])) + NEST.size * .24 : 0;   // how far right it reaches
@@ -605,6 +609,7 @@ function naps() {   // once a second
   if (onNow || BED.length >= NAPS || BED.some(a => a.bed.phase === "go" || a.bed.phase === "climb")) return;   // one at a time
   const tired = [...actors.values()].filter(a => !a.bed && a.mode === "rest" && mayNap(a) && quiet(a) > NAPMS).sort((p, q) => quiet(q) - quiet(p))[0]; if (tired) tired.nod();
 }
+const dreamy = L => !ONLY || NAP.face ? "extra/sleeping face" : (n => n && "face/" + n)(((PARTS.face || {})[NAP.until] || {}).file ? NAP.until : L.face);   // what's on their face asleep. Until the sleeping one is drawn: nap.until, or the face they picked
 const mayNap = a => (NAP.mine || a.k !== low(C.channel)) && !a.act && !a.gas && !a.words && telling !== a && !VIEW.has(a.k) && !S.menus.some(m => m.k === a.k);
 let lastZ = 0, whoseZ = 0;
 function zs() {   // one Z at a time drifts up from the pile, each from the next one asleep

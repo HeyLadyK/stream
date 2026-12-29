@@ -50,8 +50,11 @@ window.HLK_DUDES = {
     },
     hands: { "arm": { file: "art/arm.png" } },   // one rubber hose arm with its hand; the page draws it on both sides
     legs: {           // one rubber hose leg with its shoe on, black leg included; the page draws it twice and swings them to walk
-      "white shoes": { file: "art/leg.png", words: ["white shoe", "regular shoes", "plain shoes"] }   // everyone has these until they pick others
-      // a new pair is one line: "red shoes": { file: "art/red-shoes.png", words: ["red"] }
+      "white shoes": { file: "art/leg.png", words: ["white shoe", "regular shoes", "plain shoes"] },   // everyone has these until they pick others
+      "pink shoes": { file: "art/pink-shoes.png", words: ["pink shoe"] },     // the color alone works too ("pink"), when no body is named with it
+      "red shoes": { file: "art/red-shoes.png", words: ["red shoe"] },
+      "purple shoes": { file: "art/purple-shoes.png", words: ["purple shoe"] },
+      "green shoes": { file: "art/green-shoes.png", words: ["green shoe"] }
     }
   },                                  // (to make the arms a choice too, add more of them here and add "hands" to choose)
   plain: { body: "sun", face: "aww", hands: "arm", legs: "white shoes" },   // the free Doodle Dude
@@ -66,14 +69,15 @@ window.HLK_DUDES = {
   // Accessories, typed in the same reward ("banana, side eye, top hat"). They stay on until the viewer types "no top hat".
   // slot: head sits on top of whatever body he has, neck goes on the body, eyes (glasses) goes on the face, hand goes with his hand, feet goes on both feet.
   // Two things with the same slot take turns: a new hat, pair of shades or bow tie replaces the one he has on.
+  // menu: a shorter name for the pick menu, when the whole one doesn't fit on its line. Both work in chat.
   // subs: true: only subs can pick it, any tier. It comes off when the sub ends.
   // tier: "special": it belongs to that redeem (tiers, above). Works on any part, bodies and faces too.
   // glide: true makes him roll along instead of walking.
   gear: {
     "top hat": { file: "", slot: "head", words: ["hat", "tophat"] },
-    "striped bow tie": { file: "art/striped-bow-tie.png", slot: "neck", words: ["bow tie", "tie", "bowtie", "striped tie", "striped bowtie", "stripes"] },
-    "polka dot bow tie": { file: "art/polka-dot-bow-tie.png", slot: "neck", words: ["polka dot", "polka dots", "polka dot tie", "polka dot bowtie", "dotted bow tie", "dots"] },
-    "checkered bow tie": { file: "art/checkered-bow-tie.png", slot: "neck", words: ["checkered", "checkered tie", "checkered bowtie", "checkerboard", "checkerboard bow tie", "checked bow tie"] },
+    "striped bow tie": { file: "art/striped-bow-tie.png", slot: "neck", menu: "striped tie", words: ["bow tie", "tie", "bowtie", "striped tie", "striped bowtie", "stripes"] },
+    "polka dot bow tie": { file: "art/polka-dot-bow-tie.png", slot: "neck", menu: "polka dot tie", words: ["polka dot", "polka dots", "polka dot tie", "polka dot bowtie", "dotted bow tie", "dots"] },
+    "checkered bow tie": { file: "art/checkered-bow-tie.png", slot: "neck", menu: "checkered tie", words: ["checkered", "checkered tie", "checkered bowtie", "checkerboard", "checkerboard bow tie", "checked bow tie"] },
     "crown":   { file: "", slot: "head", subs: true, words: [] },
     "glasses": { file: "", slot: "eyes", words: ["eyeglasses", "specs", "spectacles"] }
     // ready to add, stand-ins included:
@@ -100,7 +104,7 @@ window.HLK_DUDES = {
   lookHow: "Redeem one with channel points, then type your numbers in chat.",
   lookSeconds: 45,                 // how long it stays up
   lookCooldownMinutes: 3,          // how long after it closes before chat can bring it up again
-  menuBox: [6, 10, 190, 800],      // left, top, width, tallest it may get: the strip left of the drawing
+  menuBox: [6, 10, 190, 840],      // left, top, width, tallest it may get: the strip left of the drawing
   menuBoxInGame: [8, 10, 230, 830],
 
   // ---------- THE BIG ENTRANCE ----------
@@ -140,11 +144,12 @@ window.HLK_DUDES = {
   // When a viewer hasn't typed anything for a while, theirs walks to the left corner, sits down on the pile and falls asleep, and slow Z's
   // drift up. He wakes the moment they chat or redeem something. Names are hidden while they sleep. After quietMinutes (below) he goes home.
   nap: {
-    on: true,          // it starts by itself once both drawings below are in
+    on: true,          // it starts by itself once the Z below is in
     minutes: 10,       // how long someone has to be quiet
     most: 6,           // asleep at once, six at most (three rows, so the pile stays below the drawing). Any more keep strolling
     face: "",          // Lady K's drawing of the sleeping face, "art/sleeping.png". Everyone asleep has this one
-    z: "",             // Lady K's drawing of one Z, "art/z.png". The page makes it drift, grow and fade
+    until: "side eye", // the face they sleep with until that's drawn: half shut already. "" keeps the one each viewer picked
+    z: "art/z.png",    // Lady K's drawing of one Z, "art/z.png". The page makes it drift, grow and fade
     zSeconds: 2,       // a new Z this often, from the whole pile together
     size: 1,           // how big they are asleep (1 is the usual size, for grown ones too)
     mine: false        // true lets Lady K's own one fall asleep too

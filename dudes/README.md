@@ -25,7 +25,7 @@ https://heyladyk.github.io/stream/dudes/ puts a little character along the botto
 
 ## Parts that aren't drawn yet
 
-`onlyDrawn: true` in `dudes-config.js` leaves out every body, face and accessory with no `file`: it isn't on the pick menu or !menu, `surprise` never picks it, and typing its name does nothing. Someone who picked one earlier shows as the plain one, and keeps the pick for when it's drawn. Naming a drawing's file in the config brings the part back. With no leg in the config they float a little above the taskbar. Until the sleeping face and the Z are both in, nobody naps.
+`onlyDrawn: true` in `dudes-config.js` leaves out every body, face and accessory with no `file`: it isn't on the pick menu or !menu, `surprise` never picks it, and typing its name does nothing. Someone who picked one earlier shows as the plain one, and keeps the pick for when it's drawn. Naming a drawing's file in the config brings the part back. With no leg in the config they float a little above the taskbar. Nobody naps until the Z is in. Until the sleeping face is drawn, they sleep with the face named in `until` under `nap` (side eye, its eyes half shut), and get their own back when they wake.
 
 ## A sub's own shape
 
@@ -74,7 +74,7 @@ Lady K's drawings are in `art/`, as small copies 600 pixels wide. In so far: a b
 
 A body that isn't drawn on the guide lines gets a `face` (right, down, size) to put faces in the middle of it, and a `fit` when its edge is bumpy, like the sun's rays: `left` and `right` are where the arms join, `gap` is how far each leg is from the middle, `dy` moves the whole body, `neck` (right, down, size) is where a bow tie sits, under every face. Her bow ties are at 0.4 of their size, middle of the knot at 1000, 1280.
 
-A new pair of shoes is a whole leg with its shoe on, drawn over a copy of the leg so it sits in the same place. Give it the same turn and size as `leg.png`, then one line under `legs` in `dudes-config.js`. New shades (`slot: "eyes"`) and bow ties (`slot: "neck"`) are one line each under `gear`; he wears one of each kind at a time.
+A new pair of shoes is a whole leg with its shoe on, drawn over a copy of the leg so it sits in the same place. Give it the same turn and size as `leg.png`, then one line under `legs` in `dudes-config.js`. Everyone has the white ones until they pick others, and "red" alone in chat means the red shoes. The menu shows only the shoe. New shades (`slot: "eyes"`) and bow ties (`slot: "neck"`) are one line each under `gear`; he wears one of each kind at a time.
 
 `leg.png` is her leg and white shoe: turned 4 degrees so the sole is flat, at 0.27 of its size, with the sole on the FEET line and the top hidden behind the body. The page measures the bottom of the shoe and lifts a swinging leg as much as it needs, so a toe never dips into the taskbar. The plain black top runs on a little further up behind the body than in the drawing, so it stays hidden whichever way he walks. A new pair of shoes needs the same.
 
