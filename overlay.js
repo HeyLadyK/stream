@@ -62,6 +62,10 @@ const GF = Object.assign({ x: 46, y: 16, scale: 3.2 }, C.gameFrame || {});
 const P = GAME ? { x: Math.round(GF.x + 85 * GF.scale), y: Math.round(GF.y + 47 * GF.scale), w: Math.round(252 * GF.scale), h: Math.round(214 * GF.scale) }
   : C.deskHole || { x: 200, y: 223, w: 844, h: 594 };
 if (DESK) document.documentElement.classList.add("lay");   // on the desk: chat strips on the Etch A Sketch, notes and computer beside it
+// chatBox: false in config.js: no CHAT.TXT box on the drawing layout, a bigger computer in its place (overlay.css, html.nochat).
+// Only the box is hidden: chat is still read, so the ink bottle, welcomes, commands and requests carry on.
+const NOCHAT = !DESK && !GAME && C.chatBox === false;
+if (NOCHAT) document.documentElement.classList.add("nochat");
 if (GAME) {
   const f = el("img"); f.id = "gameFrame"; f.alt = ""; f.src = asset("art/monitor-big.webp");
   Object.assign(f.style, { left: GF.x + "px", top: GF.y + "px", width: Math.round(375 * GF.scale) + "px" }); stage.insertBefore(f, $("collage"));
@@ -340,6 +344,7 @@ const game = $("game"), gameStill = $("gameStill");
 let nowGame = null;
 $("gameCredit").textContent = games.length ? (C.gameCredit || "") : "";
 if (!games.length) $("computer").style.display = "none";
+if (NOCHAT) document.querySelector("#computer .monitor").src = asset("art/monitor-big.webp");   // the same picture at 3.4 times, so it stays sharp shown bigger
 // warp the game into the monitor's screen: map the glass box onto the four screen corners (a CSS perspective transform)
 (function fitGlass() {
   const g = $("glass"); if (!g) return; const k = 300 / 375;   // the monitor is shown at 300 px wide
