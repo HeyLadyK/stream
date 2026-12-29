@@ -41,7 +41,7 @@ window.HLK_DUDES = {
       "heart":   { file: "art/heart.png", words: ["love"], face: [0, 50, .96], fit: { gap: 78, dy: 58 } },   // the legs close together, so both start behind the point
       "banana":  { file: "", words: ["fruit"] },
       "sun":     { file: "art/sun.png", words: ["sunshine", "sunny"], face: [10, 55, 1.05], fit: { left: 690, right: 1310, gap: 140, dy: 0 } },
-      "donut":   { file: "art/donut.png", words: ["doughnut"], face: [25, 385, .64], fit: { gap: 115, dy: -40 } }   // the face sits on the icing below the hole, so the hole stays open
+      "donut":   { file: "art/donut.png", words: ["doughnut"], face: [0, -312, .56], fit: { gap: 115, dy: -40 } }   // the face sits at the top, on the icing above the hole
     },
     face: {
       "sad":     { file: "art/sad.png", words: ["crying", "tears"] },
@@ -124,7 +124,7 @@ window.HLK_DUDES = {
   // overlay stops showing its face picture. Nobody on screen for that viewer: the overlay writes their name instead.
   fart: {
     on: true,
-    cloud: "",         // Lady K's drawing of the cloud, "art/cloud.png". Until then there's no cloud
+    cloud: "art/cloud.png",   // Lady K's drawing of the cloud. Empty quotes for none
     size: 1.6,         // how much bigger he gets, at most (a tall one with a hat gets a little less, to stay below the drawing)
     puffAfter: 0.6     // seconds from the sound's cue to the puff: the time he gets to grow and bend
   },

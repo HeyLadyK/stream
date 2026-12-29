@@ -546,7 +546,7 @@ class Dude {
         const e = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }, t = g.t += dt, q = t - PUFF, kick = q > 0 ? Math.exp(-q * 3) : 0, grown = e(t / .4);
         big = 1 + (g.big - 1) * grown * (1 - e((t - g.end) / .6)); bend = e((t - PUFF + .4) / .38) * (1 - e((t - g.end + .3) / .5)); this.x = g.x0 + (g.x1 - g.x0) * grown;
         lean = 34 * bend + 6 * kick * Math.sin(q * 24); y = -7 * kick * Math.abs(Math.sin(q * 12)); swing = -7 * bend;
-        const w = this.box * g.big, s = this.puff.style, far = w * (.2 + .24 * (1 - Math.exp(-Math.max(0, q) * 2.6))), size = w * .3;
+        const w = this.box * g.big, s = this.puff.style, far = w * (.2 + .28 * (1 - Math.exp(-Math.max(0, q) * 2.6))), size = w * .38;
         s.width = s.height = px(size); s.opacity = q > 0 ? 1 - e((q - 1.2) / .8) : 0; s.transform = `translate(${px(-this.dir * far - size / 2)}, ${px(LANE.floor - LANE.top - w * .27 - size / 2 - 16 * e(q / 2))}) scale(${this.dir * (.25 + .75 * e(q / .35))}, ${.25 + .75 * e(q / .35)})`;
         this.tag.style.top = Math.max(1, LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - 30) + "px"; if (t > g.end + .6) this.calm(true);
       }
