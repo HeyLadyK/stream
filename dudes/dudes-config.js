@@ -41,7 +41,7 @@ window.HLK_DUDES = {
       "heart":   { file: "art/heart.png", words: ["love"], face: [0, 50, .96], fit: { gap: 78, dy: 58 } },   // the legs close together, so both start behind the point
       "banana":  { file: "", words: ["fruit"] },
       "sun":     { file: "art/sun.png", words: ["sunshine", "sunny"], face: [10, 55, 1.05], fit: { left: 690, right: 1310, gap: 140, dy: 0 } },
-      "donut":   { file: "art/donut.png", words: ["doughnut"], face: [0, -312, .56], fit: { gap: 115, dy: -40 } }   // the face sits at the top, on the icing above the hole
+      "donut":   { file: "art/donut.png?v=2", words: ["doughnut"], face: [0, -312, .56], fit: { gap: 115, dy: -40 } }   // the face sits at the top, on the icing above the hole. The sprinkles behind the faces are left out of this copy
     },
     face: {
       "sad":     { file: "art/sad.png", words: ["crying", "tears"] },
