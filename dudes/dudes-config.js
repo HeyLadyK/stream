@@ -33,15 +33,15 @@ window.HLK_DUDES = {
   // page shows it, as a plain gray stand-in. words: other things a viewer might type for it (small misspellings are fine).
   // The name before the colon is what viewers type. To add one, add a line.
   // The face finds its own spot on each body. face: [right, down, size] on a body sets it by hand (canvas pixels, 1 = full size).
-  // fit does the same for the rest: left and right are where the arms start, gap is how far each leg is from the middle, dy moves him down.
+  // fit does the same for the rest: left and right are where the arms start, gap is how far each leg is from the middle, dy moves him down, neck: [right, down, size] is where a bow tie sits.
   onlyDrawn: true,            // false shows the gray stand-ins on stream too
   choose: ["body", "face", "legs"],   // what viewers pick, besides the accessories below. Shoes (legs) show up on the menu once there are two pairs. The arms are the same on everyone
   parts: {
     body: {           // just the shape, with no face, arms or legs
-      "heart":   { file: "art/heart.png", words: ["love"], face: [0, 50, .96], fit: { gap: 78, dy: 58 } },   // the legs close together, so both start behind the point
+      "heart":   { file: "art/heart.png", words: ["love"], face: [0, 50, .96], fit: { gap: 78, dy: 58, neck: [0, 118, .88] } },   // the legs close together, so both start behind the point
       "banana":  { file: "", words: ["fruit"] },
-      "sun":     { file: "art/sun.png", words: ["sunshine", "sunny"], face: [10, 55, 1.05], fit: { left: 690, right: 1310, gap: 140, dy: 0 } },
-      "donut":   { file: "art/donut.png?v=2", words: ["doughnut"], face: [0, -312, .56], fit: { gap: 115, dy: -40 } }   // the face sits at the top, on the icing above the hole. The sprinkles behind the faces are left out of this copy
+      "sun":     { file: "art/sun.png", words: ["sunshine", "sunny"], face: [10, 55, 1.05], fit: { left: 690, right: 1310, gap: 140, dy: 0, neck: [0, 150, .88] } },
+      "donut":   { file: "art/donut.png?v=2", words: ["doughnut"], face: [0, -312, .56], fit: { gap: 115, dy: -40, neck: [5, 45, 1] } }   // the face sits at the top, on the icing above the hole. The sprinkles behind the faces are left out of this copy
     },
     face: {
       "sad":     { file: "art/sad.png", words: ["crying", "tears"] },
@@ -71,12 +71,12 @@ window.HLK_DUDES = {
   // glide: true makes him roll along instead of walking.
   gear: {
     "top hat": { file: "", slot: "head", words: ["hat", "tophat"] },
-    "bow tie": { file: "", slot: "neck", words: ["tie", "bowtie"] },
+    "striped bow tie": { file: "art/striped-bow-tie.png", slot: "neck", words: ["bow tie", "tie", "bowtie", "striped tie", "striped bowtie", "stripes"] },
+    "polka dot bow tie": { file: "art/polka-dot-bow-tie.png", slot: "neck", words: ["polka dot", "polka dots", "polka dot tie", "polka dot bowtie", "dotted bow tie", "dots"] },
     "crown":   { file: "", slot: "head", subs: true, words: [] },
     "glasses": { file: "", slot: "eyes", words: ["eyeglasses", "specs", "spectacles"] }
     // ready to add, stand-ins included:
     // "star shades":   { file: "", slot: "eyes", words: ["shades"] },
-    // "dotted bow tie": { file: "", slot: "neck", words: ["dots"] },
     // "balloon":       { file: "", slot: "hand", words: [] },
     // "roller skates": { file: "", slot: "feet", glide: true, words: ["skates", "skate", "rollerskates"] }
   },

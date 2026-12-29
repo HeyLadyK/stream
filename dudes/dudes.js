@@ -459,7 +459,7 @@ class Dude {
     const eyes = this.dozing() ? "extra/sleeping face" : L.face && "face/" + L.face, before = this.blink; this.blink = null;
     const face = el("div", "limb"), [fx, fy, fs] = (PARTS.body[L.body] || {}).face || f.face; face.style.transformOrigin = `50% ${px(1010 * u)}`; face.style.transform = `translate(${px(fx * u)}, ${px(fy * u)}) scale(${fs || 1})`; face.append(...[...off.filter(id => PART(id) === "face"), ...(before && before !== eyes ? [before] : [])].map(id => img(id, id === before ? "gone" : cls(id))), ...(eyes ? [img(eyes, before && before !== eyes ? "fade" : cls(eyes))] : []), ...on("eyes"));   // glasses move with the face
     const hats = el("div", "limb"), lift = f.top + 25 - BRIM; hats.style.transform = `translate(${px((f.hat - 1000) * u)}, ${px(lift * u)})`; hats.append(...on("head"));
-    const neck = el("div", "limb"); neck.style.transform = `translate(${px(f.neck[0] * u)}, ${px(f.neck[1] * u)})`; neck.append(...on("neck"));
+    const neck = el("div", "limb"); neck.style.transformOrigin = `50% ${px(1280 * u)}`; neck.style.transform = `translate(${px(f.neck[0] * u)}, ${px(f.neck[1] * u)}) scale(${f.neck[2] || 1})`; neck.append(...on("neck"));
     const other = all.filter(id => !["head", "neck", "eyes", "hand", "feet"].includes(GEAR[id].slot)).map(gear);
     torso.append(this.armFar, this.armNear, img("body/" + L.body, cls("body/" + L.body)), face, neck, ...other, hats);
     this.fig.replaceChildren(this.legFar, this.legNear, torso);
