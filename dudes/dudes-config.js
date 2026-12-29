@@ -48,7 +48,7 @@ window.HLK_DUDES = {
       "aww":     { file: "art/aww.png", words: ["awww", "awwww"] }
     },
     hands: { "arm": { file: "art/arm.png" } },   // one rubber hose arm with its hand; the page draws it on both sides
-    legs:  { "leg": { file: "" } }    // one rubber hose leg with its shoe; the page draws it twice and swings them to walk. Until it's drawn they float along
+    legs:  { "leg": { file: "art/leg.png" } }    // one rubber hose leg with its shoe; the page draws it twice and swings them to walk
   },                                  // (to make either one a choice again, add more of them here and add it to choose)
   plain: { body: "sun", face: "aww", hands: "arm", legs: "leg" },   // the free Doodle Dude
 
@@ -123,7 +123,7 @@ window.HLK_DUDES = {
   // overlay stops showing its face picture. Nobody on screen for that viewer: the overlay writes their name instead.
   fart: {
     on: true,
-    cloud: "",         // Lady K's drawing of the cloud, "art/cloud.png". Until then there's no cloud on stream
+    cloud: "",         // Lady K's drawing of the cloud, "art/cloud.png". Until then there's no cloud
     size: 1.6,         // how much bigger he gets, at most (a tall one with a hat gets a little less, to stay below the drawing)
     puffAfter: 0.6     // seconds from the sound's cue to the puff: the time he gets to grow and bend
   },

@@ -90,11 +90,14 @@ function fitBody(op) {   // so any shape works: legs and arms start at the body'
   f.face = at(.43, 1010, 110); f.neck = at(.76, 1280, 110); f.low = y2;
   return f;
 }
+// The bottom of the shoe, measured from the hip. A long shoe on a swinging leg would dip its toe into the taskbar, so that leg is pulled up by as much as it dips
+const SOLE = [], dip = deg => { const a = deg * Math.PI / 180, c = Math.cos(a), n = Math.sin(a); return SOLE.length ? Math.max(0, Math.max(...SOLE.map(p => p[0] * n + p[1] * c)) - Math.max(...SOLE.map(p => p[1]))) : 0; };
 async function loadPart(type, name, file) {   // a drawing that won't load: tried again on stream, a stand-in on the test page
   const id = type + "/" + name, own = STANDIN[id] || anyPart[type]; let src = file || svg(ONLY ? "" : own), op = await pixels(src);
   for (let i = 0; ONLY && file && !op && i < 3; i++) { await new Promise(r => setTimeout(r, 1500)); op = await pixels(src); }
   if (!op && file && !ONLY) { src = svg(own); op = await pixels(src); }
   PIC[id] = src; if (type === "body") { const f = FIT[name] = { ...fitBody(op), ...(((PARTS.body || {})[name] || {}).fit || {}) }; if (FLOATS) f.dy += Math.max(0, 1770 - f.dy - (f.low || 1480)); }
+  if (type === "legs") { SOLE.length = 0; for (let x = 0; op && x < U; x += 20) { const y = first(1990, HIP[1] + 200, -10, v => op(x, v)); if (y != null) SOLE.push([x - HIP[0], y - HIP[1]]); } }
   const t = op && first(0, 1990, 10, y => first(0, 1990, 10, x => op(x, y)) != null); TOPS[id] = t == null ? 640 : t;
   if (t == null) { BOX[id] = [500, 500, 1500, 1500]; return; }   // where the drawing is on its canvas, so the menu can show it up close
   const row = y => first(0, 1990, 10, x => op(x, y)) != null, col = x => first(0, 1990, 10, y => op(x, y)) != null; BOX[id] = [first(0, 1990, 10, col), t, first(1990, 0, -10, col) + 10, first(1990, 0, -10, row) + 10];
@@ -552,7 +555,7 @@ class Dude {
     if (!this.act && !g && this.mode !== "rest" && this.mode !== "nap" && !this.sit) {
       const v = SPEED * (this.glide ? 1.35 : 1) * dt, d = this.to - this.x; this.dir = d < 0 ? -1 : 1;
       if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } if (this.bed) { this.mode = "nap"; this.tuck(); this.bed.phase = "climb"; } else { this.mode = "rest"; if (telling === this) { this.dir = 1; this.t = HINT; bubble(this); } else this.t = hidden(this.x) ? 5 : rnd(REST[0], REST[1]); } }
-      else { this.x += Math.sign(d) * v; if (this.glide) lean = 3; else if (FLOATS) lean = 4; else { this.step += dt * 4.6; const w = Math.sin(this.step); swing = 23 * w; arms = 13 * w; y = -2.5 * Math.abs(Math.cos(this.step)); lean = 1.6 * w; } }
+      else { this.x += Math.sign(d) * v; if (this.glide) lean = 3; else if (FLOATS) lean = 4; else { this.step += dt * 4.6; const w = Math.sin(this.step); swing = 18 * w; arms = 13 * w; y = -2.5 * Math.abs(Math.cos(this.step)); lean = 1.6 * w; } }
     }
     if (FLOATS && !this.act && !g) { const t = this.bob = (this.bob || Math.random() * 6) + dt * 1.7; y -= 3 + 3 * Math.sin(t); arms += 6 * Math.sin(t + 1); lean += 1.5 * Math.sin(t * .6); }   // a slow bob
     let up = 0; const room = Math.max(5, Math.min(HOP, this.tagY - 2));
@@ -564,9 +567,9 @@ class Dude {
     }
     this.node.style.transform = `translate(${this.x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     this.fig.style.transform = `scale(${(this.dir * big).toFixed(4)}, ${big.toFixed(4)})`;
-    this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, 0) rotate(${(swing - 84 * s).toFixed(1)}deg)`;
-    this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, 0) rotate(${(-swing - 70 * s).toFixed(1)}deg)`;
-    this.torso.style.transform = `translate(0, ${px(f.dy * u)}) rotate(${lean.toFixed(1)}deg)`;
+    this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, ${px(-dip(swing) * u * (1 - s))}) rotate(${(swing - 84 * s).toFixed(1)}deg)`;
+    this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, ${px(-dip(-swing) * u * (1 - s))}) rotate(${(-swing - 70 * s).toFixed(1)}deg)`;
+    this.torso.style.transform = `translate(${px(-130 * bend * u)}, ${px(f.dy * u)}) rotate(${lean.toFixed(1)}deg)`;
     this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u)}, 0) rotate(${((-arms - 55 * up + 22 * bend + 95 * s) * (1 - wave) + (sway - 98) * wave).toFixed(1)}deg)`;
     this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u)}, 0) rotate(${(-arms + 55 * up - 22 * bend - 95 * s).toFixed(1)}deg) scaleX(-1)`;
     const inn = Math.max(0, Math.min(1, 1 + this.x / (SIZE / 2)));   // the name stays readable at the edges, and slides off with him when he goes
