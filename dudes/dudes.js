@@ -10,6 +10,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const squash = s => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const low = s => String(s || "").toLowerCase().replace(/^@/, "").trim();
 const DEMO = location.hash.includes("demo"), GAME = /[?&]game=1\b/.test(location.search);
+if (DEMO && D.testOnly) Object.assign(D, D.testOnly);   // settings being tried out, on the test page only
 // On stream only what Lady K has drawn is there: a part with no file isn't on any menu, and nothing gray ever shows. The test page shows stand-ins too (?drawn=1: as on stream)
 const ONLY = D.onlyDrawn !== false && (!DEMO || /[?&]drawn=1\b/.test(location.search));
 if (ONLY) [...Object.values(D.parts || {}), D.gear || {}].forEach(set => Object.keys(set).forEach(n => { if (!set[n].file) delete set[n]; }));
@@ -234,14 +235,16 @@ function keepTo(want, tier) {   // drops parts that belong to another redeem, an
 
 /* ---------- the pick menu ---------- */
 // "Customize my dude" puts a menu up with the viewer's name on it. Every part has a number, straight from dudes-config.js. Only
-// that viewer's chat counts. Each pick starts the minute again; then he makes his big entrance with all of it.
-// Two viewers can use the same menu at once: it lists both names, each with their own picks and their own minute.
-const MENU = D.menu === false ? 0 : (D.menuSeconds || 60) * 1000, LATE = (D.menuLateSeconds == null ? 8 : D.menuLateSeconds) * 1000, NAMES = D.menuNames || 3;
+// that viewer's chat counts. They get two minutes for the first pick, and each pick gives them another minute; then he makes his big entrance.
+// Viewers see the stream late and take a while to read it. So someone who picked nothing before it closed can still type their numbers for a
+// few minutes: the menu comes back up for them, and only after that do the points go back.
+// Two viewers can use the same menu at once: it lists both names, each with their own picks and their own time.
+const MENU = D.menu === false ? 0 : (D.menuSeconds || 120) * 1000, NEXT = (D.menuNextSeconds || 60) * 1000, LATE = (D.menuLateSeconds == null ? 15 : D.menuLateSeconds) * 1000, FORGIVE = Math.max(LATE, (D.menuLateMinutes == null ? 3 : D.menuLateMinutes) * 60000), NAMES = D.menuNames || 3;
 const GROUP = { body: "body", bodies: "body", face: "face", faces: "face", hat: "gear", hats: "gear", accessory: "gear", accessories: "gear", extra: "gear", extras: "gear", gear: "gear" }, HEADS = { body: "Body", face: "Face", hands: "Arms", legs: "Shoes", gear: "Accessories" };
 SHOES.forEach(w => { GROUP[w] = "legs"; });
-const SMALL = new Set((SHOES.join(" ") + " a an the and or with my i want have give me please pls plz no not plus wearing body face number").trim().split(" ")), DONE = /^(done|finished|finish)$/;
+const SMALL = new Set((SHOES.join(" ") + " a an the and or with my i want have give me please pls plz no not plus wearing body face number type typed ok okay").trim().split(" ")), DONE = /^(done|finished|finish)$/;
 function menuRead(text, tier = BASIC, k = "") {   // "2 5 8", "face 2, hat 1", "banana, grumpy", "no 8", "done". Null when it's just someone chatting
-  const w = String(text || "").toLowerCase().match(/\p{L}[\p{L}\p{M}'\u2019]*|\d+/gu) || [], out = []; let done = false;
+  const w = String(text || "").replace(/@\S+/g, " ").toLowerCase().match(/\p{L}[\p{L}\p{M}'\u2019]*|\d+/gu) || [], out = []; let done = false;
   for (let i = 0; i < w.length; i++) {
     if (DONE.test(w[i])) { done = true; if (/^(im|i'm|i\u2019m|all)$/.test(out[out.length - 1] || "")) out.pop(); continue; }
     const g = GROUP[w[i]], n = g && /^\d/.test(w[i + 1] || "") ? w[++i] : /^\d/.test(w[i]) ? w[i] : null; if (n == null) { out.push(w[i]); continue; }
@@ -253,11 +256,12 @@ function menuRead(text, tier = BASIC, k = "") {   // "2 5 8", "face 2, hat 1", "
   const many = got.said.length + (got.reroll ? 1 : 0);
   return (many || done) && (!got.left || (many > 1 && got.left === 1)) ? { ...got, done } : null;
 }
+const span = m => picksOf(m).length ? NEXT : MENU, shown = m => m.until > Date.now(), over = m => m.until && Date.now() > m.until + (picksOf(m).length ? LATE : FORGIVE);
 const picksOf = m => [...PICK.map(t => titled(m.parts[t])).filter(Boolean), ...m.gear, ...m.off.map(g => "no " + g), ...(m.reroll ? ["surprise"] : [])];
 function openMenu(login, name, key, src, tier = BASIC) {
   let fresh = true, extra = false; const now = Date.now();
   change(s => { const k = find(login, name), id = key || k + ":menu:" + Math.floor(now / 5000); if (!once(s, id, k, "menu", src || "cmd")) { fresh = false; return; }
-    const mine = s.menus.find(m => m.k === k); if (mine) { extra = true; if (mine.until) mine.until = now + MENU; return; }   // they already have one up
+    const mine = s.menus.find(m => m.k === k); if (mine) { extra = true; if (mine.until) mine.until = now + span(mine); return; }   // they already have one up
     s.menus.push({ id, k, q: tier, login: login || name, name: name || login, at: now, until: 0, parts: {}, gear: [], off: [], reroll: false, sub: false, note: "" }); });
   const no = S.off || !ITEMS.some(x => x.q === tier);
   if (fresh && (extra || no)) { if (no) change(s => { s.menus = s.menus.filter(m => m.id !== key); }); used(key, false); }
@@ -265,46 +269,80 @@ function openMenu(login, name, key, src, tier = BASIC) {
 }
 function picked(login, name, text, sub) {   // a chat line from someone whose menu is up. True if it was a pick
   S = read(); const k = find(login, name); if (!S.menus.some(m => m.k === k)) return false;
-  const got = menuRead(text, S.menus.find(m => m.k === k).q, k); if (!got) return false; let over = null;
+  const got = menuRead(text, S.menus.find(m => m.k === k).q, k); if (!got) return false; let end = null;
   change(s => { const m = s.menus.find(x => x.k === k); if (!m) return; const slot = g => GEAR[g].slot || g; m.sub = sub; m.note = keepTo(got, m.q);
     const no = sub ? [] : subOnly(got); if (no.length) m.note = withhold(got, no);
     Object.assign(m.parts, got.parts); got.gear.forEach(g => { m.gear = [...m.gear.filter(x => slot(x) !== slot(g)), g]; m.off = m.off.filter(x => x !== g); });
     got.off.forEach(g => { m.gear = m.gear.filter(x => x !== g); if (!m.off.includes(g)) m.off.push(g); }); m.reroll = m.reroll || got.reroll;
-    m.until = Date.now() + MENU; if (got.done) over = m.id; });
-  if (over) shut(over); menus(); return true;
+    m.until = Date.now() + span(m); if (got.done) end = m.id; });
+  if (end) shut(end); menus(); return true;
 }
 function shut(id) {   // time's up, or they typed done
   let m; change(s => { m = s.menus.find(x => x.id === id); s.menus = s.menus.filter(x => x.id !== id); }); if (!m) return;
   const list = picksOf(m); used(id, list.length > 0); if (list.length) redeem("customize:" + m.q, m.login, m.name, list.join(", "), "menu" + id, "menu", m.sub);
 }
-let wasOn = false;
-function menus() {   // twice a second: who's up, whose minute is over
+let wasOn = 0;   // when the entrance that's on now began
+function menus() {   // twice a second: who's up, whose time is over
   if (!ready || !MENU) return; S = read(); const now = Date.now(), on = !!onNow; if (S.off) { S.menus.forEach(m => used(m.id, false)); if (S.menus.length) change(s => { s.menus = []; }); return draw([]); }
-  if (!on) S.menus.filter(m => m.until && now > m.until + LATE).forEach(m => shut(m.id));
-  // the entrance uses the same corner. The menu steps aside for it, and whoever is picking gets their full minute again after
-  if (wasOn && !on && S.menus.some(m => m.until)) change(s => s.menus.forEach(m => { if (m.until) m.until = now + MENU; })); wasOn = on;
-  const live = S.menus.filter(m => m.until), wait = S.menus.filter(m => !m.until), q = (live[0] || wait[0] || {}).q, other = wait.findIndex(m => m.q !== q), go = wait.slice(0, Math.max(0, Math.min(NAMES - live.length, other < 0 ? 9 : other))).map(m => m.id);
+  if (!on) S.menus.filter(over).forEach(m => shut(m.id));
+  // the entrance uses the same corner. The menu steps aside for it, and whoever was picking gets their full time again after
+  if (wasOn && !on && S.menus.some(m => m.until > wasOn)) change(s => s.menus.forEach(m => { if (m.until > wasOn) m.until = now + span(m); })); wasOn = on ? wasOn || now : 0;
+  const live = S.menus.filter(shown), wait = S.menus.filter(m => !m.until), q = (live[0] || wait[0] || {}).q, other = wait.findIndex(m => m.q !== q), go = wait.slice(0, Math.max(0, Math.min(NAMES - live.length, other < 0 ? 9 : other))).map(m => m.id);
   if (!on && go.length) change(s => { s.board.until = 0; s.menus.forEach(m => { if (go.includes(m.id)) m.until = now + MENU; }); });   // names share a menu when it's the same redeem; a different one waits for this to close
   const up = on ? [] : S.menus.filter(m => m.until > now); draw(up, S.menus.filter(m => !m.until).length, !on && !up.length && S.board.until > now ? S.board.until : 0);
 }
 // !menu, free for anyone: every part, grouped by the redeem it belongs to, to look at before spending points. A redeemed menu always comes first
 const LOOK = (D.lookSeconds || 45) * 1000, LOOKREST = (D.lookCooldownMinutes == null ? 3 : D.lookCooldownMinutes) * 60000, LOOKWORD = low(D.lookCommand == null ? "!menu" : D.lookCommand);
 function board(boss) {
-  S = read(); const now = Date.now(); if (!MENU || S.off || onNow || line.length || S.menus.length || S.board.until > now || (!boss && now - S.board.until < LOOKREST)) return;
+  S = read(); const now = Date.now(); if (!MENU || S.off || onNow || line.length || S.menus.some(m => !m.until || shown(m)) || S.board.until > now || (!boss && now - S.board.until < LOOKREST)) return;
   change(s => { s.board.until = now + LOOK; }); menus();
+}
+const HUGE = D.menuBig === true && ((GAME ? D.menuBigBoxInGame : D.menuBigBox) || [68, 30, 1114, 800]);
+const thumb = (t, x) => { const th = el("div", "th"), i = el("img"), [x1, y1, x2, y2] = BOX[t + "/" + x.name], z = 1 / Math.max(x2 - x1, y2 - y1, 300); i.alt = ""; i.src = PIC[t + "/" + x.name];
+  Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); th.append(i); return th; };
+// The big menu's grid. Each kind of part under its own word, next to each other when there's room. The cells are as big as they can be, and
+// get smaller by themselves as Lady K draws more. counts: how many parts of each kind -> { cell, high, spots: [{ x, y, cells: [[x, y]] }] }
+function grid(counts, W, H) {
+  const HEAD = 34, GAP = 8, APART = 34;
+  for (let cell = 210; ; cell -= 2) {
+    const high = Math.round(cell * .82), per = Math.max(1, Math.floor((W + GAP) / (cell + GAP))), wide = n => Math.min(n, per) * (cell + GAP) - GAP; let x = 0, y = 0, tall = 0; const spots = [];
+    for (const n of counts) { if (x && x + APART + wide(n) > W) { y += tall + 10; x = tall = 0; } else if (x) x += APART;
+      spots.push({ x, y, w: wide(n), cells: [...Array(n)].map((_, i) => [x + i % per * (cell + GAP), y + HEAD + Math.floor(i / per) * (high + GAP)]) }); x += wide(n); tall = Math.max(tall, HEAD + Math.ceil(n / per) * (high + GAP)); }
+    if (y + tall <= H || cell <= 70) return { cell, high, spots };
+  }
+}
+function drawBig(box, up, more, list, own, eg) {
+  const [L, T, W, H] = HUGE, solo = up.length === 1 ? picksOf(up[0]) : [], top = el("div", "top" + (up.length > 1 ? " many" : "")), foot = el("div", "foot"), kids = [top, foot];
+  Object.assign(box.style, { left: L + "px", top: T + "px", width: W + "px", height: H + "px" }); top.append(el("h1", "", D.menuTitle || "Customize your dude"));
+  up.forEach(m => top.append(whoRow(m))); foot.append(el("p", "how", (D.menuHow || "Type the numbers you want in chat, like {eg}.").replace("{eg}", eg))); if (more) foot.append(el("p", "next", "+ " + more + " waiting")); foot.append(el("p", "end", D.menuDone || "Type done when you're finished"));
+  const kinds = [...[...PICK, "gear"].map(t => [t, HEADS[t] || t, list.filter(x => x.t === t && !x.only)]), ...own.map(m => ["body", up.length > 1 ? "Only for " + m.only : "Only for you", list.filter(x => x.only === m.only)])].filter(k => k[2].length);
+  const g = grid(kinds.map(k => k[2].length), W - 10 - 28, H - 10 - 112 - 76 - 20); box.style.setProperty("--cell", g.cell + "px");
+  kinds.forEach(([t, head, its], n) => { const at = g.spots[n], h = el("h2", "", head), put = (e, x, y) => Object.assign(e.style, { left: 14 + x + "px", top: 112 + 12 + y + "px" }); put(h, at.x, at.y); h.style.width = at.w + "px"; kids.push(h);
+    its.forEach((x, i) => { const word = (t === "gear" && GEAR[x.name].menu) || titled(x.name), d = el("div", "it" + (solo.includes(titled(x.name)) ? " on" : "")), name = el("span", "", word); put(d, ...at.cells[i]); d.style.width = g.cell + "px"; d.style.height = g.high + "px";
+      name.style.fontSize = Math.min(g.cell * .2, (g.cell - 10) / (word.length * .41)).toFixed(1) + "px"; d.append(el("b", "", x.n), thumb(t, x), name); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); kids.push(d); }); });
+  box.replaceChildren(...kids); behind();
+}
+const whoRow = m => { const d = el("div", "who"), bar = el("i"), left = Math.max(0, m.until - Date.now()); d.append(el("b", "", m.name), el("span", "", m.note || picksOf(m).join(", ") || "picking\u2026"), bar); bar.style.setProperty("--from", Math.min(1, left / span(m))); bar.style.animationDuration = left + "ms"; return d; };
+// An alert's card comes up over the drawing too. It stays in front: the big menu has a gap where the card is, and whoever is picking gets time back after
+let blocked = false;
+function behind() {
+  const box = $("menu"), big = HUGE && box.classList.contains("big"), [L, T, W, H] = HUGE || [], hit = big ? pops.filter(([l, t, r, b]) => l < L + W && r > L && t < T + H && b > T) : [], up = big && box.classList.contains("up");
+  box.style.clipPath = hit.length ? `path(evenodd, "M-20 -20H${W + 20}V${H + 20}H-20Z${hit.map(([l, t, r, b]) => `M${l - L - 5} ${t - T - 5}H${r - L - 5}V${b - T - 5}H${l - L - 5}Z`).join("")}")` : "";
+  if (blocked && !hit.length && S.menus.some(shown)) change(s => s.menus.forEach(m => { if (shown(m)) m.until = Math.max(m.until, Date.now() + Math.min(40000, span(m))); })); blocked = !!(up && hit.length);
 }
 const [MX, MY, MW, MH] = (GAME ? D.menuBoxInGame : D.menuBox) || [6, 10, 190, 800]; let drawn = "";
 function draw(up, more = 0, look = 0) {
   const mine = up.flatMap(m => badge.get(m.k) === false ? [] : ownItem(m.k).map(x => ({ ...x, only: m.name }))).filter(x => x.q === up[0].q), box = $("menu"), key = JSON.stringify([up, more, look, mine]); if (key === drawn) return; drawn = key; box.classList.toggle("up", !!(up.length || look)); if (!up.length && !look) return;   // it fades with what was on it
   Object.assign(box.style, { left: MX + "px", top: MY + "px", width: MW + "px" }); const solo = up.length === 1 ? picksOf(up[0]) : [], kids = [el("h1", "", (look && D.lookTitle) || D.menuTitle || "Customize your dude")], q = up.length ? up[0].q : null, list = q ? [...ITEMS.filter(x => x.q === q), ...mine] : ITEMS;
-  up.forEach(m => { const d = el("div", "who"), bar = el("i"), left = Math.max(0, m.until - Date.now()); d.append(el("b", "", m.name), el("span", "", m.note || picksOf(m).join(", ") || "picking\u2026"), bar); bar.style.setProperty("--from", left / MENU); bar.style.animationDuration = left + "ms"; kids.push(d); });
-  if (more) kids.push(el("p", "next", "+ " + more + " more waiting")); const eg = PICK.concat("gear").map(t => list.filter(x => x.t === t && !x.only && !(t === "gear" && forSubs(x.name)))).filter(l => l.length).map(l => l[Math.min(1, l.length - 1)].n).join("\u00a0");
+  up.forEach(m => kids.push(whoRow(m)));
+  const eg = PICK.concat("gear").map(t => list.filter(x => x.t === t && !x.only && !(t === "gear" && forSubs(x.name)))).filter(l => l.length).map(l => l[Math.min(1, l.length - 1)].n).join("\u00a0");
+  box.classList.toggle("big", !!(HUGE && up.length)); if (HUGE && up.length) return drawBig(box, up, more, list, mine, eg); box.style.height = ""; box.style.clipPath = "";
+  if (more) kids.push(el("p", "next", "+ " + more + " more waiting"));
   kids.push(el("p", "how", (look ? D.lookHow || "Redeem with channel points, then type your numbers in chat." : D.menuHow || "Type the numbers you want in chat, like {eg}.").replace("{eg}", eg)));
   if (!look) kids.push(el("p", "end", D.menuDone || "Type done when you're finished"));
   Object.keys(TIERS).forEach(tier => { if (look && list.some(x => x.q === tier)) kids.push(el("h3", "", TIERS[tier].reward), el("p", "cost", TIERS[tier].cost ? TIERS[tier].cost.toLocaleString("en-US") + " points" : ""));
    [...[...PICK, "gear"].map(t => [t, HEADS[t] || t, x => x.t === t && !x.only]), ...mine.map(m => ["body", up.length > 1 ? "Only for " + m.only : "Only for you", x => x.only === m.only])].forEach(([t, head, ok]) => { const its = list.filter(x => ok(x) && x.q === tier); if (!its.length) return; kids.push(el("h2", "", head));
-    its.forEach(x => { const d = el("div", "it" + (solo.includes(titled(x.name)) ? " on" : "")), th = el("div", "th"), i = el("img"), [x1, y1, x2, y2] = BOX[t + "/" + x.name], z = 1 / Math.max(x2 - x1, y2 - y1, 300); i.alt = ""; i.src = PIC[t + "/" + x.name];
-      Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); th.append(i); d.append(el("b", "", x.n), th, el("span", ...(w => [w.length > 13 ? "long two" : w.length > 8 ? "long" : "", w])((t === "gear" && GEAR[x.name].menu) || titled(x.name)))); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); kids.push(d); }); }); });
+    its.forEach(x => { const d = el("div", "it" + (solo.includes(titled(x.name)) ? " on" : "")); d.append(el("b", "", x.n), thumb(t, x), el("span", ...(w => [w.length > 13 ? "long two" : w.length > 8 ? "long" : "", w])((t === "gear" && GEAR[x.name].menu) || titled(x.name)))); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); kids.push(d); }); }); });
   box.replaceChildren(...kids); let h = 50; do box.style.setProperty("--row", h + "px"); while (box.offsetHeight > MH && (h -= 2) >= 20);   // more parts: smaller rows, so it always fits
 }
 // The Worker can give the points back when nothing was picked, and tick the redeem off when something was
@@ -701,7 +739,7 @@ function cards() {   // the overlay's open cards: whoever is up there goes behin
   let raw = "[]"; try { raw = localStorage.getItem("hlk-pops") || "[]"; } catch (e) {} if (raw === cards.was) return; cards.was = raw;
   try { pops = JSON.parse(raw).filter(r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite)).slice(0, 8).map(([x, y, w, h]) => [x - 14, y - 14, x + w + 14, y + h + 14]); } catch (e) { pops = []; }
   for (let i = 0; i < pops.length; i++) for (let j = i + 1; j < pops.length; j++) { const [a, b] = [pops[i], pops[j]]; if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) { pops[i] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; pops.splice(j, 1); i = -1; break; } }   // two that overlap count as one
-  const T = LANE.top; upper.style.clipPath = pops.length ? `path(evenodd, "M-100 ${-T - 100}H2020V${1180 - T}H-100Z${pops.map(([l, t, r, b]) => `M${l} ${t - T}H${r}V${b - T}H${l}Z`).join("")}")` : "";
+  behind(); const T = LANE.top; upper.style.clipPath = pops.length ? `path(evenodd, "M-100 ${-T - 100}H2020V${1180 - T}H-100Z${pops.map(([l, t, r, b]) => `M${l} ${t - T}H${r}V${b - T}H${l}Z`).join("")}")` : "";
 }
 { const [l, t, r, b] = WORDS || []; roof.style.clipPath = `path(evenodd, "M0 0H1920V1080H0Z${"M" + HOLE.map(p => p.join(" ")).join("L")}Z${WORDS ? `M${l} ${t}H${r}V${b}H${l}Z` : ""}")`; }   // never over the drawing, the game or the chat's words
 // a place to stand: away from the others, and not behind a doodle note if there's room elsewhere
@@ -868,13 +906,13 @@ async function start() {
   all.push(loadPart("extra", "cloud", GAS.cloud), loadPart("extra", "sleeping face", NAP.face), loadPart("extra", "floating Z", NAP.z)); await Promise.all(all);
   change(s => { for (const [k, r] of Object.entries(s.who)) if (isPlain(r) && !r.bye && Date.now() - (r.at || 0) > 60 * 86400000) delete s.who[k]; });   // plain ones nobody has used in two months
   change(s => { s.menus = s.menus.filter(m => Date.now() - Math.max(m.at, m.until) < 1800000); });
-  ready = true; sync(); requestAnimationFrame(frame); setInterval(menus, 500); setInterval(naps, 1000); setInterval(zs, 250); if (ROAM) { cards(); setInterval(cards, 200); }
+  ready = true; sync(); requestAnimationFrame(frame); setInterval(menus, 500); setInterval(naps, 1000); setInterval(zs, 250); if (ROAM || HUGE) { cards(); setInterval(cards, 200); }
   setInterval(() => actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); }), 30000);   // quiet for a long while: he strolls off
-  addEventListener("storage", e => { if (e.key === KEY) sync(); if (e.key === "hlk-pops" && ROAM) cards(); if (e.key === "hlk-fart-cue") called(); if (e.key === "hlk-fart") sniff(); }); setInterval(() => { called(); sniff(); }, 120);
+  addEventListener("storage", e => { if (e.key === KEY) sync(); if (e.key === "hlk-pops" && (ROAM || HUGE)) cards(); if (e.key === "hlk-fart-cue") called(); if (e.key === "hlk-fart") sniff(); }); setInterval(() => { called(); sniff(); }, 120);
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker();
 }
-const api = { BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE, SPOTS, WAYS, ROAM, HOLE, WORDS, arc, edge, path, taken, fits, cards, leapNow: () => { lastLeap = 0; } };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=19"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { grid, HUGE, cards, BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE, SPOTS, WAYS, ROAM, HOLE, WORDS, arc, edge, path, taken, fits, cards, leapNow: () => { lastLeap = 0; } };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=20"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();

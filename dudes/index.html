@@ -72,6 +72,22 @@
   #menu .it b { flex: none; width: 24px; text-align: right; font: 30px/1 VT323, monospace; } #menu .it span { font-size: 24px; white-space: nowrap; } #menu .it .long { font-size: 19px; } #menu .it .two { font-size: max(15px, min(19px, calc(var(--row, 50px) * .42))); line-height: .95; max-height: var(--row, 50px); white-space: normal; text-wrap: balance; overflow: hidden; }
   #menu .th { flex: none; position: relative; overflow: hidden; width: calc(var(--row, 50px) - 6px); height: calc(var(--row, 50px) - 6px); } #menu .th img { position: absolute; }
   #menu .it em { margin-left: auto; font: 17px/1 VT323, monospace; padding: 1px 5px 2px; background: #2a1a0e; color: #ffd27a; border-radius: 3px; }
+  /* a redeemed one, big enough for a phone. It may cover the drawing while someone picks, and it's gone as soon as they're done */
+  #menu.big { padding: 0; transition: opacity .3s; border-width: 5px; border-radius: 10px; }
+  #menu.big > * { position: absolute; }
+  #menu.big .top { left: 0; top: 0; width: 100%; height: 112px; display: flex; background: #2a1a0e; }
+  #menu.big h1 { flex: none; width: 250px; padding: 0 12px; display: flex; align-items: center; justify-content: center; font-size: 34px; }
+  #menu.big .who { flex: 1 1 0; min-width: 0; padding: 8px 18px 0; border: 0; border-left: 2px solid #6b4a2a; }
+  #menu.big .who b { font-size: 54px; line-height: .95; } #menu.big .who span { font-size: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #menu.big .who i { height: 18px; }
+  #menu.big .many b { font-size: 42px; } #menu.big .many span { font-size: 27px; }
+  #menu.big .foot { left: 0; bottom: 0; width: 100%; height: 76px; display: flex; align-items: stretch; background: #2a1a0e; color: #fff3d6; }
+  #menu.big p { padding: 0 18px; display: flex; align-items: center; } #menu.big .how { flex: 1; font-size: 32px; line-height: 1; text-wrap: balance; } #menu.big .next { padding: 0 14px 0 0; font-size: 28px; color: #ffd27a; white-space: nowrap; } #menu.big .end { margin: 0; border-radius: 0; font-size: 42px; white-space: nowrap; }
+  #menu.big h2 { margin: 0; font-size: 28px; line-height: 28px; height: 32px; white-space: nowrap; }
+  #menu.big .it { display: block; padding: 0; background: #fff8e4; border: 3px solid #d8c79c; border-radius: 8px; } #menu.big .it.on { background: #ffd27a; border-color: #b0432d; }
+  #menu.big .it b { position: absolute; left: 0; top: 0; width: 41%; text-align: center; font-size: calc(var(--cell) * .44); line-height: calc(var(--cell) * .58); }
+  #menu.big .it .th { position: absolute; right: 3%; top: calc(var(--cell) * .03); width: calc(var(--cell) * .54); height: calc(var(--cell) * .54); }
+  #menu.big .it span { position: absolute; left: 0; right: 0; bottom: calc(var(--cell) * .02); text-align: center; line-height: 1; }
+  #menu.big .it em { position: absolute; left: 4px; top: calc(var(--cell) * .48); font-size: 20px; }
   /* a hidden copy of the overlay's doodle notes, only to measure where they are */
   #notes { position: absolute; left: 214px; top: 826px; width: 836px; height: 168px; display: flex; gap: 16px; align-items: flex-start; justify-content: center; visibility: hidden; }
   #notes.two { width: 390px; gap: 12px; }
@@ -107,7 +123,7 @@
 <div id="panel" hidden></div>
 <script src="../config.js?v=76"></script>
 <script src="../shop.js?v=3"></script>
-<script src="dudes-config.js?v=34"></script>
-<script src="dudes.js?v=41"></script>
+<script src="dudes-config.js?v=36"></script>
+<script src="dudes.js?v=43"></script>
 </body>
 </html>

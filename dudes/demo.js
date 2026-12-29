@@ -33,7 +33,7 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "Their last message is deleted", () => { const a = api.actors.get(who.toLowerCase()); if (a && a.words) api.irc({ cmd: "CLEARMSG", tags: { "target-msg-id": a.words.id }, text: "" }); tell(a && a.words === null ? "Gone from the screen too" : who + " has nothing up right now"); });
   btn(d, "They're timed out", () => { api.irc({ cmd: "CLEARCHAT", tags: {}, text: who.toLowerCase() }); tell(who + " timed out: their words are gone"); });
   d = row(`3. They redeem "${CUSTOM}", and the pick menu pops up`);
-  btn(d, "Redeem", () => redeem(who, CUSTOM)); btn(d, "Skip ahead: the minute is up", () => { api.change(s => s.menus.forEach(m => { m.until = Math.min(m.until, Date.now()); })); api.menus(); tell("The menu closes. Late picks count for a few more seconds, then he comes in"); });
+  btn(d, "Redeem", () => redeem(who, CUSTOM)); btn(d, "Skip ahead: the menu closes", () => { api.change(s => s.menus.forEach(m => { m.until = Math.min(m.until, Date.now()); })); api.menus(); tell("The menu closes. With picks made, he comes in 15 seconds later. With none, numbers typed in the next 3 minutes bring it back up"); });
   d = row("4. They pick by typing in chat");
   const box = el("input"); box.type = "text"; box.id = "typed"; box.maxLength = 200; box.placeholder = "2 5 8"; box.setAttribute("aria-label", "What the viewer types in chat"); d.appendChild(box);
   let badge = ""; const go = () => type(who, box.value || box.placeholder, badge); btn(d, "Type it", go); box.onkeydown = e => { if (e.key === "Enter") go(); };
