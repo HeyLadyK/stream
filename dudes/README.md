@@ -11,7 +11,8 @@ https://heyladyk.github.io/stream/dudes/ puts a little character along the botto
 - Two people redeeming at once share the menu: both names are on it, each with their own picks and their own minute (three at most, then the next one waits for a place).
 - They can redeem again any time to change one thing; the rest of him stays as it is. If they pick nothing he stays as he is, and with the shop-alerts Worker their points go back.
 - **!menu** is free for anyone: the same menu to look at, with the reward's name and cost over it. It's up 45 seconds, then rests 3 minutes. A redeemed menu always comes first.
-- **Subs can also pick the crown**, any tier. It's never put on by itself. On anyone else's menu it says it's for subs. It comes off when the sub ends. The arms and legs are the same on everyone.
+- **Subs can also pick the crown**, any tier. It's never put on by itself. On anyone else's menu it says it's for subs. It comes off when the sub ends.
+- **Shoes** are a pick too, once there are two pairs drawn. Until then they're on no menu and everyone wears the white ones, which is also what anyone keeps until they pick others. The arms are the same on everyone.
 - When he first comes out he puts a hand up and waves for three seconds, once (`waveSeconds` in `dudes-config.js`, 0 for no wave). He doesn't do it after a reload.
 - On that redeem he shows big at the left, the parts they picked float in one at a time, then he drops to the bottom and walks. Someone who only picks a hat sees the hat float onto the one they have. Redeems take turns, and the spot is left of where the overlay's alerts pop up, so both can show together. Size, spot and speed are under THE BIG ENTRANCE in `dudes-config.js`. A free plain one just walks in.
 - Small misspellings work, and ordinary chat isn't taken for a pick.
@@ -73,4 +74,6 @@ Lady K's drawings are in `art/`, as small copies 600 pixels wide. In so far: a b
 
 A body that isn't drawn on the guide lines gets a `face` (right, down, size) to put faces in the middle of it, and a `fit` when its edge is bumpy, like the sun's rays: `left` and `right` are where the arms join, `gap` is how far each leg is from the middle, `dy` moves the whole body.
 
-`leg.png` is her leg and shoe, shared by everyone: turned 4 degrees so the sole is flat, at 0.27 of its size, with the sole on the FEET line and the top hidden behind the body. The page measures the bottom of the shoe and lifts a swinging leg as much as it needs, so a toe never dips into the taskbar.
+A new pair of shoes is a whole leg with its shoe on, drawn over a copy of the leg so it sits in the same place. Give it the same turn and size as `leg.png`, then one line under `legs` in `dudes-config.js`. New shades (`slot: "eyes"`) and bow ties (`slot: "neck"`) are one line each under `gear`; he wears one of each kind at a time.
+
+`leg.png` is her leg and white shoe: turned 4 degrees so the sole is flat, at 0.27 of its size, with the sole on the FEET line and the top hidden behind the body. The page measures the bottom of the shoe and lifts a swinging leg as much as it needs, so a toe never dips into the taskbar.

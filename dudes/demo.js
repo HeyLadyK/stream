@@ -42,7 +42,7 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "Someone else types 1 4", () => type(people[(people.indexOf(who) + 1) % 5], "1 4"));
   panel.appendChild(said);
   const names = t => Object.keys(t === "gear" ? api.GEAR : api.PARTS[t]).filter(n => t === "gear" ? !api.GEAR[n].subs : n === api.titled(n)).join(", ");
-  panel.appendChild(el("p", "", [["Bodies", names("body")], ["Faces", names("face")], ["Accessories", names("gear")], ["For subs only", Object.keys(api.GEAR).filter(n => api.GEAR[n].subs).join(", ")]].filter(x => x[1]).map(x => x.join(": ") + ". ").join("") + "The arms and legs are the same on everyone."));
+  panel.appendChild(el("p", "", [["Bodies", names("body")], ["Faces", names("face")], ["Shoes", api.PICK.includes("legs") ? names("legs") : ""], ["Accessories", names("gear")], ["For subs only", Object.keys(api.GEAR).filter(n => api.GEAR[n].subs).join(", ")]].filter(x => x[1]).map(x => x.join(": ") + ". ").join("") + (api.PICK.includes("legs") ? "The arms are the same on everyone." : "The arms and legs are the same on everyone.")));
   const [own, shape] = Object.entries(api.OWN)[0] || [];
   if (own) { d = row("A sub's own shape, drawn just for them"); const word = api.titled(shape), other = people.find(p => p.toLowerCase() !== own), me = people.find(p => p.toLowerCase() === own) || own;
     btn(d, me + ", a sub, redeems", () => { type(me, "hi!", "subscriber/3"); redeem(me, CUSTOM); }); btn(d, "They type its name and done", () => type(me, word + ", side eye, done", "subscriber/3"));
@@ -85,7 +85,7 @@ window.HLK_DUDES_DEMO = api => {
   const tried = el("div"); tried.id = "tried"; d.appendChild(tried);
   const squash = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
   const slotOf = name => { const q = name.toLowerCase().replace(/\.\w+$/, ""), s = squash(q);
-    const hit = ORDER.filter(([, n]) => s.includes(squash(n))).sort((a, b) => b[1].length - a[1].length)[0]; if (hit) return hit;
+    const hit = ORDER.filter(([t, n]) => s.includes(squash(n)) || (t === "legs" && n === api.PLAIN.legs && /^leg/.test(s))).sort((a, b) => b[1].length - a[1].length)[0]; if (hit) return hit;
     const n = q.match(/(\d+)\D*$/); return n && n[1].length < 4 ? ORDER[+n[1] - 1] || null : null; };
   const look = file => new Promise(res => { const url = URL.createObjectURL(file), i = new Image(); i.onerror = () => res(null); i.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 40; const x = c.getContext("2d"); x.drawImage(i, 0, 0, 40, 40); res({ url, w: i.naturalWidth, h: i.naturalHeight, solid: x.getImageData(0, 0, 1, 1).data[3] > 250 }); }; i.src = url; });
   inp.onchange = async () => {

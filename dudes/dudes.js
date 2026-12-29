@@ -31,7 +31,9 @@ const front = $("show"); front.style.top = LANE.top + "px"; front.style.setPrope
 // Everything is drawn on one 2000 x 2000 canvas. One arm hangs from the shoulder dot and one leg from the hip dot; the page
 // draws each twice, moves them to the edge of whichever body he has, and swings them from the dot to walk.
 const U = 2000, SHOULDER = [1330, 1080], HIP = [1130, 1440], BRIM = 640;
-const TYPES = ["body", "face", "hands", "legs"].filter(t => D.parts && D.parts[t]), PARTS = D.parts || {}, PICK = TYPES.filter(t => (D.choose || TYPES).includes(t)), PLAIN = D.plain || {}, GROW = D.growth || [1, 1.13, 1.26, 1.38];
+const TYPES = ["body", "face", "hands", "legs"].filter(t => D.parts && D.parts[t]), PARTS = D.parts || {}, PICK = TYPES.filter(t => (D.choose || TYPES).includes(t) && (/body|face/.test(t) || Object.keys(PARTS[t]).length > 1)), CORE = PICK.filter(t => t !== "legs"), PLAIN = D.plain || {}, GROW = D.growth || [1, 1.13, 1.26, 1.38];
+// PICK: what viewers choose. Shoes (legs) join it by themselves once there are two pairs; until then they're nowhere on the menu. CORE: what a
+// redeem fills in when it's left out. Shoes aren't: nobody's change unless they ask, or say "surprise"
 // A sub's own shape (subShapes in dudes-config.js): a body only that viewer can pick, while they're a sub. It's kept with the other bodies
 // under "own:theirname", and titled(id) is the name people see. The test page has a gray one for moonbeam_mo
 const OWN = {}, isOwn = n => !!n && !!((PARTS.body || {})[n] || {}).own, titled = n => isOwn(n) ? PARTS.body[n].name : n;
@@ -91,13 +93,13 @@ function fitBody(op) {   // so any shape works: legs and arms start at the body'
   return f;
 }
 // The bottom of the shoe, measured from the hip. A long shoe on a swinging leg would dip its toe into the taskbar, so that leg is pulled up by as much as it dips
-const SOLE = [], dip = deg => { const a = deg * Math.PI / 180, c = Math.cos(a), n = Math.sin(a); return SOLE.length ? Math.max(0, Math.max(...SOLE.map(p => p[0] * n + p[1] * c)) - Math.max(...SOLE.map(p => p[1]))) : 0; };
+const SOLES = {}, dip = (deg, sole = []) => { const a = deg * Math.PI / 180, c = Math.cos(a), n = Math.sin(a); return sole.length ? Math.max(0, Math.max(...sole.map(p => p[0] * n + p[1] * c)) - Math.max(...sole.map(p => p[1]))) : 0; };
 async function loadPart(type, name, file) {   // a drawing that won't load: tried again on stream, a stand-in on the test page
   const id = type + "/" + name, own = STANDIN[id] || anyPart[type]; let src = file || svg(ONLY ? "" : own), op = await pixels(src);
   for (let i = 0; ONLY && file && !op && i < 3; i++) { await new Promise(r => setTimeout(r, 1500)); op = await pixels(src); }
   if (!op && file && !ONLY) { src = svg(own); op = await pixels(src); }
   PIC[id] = src; if (type === "body") { const f = FIT[name] = { ...fitBody(op), ...(((PARTS.body || {})[name] || {}).fit || {}) }; if (FLOATS) f.dy += Math.max(0, 1770 - f.dy - (f.low || 1480)); }
-  if (type === "legs") { SOLE.length = 0; for (let x = 0; op && x < U; x += 20) { const y = first(1990, HIP[1] + 200, -10, v => op(x, v)); if (y != null) SOLE.push([x - HIP[0], y - HIP[1]]); } }
+  if (type === "legs") { const sole = SOLES[name] = []; for (let x = 0; op && x < U; x += 20) { const y = first(1990, HIP[1] + 200, -10, v => op(x, v)); if (y != null) sole.push([x - HIP[0], y - HIP[1]]); } }
   const t = op && first(0, 1990, 10, y => first(0, 1990, 10, x => op(x, y)) != null); TOPS[id] = t == null ? 640 : t;
   if (t == null) { BOX[id] = [500, 500, 1500, 1500]; return; }   // where the drawing is on its canvas, so the menu can show it up close
   const row = y => first(0, 1990, 10, x => op(x, y)) != null, col = x => first(0, 1990, 10, y => op(x, y)) != null; BOX[id] = [first(0, 1990, 10, col), t, first(1990, 0, -10, col) + 10, first(1990, 0, -10, row) + 10];
@@ -115,10 +117,12 @@ const REWARDS = { ...(D.rewards || {}) }; Object.entries(TIERS).forEach(([q, x])
 /* ---------- what a viewer typed ---------- */
 // "banana, grumpy, top hat" -> body banana, face grumpy, wearing the top hat. Small misspellings count; words that mean nothing here are skipped.
 const FILLER = new Set("a an the and or with my me i to be of on for it its him her them his in is as at so um no not dude guy body face hands hand arms arm legs leg feet foot please pls plz make give want have like some plus wearing big bigger tiny small little cool one new just can you".split(" "));
+const SHOES = PICK.includes("legs") ? ["shoe", "shoes"] : []; SHOES.forEach(w => FILLER.add(w));
 const REROLL = new Set(["surprise", "random", "anything", "whatever", "dealers choice", "idk"].map(squash));
 const VOCAB = [];
 PICK.forEach(t => Object.entries(PARTS[t] || {}).forEach(([n, d]) => [t === "body" && isOwn(n) ? d.name : n, ...(d.words || [])].forEach(w => VOCAB.push({ w: squash(w), t, n, own: t === "body" ? d.own : null }))));
 Object.entries(GEAR).forEach(([n, d]) => [n, ...(d.words || [])].forEach(w => VOCAB.push({ w: squash(w), t: "gear", n })));
+const LONG = Math.max(2, ...[...PICK.flatMap(t => Object.entries(PARTS[t] || {}).map(([n, d]) => (t === "body" && isOwn(n) ? d.name : n))), ...Object.keys(GEAR)].map(n => n.split(/\s+/).length));   // words in the longest name
 function apart(a, b) {   // how many letters two words are apart (a swapped pair counts as one)
   const d = [...Array(a.length + 1)].map((_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
@@ -136,13 +140,15 @@ function read4(text, small, k) {   // small: the only little words that may stan
   const words = (String(text || "").slice(0, 200).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/['\u2019]/g, "").match(/[\p{L}\p{N}]+/gu) || []).slice(0, 24);
   const used = words.map(() => false), out = { parts: {}, gear: [], off: [], reroll: false, said: [] };
   const take = (v, i, n) => { for (let k = i; k < i + n; k++) used[k] = true;
-    if (v.t === "gear") { const minus = i > 0 && /^(no|without|remove|minus)$/.test(words[i - 1]); const l = minus ? out.off : out.gear; if (!l.includes(v.n)) { l.push(v.n); out.said.push((minus ? "no " : "") + v.n); } }
+    if (v.t === "gear") { const minus = i > 0 && /^(no|without|remove|minus)$/.test(words[i - 1]); const l = minus ? out.off : out.gear;
+      const all = minus ? [v.n, ...Object.keys(GEAR).filter(g => g !== v.n && (GEAR[g].slot || g) === (GEAR[v.n].slot || v.n) && squash(g).endsWith(v.w))] : [v.n];   // "no shades" takes off any pair of shades
+      all.forEach(n => { if (!l.includes(n)) { l.push(n); out.said.push((minus ? "no " : "") + n); } }); }
     else if (!out.parts[v.t]) { out.parts[v.t] = v.n; out.said.push(titled(v.n)); } };   // two bodies typed: the first one counts
   const pass = (n, look) => { for (let i = 0; i + n <= words.length; i++) { if (used.slice(i, i + n).some(Boolean)) continue; const v = look(words.slice(i, i + n).join(""), n); if (v) take(v, i, n); } };
-  const exact = s => vocab.find(v => v.w === s); pass(2, exact); pass(1, exact);
+  const exact = s => vocab.find(v => v.w === s); for (let n = LONG; n > 0; n--) pass(n, exact);   // the longest names first, so "polka dot bow tie" isn't the plain one
   words.forEach((w, i) => { if (!used[i] && REROLL.has(w)) { used[i] = true; out.reroll = true; } });
   words.forEach((w, i) => { if ((small || FILLER).has(w)) used[i] = true; });
-  pass(2, s => s.length >= 6 ? vocab.find(v => v.w.length >= 6 && apart(s, v.w) <= 1) : null); pass(1, s => near(s, vocab));
+  for (let n = LONG; n > 1; n--) pass(n, s => s.length >= 6 ? vocab.find(v => v.w.length >= 6 && apart(s, v.w) <= 1) : null); pass(1, s => near(s, vocab));
   out.left = used.filter(u => !u).length; return out;
 }
 
@@ -204,8 +210,8 @@ function redeem(what, login, name, text, key, src, sub) {   // what: grow, custo
     if (want.reroll) {   // "surprise": something new for everything they didn't name
       PICK.forEach(t => { if (!want.parts[t]) other(t); });
       if (!want.gear.length) { const free = Object.keys(GEAR).filter(g => !forSubs(g) && mine("gear", g) && !r.g[GEAR[g].slot || g] && !want.off.includes(g)); if (free.length) { want.gear.push(free[roll(free.length)]); got.push(want.gear[0]); } }
-    } else if (src === "menu") { /* just what they picked: the rest of him stays as it is */ } else if (Object.keys(want.parts).length) PICK.forEach(t => { const all = Object.keys(PARTS[t] || {}).filter(n => mine(t, n) && !(t === "body" && isOwn(n))); if (!p[t] && all.length) p[t] = all[roll(all.length)]; });
-    else if (!want.said.length && PICK.length && !(no.length && subOk !== false)) { const open = PICK.filter(t => !had[t]); (open.length ? open : [PICK[roll(PICK.length)]]).forEach(other); }
+    } else if (src === "menu") { /* just what they picked: the rest of him stays as it is */ } else if (CORE.some(t => want.parts[t])) CORE.forEach(t => { const all = Object.keys(PARTS[t] || {}).filter(n => mine(t, n) && !(t === "body" && isOwn(n))); if (!p[t] && all.length) p[t] = all[roll(all.length)]; });
+    else if (!want.said.length && CORE.length && !(no.length && subOk !== false)) { const open = CORE.filter(t => !had[t]); (open.length ? open : [CORE[roll(CORE.length)]]).forEach(other); }
     if (got.length) note = (note ? note + ", so a surprise: " : "surprise: ") + got.join(", ");
     if (Object.keys(p).length) r.p = p; want.off.forEach(g => { const sl = GEAR[g].slot || g; if (r.g[sl] === g) delete r.g[sl]; }); want.gear.forEach(g => { r.g[GEAR[g].slot || g] = g; });
     note = note || want.said.slice(0, 3).join(", ");
@@ -227,8 +233,9 @@ function keepTo(want, tier) {   // drops parts that belong to another redeem, an
 // that viewer's chat counts. Each pick starts the minute again; then he makes his big entrance with all of it.
 // Two viewers can use the same menu at once: it lists both names, each with their own picks and their own minute.
 const MENU = D.menu === false ? 0 : (D.menuSeconds || 60) * 1000, LATE = (D.menuLateSeconds == null ? 8 : D.menuLateSeconds) * 1000, NAMES = D.menuNames || 3;
-const GROUP = { body: "body", bodies: "body", face: "face", faces: "face", hat: "gear", hats: "gear", accessory: "gear", accessories: "gear", extra: "gear", extras: "gear", gear: "gear" }, HEADS = { body: "Body", face: "Face", hands: "Arms", legs: "Legs", gear: "Accessories" };
-const SMALL = new Set("a an the and or with my i want have give me please pls plz no not plus wearing body face number".split(" ")), DONE = /^(done|finished|finish)$/;
+const GROUP = { body: "body", bodies: "body", face: "face", faces: "face", hat: "gear", hats: "gear", accessory: "gear", accessories: "gear", extra: "gear", extras: "gear", gear: "gear" }, HEADS = { body: "Body", face: "Face", hands: "Arms", legs: "Shoes", gear: "Accessories" };
+SHOES.forEach(w => { GROUP[w] = "legs"; });
+const SMALL = new Set((SHOES.join(" ") + " a an the and or with my i want have give me please pls plz no not plus wearing body face number").trim().split(" ")), DONE = /^(done|finished|finish)$/;
 function menuRead(text, tier = BASIC, k = "") {   // "2 5 8", "face 2, hat 1", "banana, grumpy", "no 8", "done". Null when it's just someone chatting
   const w = String(text || "").toLowerCase().match(/\p{L}[\p{L}\p{M}'\u2019]*|\d+/gu) || [], out = []; let done = false;
   for (let i = 0; i < w.length; i++) {
@@ -309,7 +316,7 @@ function steps(from, to, picks) {   // one thing at a time: the body, the face, 
   const out = [], cur = { L: { ...from.L }, worn: [...from.worn] }, slot = g => GEAR[g].slot || g, same = TYPES.every(t => from.L[t] === to.L[t]) && String(from.worn) === String(to.worn);
   const moves = t => from.L[t] !== to.L[t] || (same && picks.includes(t + "/" + to.L[t]));   // picking what he already has still shows it
   const step = (fly, off) => out.push({ fly, off, look: { L: { ...cur.L }, worn: [...cur.worn] } });
-  TYPES.filter(moves).forEach(t => { const old = cur.L[t]; cur.L[t] = to.L[t]; step(t + "/" + to.L[t], t === "face" && !moves("body") ? ["face/" + old] : []); if (t === "body" && moves("face")) out[out.length - 1].look.L.face = null; });
+  TYPES.filter(moves).forEach(t => { const old = cur.L[t]; cur.L[t] = to.L[t]; step(t + "/" + to.L[t], (t === "face" || t === "legs") && old && old !== to.L[t] && !moves("body") ? [t + "/" + old] : []); if (t === "body" && moves("face")) out[out.length - 1].look.L.face = null; });
   const added = to.worn.filter(g => !from.worn.includes(g) || (same && picks.includes("gear/" + g))), lost = from.worn.filter(g => !to.worn.includes(g));
   lost.filter(g => !added.some(a => slot(a) === slot(g))).forEach(g => { cur.worn = cur.worn.filter(x => x !== g); step(null, ["gear/" + g]); });
   added.forEach(g => { const old = lost.filter(x => slot(x) === slot(g)); cur.worn = [...cur.worn.filter(x => x !== g && !old.includes(x)), g]; step("gear/" + g, old.map(x => "gear/" + x)); });
@@ -446,7 +453,7 @@ class Dude {
     const cls = id => id === fly ? "float" : body ? "late" : off.includes(id) ? PART(id) === "gear" ? "away" : "gone" : "", gear = id => img("gear/" + id, id === fresh ? "drop" : cls("gear/" + id));
     const all = [...off.filter(id => PART(id) === "gear").map(NAME), ...worn], on = slot => all.filter(id => GEAR[id].slot === slot).map(gear);
     const limb = (id, extra, at) => { const d = el("div", "limb"); d.style.transformOrigin = `${px(at[0] * u)} ${px(at[1] * u)}`; d.append(...extra, img(id, cls(id))); return d; };
-    const leg = () => { if (!L.legs) return el("div", "limb"); const d = limb("legs/" + L.legs, [], HIP); d.append(...on("feet")); return d; };
+    this.sole = SOLES[L.legs]; const leg = () => { if (!L.legs) return el("div", "limb"); const d = limb("legs/" + L.legs, off.filter(id => PART(id) === "legs").map(id => img(id, "gone")), HIP); d.append(...on("feet")); return d; };
     this.legFar = leg(); this.legNear = leg(); this.armFar = limb("hands/" + L.hands, [], SHOULDER); this.armNear = limb("hands/" + L.hands, on("hand"), SHOULDER);
     const torso = this.torso = el("div", "limb"); torso.style.transformOrigin = `50% ${px((HIP[1] + 0) * u)}`;
     const eyes = this.dozing() ? "extra/sleeping face" : L.face && "face/" + L.face, before = this.blink; this.blink = null;
@@ -567,8 +574,8 @@ class Dude {
     }
     this.node.style.transform = `translate(${this.x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     this.fig.style.transform = `scale(${(this.dir * big).toFixed(4)}, ${big.toFixed(4)})`;
-    this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, ${px(-dip(swing) * u * (1 - s))}) rotate(${(swing - 84 * s).toFixed(1)}deg)`;
-    this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, ${px(-dip(-swing) * u * (1 - s))}) rotate(${(-swing - 70 * s).toFixed(1)}deg)`;
+    this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, ${px(-dip(swing, this.sole) * u * (1 - s))}) rotate(${(swing - 84 * s).toFixed(1)}deg)`;
+    this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, ${px(-dip(-swing, this.sole) * u * (1 - s))}) rotate(${(-swing - 70 * s).toFixed(1)}deg)`;
     this.torso.style.transform = `translate(${px(-130 * bend * u)}, ${px(f.dy * u)}) rotate(${lean.toFixed(1)}deg)`;
     this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u)}, 0) rotate(${((-arms - 55 * up + 22 * bend + 95 * s) * (1 - wave) + (sway - 98) * wave).toFixed(1)}deg)`;
     this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u)}, 0) rotate(${(-arms + 55 * up - 22 * bend - 95 * s).toFixed(1)}deg) scaleX(-1)`;
@@ -767,7 +774,7 @@ async function start() {
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker();
 }
-const api = { BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=17"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=18"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();

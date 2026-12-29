@@ -35,7 +35,7 @@ window.HLK_DUDES = {
   // The face finds its own spot on each body. face: [right, down, size] on a body sets it by hand (canvas pixels, 1 = full size).
   // fit does the same for the rest: left and right are where the arms start, gap is how far each leg is from the middle, dy moves him down.
   onlyDrawn: true,            // false shows the gray stand-ins on stream too
-  choose: ["body", "face"],   // what viewers pick, besides the accessories below. The arms and legs are the same on everyone
+  choose: ["body", "face", "legs"],   // what viewers pick, besides the accessories below. Shoes (legs) show up on the menu once there are two pairs. The arms are the same on everyone
   parts: {
     body: {           // just the shape, with no face, arms or legs
       "heart":   { file: "art/heart.png", words: ["love"], face: [0, 50, .96], fit: { gap: 78, dy: 58 } },   // the legs close together, so both start behind the point
@@ -49,9 +49,12 @@ window.HLK_DUDES = {
       "aww":     { file: "art/aww.png", words: ["awww", "awwww"] }
     },
     hands: { "arm": { file: "art/arm.png" } },   // one rubber hose arm with its hand; the page draws it on both sides
-    legs:  { "leg": { file: "art/leg.png" } }    // one rubber hose leg with its shoe; the page draws it twice and swings them to walk
-  },                                  // (to make either one a choice again, add more of them here and add it to choose)
-  plain: { body: "sun", face: "aww", hands: "arm", legs: "leg" },   // the free Doodle Dude
+    legs: {           // one rubber hose leg with its shoe on, black leg included; the page draws it twice and swings them to walk
+      "white shoes": { file: "art/leg.png", words: ["white shoe", "regular shoes", "plain shoes"] }   // everyone has these until they pick others
+      // a new pair is one line: "red shoes": { file: "art/red-shoes.png", words: ["red"] }
+    }
+  },                                  // (to make the arms a choice too, add more of them here and add "hands" to choose)
+  plain: { body: "sun", face: "aww", hands: "arm", legs: "white shoes" },   // the free Doodle Dude
 
   // ---------- A SUB'S OWN SHAPE ----------
   // A body Lady K draws for one sub, any tier. Only that viewer can pick it: it's on their own pick menu and on nobody else's, never on !menu,
@@ -62,6 +65,7 @@ window.HLK_DUDES = {
 
   // Accessories, typed in the same reward ("banana, side eye, top hat"). They stay on until the viewer types "no top hat".
   // slot: head sits on top of whatever body he has, neck goes on the body, eyes (glasses) goes on the face, hand goes with his hand, feet goes on both feet.
+  // Two things with the same slot take turns: a new hat, pair of shades or bow tie replaces the one he has on.
   // subs: true: only subs can pick it, any tier. It comes off when the sub ends.
   // tier: "special": it belongs to that redeem (tiers, above). Works on any part, bodies and faces too.
   // glide: true makes him roll along instead of walking.
@@ -71,6 +75,8 @@ window.HLK_DUDES = {
     "crown":   { file: "", slot: "head", subs: true, words: [] },
     "glasses": { file: "", slot: "eyes", words: ["eyeglasses", "specs", "spectacles"] }
     // ready to add, stand-ins included:
+    // "star shades":   { file: "", slot: "eyes", words: ["shades"] },
+    // "dotted bow tie": { file: "", slot: "neck", words: ["dots"] },
     // "balloon":       { file: "", slot: "hand", words: [] },
     // "roller skates": { file: "", slot: "feet", glide: true, words: ["skates", "skate", "rollerskates"] }
   },
