@@ -1,0 +1,35 @@
+/* The ink bottle (ink-bottle.js). .inked is on the page only while the bottle is up: it takes the old chat bar's place. */
+.inked #reactor { display: none; }
+.inkBottle[hidden] { display: none; }
+.inkBottle { position: absolute; left: 612px; top: 816px; width: 438px; height: 187px; z-index: 3; pointer-events: none; }
+.inkCanvas { display: block; }
+.inkBottle > .inkCanvas { position: absolute; right: 14px; bottom: 3px; filter: drop-shadow(4px 5px 0 rgba(0,0,0,.28)); }
+.inkTag { position: absolute; left: 10px; top: 20px; width: 236px; height: 140px; box-sizing: border-box; padding: 9px 12px 0 14px; background: #f3ead2; border: 3px solid #1d1a17; color: #1d1a17; transform: rotate(-2deg); box-shadow: 4px 6px 0 rgba(0,0,0,.25);
+  font: 21px/27px "Special Elite", monospace; white-space: nowrap; overflow: hidden; }
+.inkTag b { display: block; font: 28px/36px "Fontdiner Swanky", sans-serif; color: #c7251b; }
+.inkTag span { display: block; }
+.inkTag .count { font-size: 23px; }
+.inkTag .hint { font-size: 18px; color: #5a4a35; }
+.inkTag .hint.long { font-size: 14px; white-space: normal; line-height: 15px; overflow-wrap: anywhere; }
+/* two doodle notes beside it */
+html.inked:not(.desk):not(.gamer) #notes { width: 398px; }
+/* gaming layout: a small one at the bottom of the chat, where the bar was */
+html.inked.gamer #chat { padding-bottom: 84px; box-sizing: border-box; }
+.inkBottle.small { left: 1328px; top: 892px; width: 566px; height: 82px; }
+.inkBottle.small > .inkCanvas { right: auto; left: 8px; bottom: 0; }
+.inkBottle.small .inkTag { left: 84px; top: 6px; width: 474px; height: 68px; padding: 7px 14px; transform: none; box-shadow: none; display: grid; grid-template-columns: auto auto; column-gap: 18px; font-size: 19px; line-height: 26px; }
+.inkBottle.small .inkTag b { font-size: 22px; line-height: 26px; }
+.inkBottle.small .inkTag .count { font-size: 19px; text-align: right; }
+.inkBottle.small .inkTag .hint { text-align: right; font-size: 16px; }
+.inkBottle.small .inkTag .hint.long { font-size: 13px; line-height: 13px; }
+/* the winner's card */
+.inkWin { text-align: center; }
+.inkWin .inkCanvas { margin: 0 auto 8px; }
+.pop .body .inkWin h3 { margin: 4px 0; min-height: 50px; color: #c7251b; }
+.pop .body .inkWin h3.roll { font: 30px/50px "Special Elite", monospace; color: #5a4a35; }
+.pop .body .inkWin h3.long { font-size: 30px; line-height: 1.15; }
+.inkWin .what { font-size: 28px; min-height: 34px; }
+.inkWin .claim { font-size: 21px; min-height: 27px; }
+.inkWin hr { border: 0; border-top: 2px solid rgba(29,26,23,.4); margin: 12px 24px 10px; }
+.inkWin .legal { font-size: 18px; line-height: 24px; color: #4a4036; }
+#inkDemo { margin: 8px 0; padding: 8px 10px; border: 2px solid #c7251b; }
