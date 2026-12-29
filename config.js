@@ -119,6 +119,10 @@ window.HLK = {
     "sounds/fart/fart-15.mp3", "sounds/fart/fart-16.mp3", "sounds/fart/fart-17.mp3"],
   // What you type in chat shows in the chat window like anyone's. true also pops it up big in LADYK.TXT by the drawing.
   showMyTyping: false,
+  // The CHAT.TXT box on the drawing layout. false (Lady K, Dec 29) leaves it off and makes the game computer bigger in its place;
+  // Twitch shows chat beside the video. Everything that listens to chat keeps working either way. true brings the box back.
+  // The gaming layout (?game=1) keeps its chat box whatever this says.
+  chatBox: false,
   alertSounds: {
     "hydrate": "sounds/hydrate.mp3",
     "sticky": "sounds/sticky.mp3",
