@@ -90,7 +90,7 @@ if (!DESK && !GAME) {   // on its own page, the overlay brings its own Etch A Sk
 // !back from Lady K and mods), under the Etch A Sketch's frame and every alert. coverInOverlay: false in config.js turns it off.
 if (C.coverInOverlay !== false && !DESK && !PREVIEW) {
   const cf = el("iframe"); cf.id = "coverFrame"; cf.title = "starting, be right back and ending"; cf.setAttribute("scrolling", "no");
-  cf.src = asset("cover.html") + `?embed=1&w=${P.w}&h=${P.h}&v=1`;
+  cf.src = asset("cover.html") + `?embed=1&w=${P.w}&h=${P.h}&v=2`;
   Object.assign(cf.style, { position: "absolute", left: P.x + "px", top: P.y + "px", width: P.w + "px", height: P.h + "px", border: "0", background: "transparent", pointerEvents: "none" });
   stage.insertBefore(cf, GAME ? $("gameFrame") : $("etch"));
 }

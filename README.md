@@ -42,7 +42,7 @@ Add `#demo` to the end of any of them to see it with made-up names.
 **Change things from chat while live (you and your mods):**
 - `!playing Okami` sets the game's name on the gaming screens. `!playing` alone clears it. (This is different from `!game`, which changes the longplay on the monitor.)
 - `!brb 5` shows "back in 5:00" on the BRB card. `!brb` alone takes it off.
-- `!nextshow Saturday, 7 AM` puts a date on the credits' last line. `!nextshow` alone goes back to "some early morning soon"; `!nextshow off` hides it.
+- `!nextshow Saturday, 7 AM` puts a date on the credits' last line. `!nextshow` alone goes back to the line in config.js (Friday, Saturday and Sunday at 7 AM Pacific); `!nextshow off` hides it.
 - `!credits hide name` takes a name out of tonight's credits (`!credits show name` puts it back). `!credits new` starts a fresh tally.
 
 **Where the credits come from.** The overlay and all three screens note what happens while OBS is streaming, in storage that all of OBS's browser sources share, so it keeps counting whichever scene is on air and survives switching scenes. Each event is counted once. A fresh tally starts when you start streaming after more than 30 minutes off air, so an OBS restart mid-stream keeps the night.
