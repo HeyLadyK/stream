@@ -17,6 +17,8 @@
   body { overflow: hidden; }
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; }
   #yard { position: absolute; left: 0; overflow: hidden; pointer-events: none; }   /* nothing can show outside this strip: not over the drawing, the game or the chat */
+  #roof { position: absolute; inset: 0; pointer-events: none; }   /* the ones up on the edges of things. dudes.js cuts the drawing, the game, the chat and every open card out of it */
+  #upper { position: absolute; left: 0; width: 1920px; height: 0; }
   #show { position: absolute; left: 0; width: 1920px; height: 0; pointer-events: none; }   /* the big entrance: in front of the yard and not cut off */
   .dude { position: absolute; left: 0; top: 0; will-change: transform; }
   .dude .fig { position: absolute; transform-origin: 50% 94%; }
@@ -95,6 +97,7 @@
   <div id="back" hidden></div>
   <div id="notes" aria-hidden="true"></div>
   <div id="yard"><div id="bed"></div></div>
+  <div id="roof"><div id="upper"></div></div>
   <div id="zs"></div>
   <div id="talk"></div>
   <div id="hint"></div>
@@ -102,9 +105,9 @@
   <div id="show"></div>
 </div>
 <div id="panel" hidden></div>
-<script src="../config.js?v=74"></script>
+<script src="../config.js?v=76"></script>
 <script src="../shop.js?v=3"></script>
-<script src="dudes-config.js?v=32"></script>
-<script src="dudes.js?v=40"></script>
+<script src="dudes-config.js?v=33"></script>
+<script src="dudes.js?v=41"></script>
 </body>
 </html>

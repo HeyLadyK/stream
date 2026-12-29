@@ -144,6 +144,18 @@ window.HLK_DUDES = {
     puffAfter: 0.6     // seconds from the sound's cue to the puff: the time he gets to grow and bend
   },
 
+  // ---------- WALKING ALL OVER ----------
+  // They hop up onto the edges of things and walk along them: the top of the drawing screen's frame, the big computer and the
+  // knobs. In the gaming layout: over the game screen, on the chat window and on the monitor's back. The places are in dudes.js (SPOTS).
+  // Nobody ever covers the drawing, the game, the chat's words or an open card: those are cut out, as if they walked behind.
+  roam: {
+    on: "test",          // true: on stream too. "test": only on the test page. false: everyone stays along the bottom
+    most: 4,             // up there at the same time
+    chance: 0.4,         // how often someone who has stood a while at the bottom goes up instead of strolling on (0 to 1)
+    gapSeconds: 5,       // the least time between one leap and the next. Only one is ever in the air
+    leapSpeed: 240       // how fast they leap. Lower is slower
+  },
+
   // ---------- THE NAP CORNER ----------
   // When a viewer hasn't typed anything for a while, theirs walks to the left corner, sits down on the pile and falls asleep, and slow Z's
   // drift up. He wakes the moment they chat or redeem something. Names are hidden while they sleep. After quietMinutes (below) he goes home.

@@ -3,6 +3,14 @@
 const C = window.HLK || {};
 const $ = id => document.getElementById(id);
 const stage = $("stage"), fx = $("fx"), popups = $("popups");
+// where the cards are right now, for the Doodle Dudes page (its own OBS source on top of this one), so nobody up there stands in front of one
+try {
+  let was = "", going = 0; const tellPops = () => { try {
+    const now = JSON.stringify([...popups.children].map(p => [p.offsetLeft, p.offsetTop, p.offsetWidth, p.offsetHeight]).filter(r => r[2] && r[3]));
+    if (now !== was) { was = now; localStorage.setItem("hlk-pops", now); }
+    if (!popups.children.length) { clearInterval(going); going = 0; } } catch (e) {} };
+  new MutationObserver(() => { tellPops(); if (!going && popups.children.length) going = setInterval(tellPops, 400); }).observe(popups, { childList: true }); tellPops();
+} catch (e) {}
 const DEMO = location.hash.includes("demo") || window.HLK_DEMO === true;
 // desk mode (?desk=1): sits on top of Lady K's Etch A Sketch desk page, so no wall, frame, VCR, radio or taskbar of its own;
 // that page's own TV and radio stay in charge of the sound, and the !sound and reward switches are passed up to it

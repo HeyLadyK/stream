@@ -64,7 +64,13 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "Quiet for ten minutes", () => all([who], () => tell(who + " has been quiet, so theirs walks over to the corner")));
   btn(d, "Six asleep already (skips the walk)", () => all(people.slice(0, 6), () => { people.slice(0, 6).forEach(p => { const a = api.actors.get(p.toLowerCase()); if (a && !a.bed && !a.act && api.BED.length < 6) a.nod(true); }); tell("Six quiet viewers, asleep in the corner"); }));
   btn(d, "They chat again (he wakes up)", () => type(who, "I'm back!"));
-  d = row("9. More to try");
+  d = row("9. They walk all over: up on the edges of things, never over the drawing or the chat");
+  // the waits are skipped here: they set off for that place now
+  const up = (n, place) => { api.S(); let c = 0; for (const a of api.actors.values()) { if (c >= n) break; if (a.act || a.gas || a.bed || a.leap || a.up() || a.x < 62) continue; const can = Object.keys(api.SPOTS).filter(x => api.SPOTS[x].like && api.path(a, "floor", x)); if (!can.length) continue; a.quiet(); a.hello = null; a.goal = place && can.includes(place) ? place : can[c % can.length]; a.x = Math.max(a.x, 1100); api.leapNow(); a.go(); c++; } return c; };
+  if (api.ROAM) { btn(d, "One goes up (the walk to the edge is skipped)", () => { if (!api.actors.size) type(who, "hello!"); setTimeout(() => tell(up(1, "lip") ? "On his way up" : "Nobody at the bottom is free to go"), 300); });
+    btn(d, "Four go up, one after the other", () => { people.slice(0, 5).forEach(p => { if (!api.actors.has(p.toLowerCase())) type(p, "hello!"); }); setTimeout(() => { up(4); tell("They leap one at a time, and stroll up there"); }, 9000); tell("They come in first"); });
+    btn(d, "Everyone up there comes down", () => { api.leapNow(); api.actors.forEach(a => { if (a.up()) { a.goal = "floor"; if (!a.leap) { a.t = 0; } } }); tell("They come down one at a time"); }); }
+  d = row("10. More to try");
   btn(d, "A crowd: 14 viewers chat", () => people.forEach((p, i) => setTimeout(() => { type(p, "hello!"); if (i % 4) redeem(p, CUSTOM, "surprise" + (i % 3 && Object.keys(api.GEAR).length ? ", " + Object.keys(api.GEAR)[i % Object.keys(api.GEAR).length] : "")); if (i % 5 === 1) redeem(p, GROW); }, i * 500)));
   btn(d, "Two redeem at once, and pick", () => { redeem("TapeHead88", CUSTOM); redeem("GlitterGhoul", CUSTOM); setTimeout(() => type("TapeHead88", api.ONLY ? "1 3" : "2 6"), 3000); setTimeout(() => type("GlitterGhoul", api.ONLY ? "4" : "3 5 7"), 5000); });
   btn(d, "Four come in at once (they take turns)", () => [["TapeHead88", "banana, aww"], ["GlitterGhoul", "top hat"], ["radarlove", "sun, side eye, bow tie"], ["orbit_olive", "surprise"]].forEach(([p, t]) => redeem(p, CUSTOM, t)));
@@ -74,12 +80,12 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "Lady K types !dude", () => type("LadyK", "!dude", "broadcaster/1")); btn(d, "A viewer types !dudes off (ignored)", () => type("vhs_val", "!dudes off"));
   btn(d, "Start over", () => { localStorage.removeItem(api.KEY); location.reload(); });
   const press = t => { try { const b = [...f.contentDocument.querySelectorAll("#demoPanel button")].find(b => b.textContent === t); if (b) b.click(); tell(b ? `Overlay: ${t}` : "The overlay is still loading"); } catch (e) { tell("The overlay behind isn't reachable here"); } };
-  d = row("10. With the overlay's own alerts and notes");
+  d = row("11. With the overlay's own alerts and notes");
   (api.GAME ? [] : [["Add a doodle note", "Doodle request"], ["Take a doodle note off", "Mod types !done"]]).concat([["Hydrate alert", "Hydrate"], ["Magazine page", "Magazine page"], ["Horoscope", "Horoscope"], ["Shop tip", "Shop tip"], ["Commercial", "Commercial"], ["Flying saucer", "UFO"]]).forEach(([t, b]) => btn(d, t, () => press(b)));
 
   // try drawings straight from the iPad or PC: the files stay in this browser, nothing is uploaded
   const ORDER = [...api.TYPES.flatMap(t => Object.keys(api.PARTS[t]).filter(n => n === api.titled(n)).map(n => [t, n])), ...Object.keys(api.GEAR).map(n => ["gear", n]), ["extra", "sleeping face"], ["extra", "floating Z"], ["extra", "cloud"]];
-  d = row("11. Try your own drawings");
+  d = row("12. Try your own drawings");
   d.appendChild(el("p", "", "Pick the PNGs together. They're only shown on this page, never uploaded, and a reload clears them. A file with a part's name in it (banana, aww) goes to that part. Files numbered by Procreate are read in this order: " + ORDER.map(([, n], i) => `${i + 1} ${n}`).join(", ") + "."));
   const inp = el("input"); inp.type = "file"; inp.accept = "image/png,image/webp"; inp.multiple = true; inp.setAttribute("aria-label", "Your drawings"); d.appendChild(inp);
   const tried = el("div"); tried.id = "tried"; d.appendChild(tried);

@@ -25,6 +25,7 @@ const yard = $("yard"), stage = $("stage");
 Object.assign(yard.style, { top: LANE.top + "px", width: LANE.right + "px", height: LANE.floor + 6 - LANE.top + "px" });
 // the big entrance on a redeem: how big, where, how slow (dudes-config.js)
 const BIG = D.show === false ? 0 : D.showSize || 460, [BX, BY] = (GAME ? D.showSpotInGame : D.showSpot) || [172, 800], FLOAT = D.floatSeconds || 2, PAUSE = D.pauseSeconds == null ? .9 : D.pauseSeconds, FALL = D.dropSeconds || 1, WAITING = D.showWaiting == null ? 4 : D.showWaiting;
+const roof = $("roof"), upper = $("upper"); upper.style.top = LANE.top + "px"; upper.style.setProperty("--float", FLOAT + "s");
 const front = $("show"); front.style.top = LANE.top + "px"; front.style.setProperty("--float", FLOAT + "s");
 
 /* ---------- the parts: Lady K's drawings, or plain gray stand-ins until there are any ---------- */
@@ -428,11 +429,11 @@ function spoken(m) {   // a chat line as he'd say it, or "" when there's nothing
 function unsay(test) { actors.forEach(a => { if (a.words && test(a.words, a)) a.quiet(); }); unsaid.push([test, Date.now()]); if (unsaid.length > 20) unsaid.shift(); }
 const unsaid = [];   // a message can be deleted while the Worker is still being asked about its viewer
 function place(a, b) {   // the first spot that's free: over his name, else low down beside him. False when there's none
-  const W = LANE.right, H = LANE.floor - LANE.top, busy = pile() ? [...noteBoxes, [0, H - NEST.top(), pile(), H]] : [...noteBoxes], hit = (l, t, w, h) => busy.some(r => l < r[2] + 4 && l + w > r[0] - 4 && t < r[3] + 4 && t + h > r[1] - 4);
+  const high = a.up(), W = high ? 1914 : LANE.right, H = LANE.floor - LANE.top - a.alt, lid = high ? 6 - LANE.top : 0, busy = high ? KEEP().map(([l, t, r, b]) => [l, t - LANE.top, r, b - LANE.top]) : pile() ? [...noteBoxes, [0, H - NEST.top(), pile(), H]] : [...noteBoxes], hit = (l, t, w, h) => busy.some(r => l < r[2] + 4 && l + w > r[0] - 4 && t < r[3] + 4 && t + h > r[1] - 4);
   actors.forEach(o => { if (o !== a && o.words && o.words.rect) busy.push(o.words.rect); }); const hint = $("hint"); if (hint.classList.contains("up")) busy.push([hint.offsetLeft, hint.offsetTop - LANE.top, hint.offsetLeft + hint.offsetWidth, hint.offsetTop - LANE.top + hint.offsetHeight]);
   const set = (cls, l, t, w, h) => { b.className = "say " + cls; b.style.left = l + "px"; b.style.top = t + "px"; b.style.setProperty("--tail", Math.max(12, Math.min(w - 12, a.x - l)) + "px"); a.words.rect = [l, t, l + w, t + h]; return true; };
-  const lines = Math.min(2, Math.floor((a.tagY - 17) / 20)); if (lines > 0) { b.className = "say over"; b.style.setProperty("--lines", lines); const w = b.offsetWidth, h = b.offsetHeight, t = a.tagY - h - 7;
-    if (t >= 0) for (const s of [.5, .25, .75, .08, .92]) { const l = Math.max(4, Math.min(W - w - 4, a.x - w * s)); if (!hit(l, t, w, h)) return set("over", l, t, w, h); } }
+  const lines = Math.min(2, Math.floor((a.tagY - a.alt - lid - 17) / 20)); if (lines > 0) { b.className = "say over"; b.style.setProperty("--lines", lines); const w = b.offsetWidth, h = b.offsetHeight, t = a.tagY - a.alt - h - 7;
+    if (t >= lid) for (const s of [.5, .25, .75, .08, .92]) { const l = Math.max(4, Math.min(W - w - 4, a.x - w * s)); if (!hit(l, t, w, h)) return set("over", l, t, w, h); } }
   b.className = "say low"; const w = b.offsetWidth, h = b.offsetHeight, t = H - h - 3, side = a.box * .3; if (a.x + side + w < W - 4 && !hit(a.x + side, t, w, h)) return set("low right", a.x + side, t, w, h);
   if (a.x - side - w > 4 && !hit(a.x - side - w, t, w, h)) return set("low left", a.x - side - w, t, w, h); return false;
 }
@@ -442,7 +443,7 @@ const actors = new Map();
 const px = n => n.toFixed(2) + "px";
 class Dude {
   constructor(k, x) {
-    this.k = k; this.x = x; this.y = 0; this.lift = 0; this.sit = 0;   // lift: how far up the pile he is. sit: 0 standing, 1 sitting asleep
+    this.k = k; this.x = x; this.y = 0; this.lift = 0; this.sit = 0; this.on = "floor"; this.alt = 0; this.leap = null; this.goal = null; this.via = null; this.tries = 0;   // on: which edge he stands on, alt: how high that is. lift: how far up the pile he is. sit: 0 standing, 1 sitting asleep
     this.dir = 1; this.way = null; this.pace = 0; this.mode = "walk"; this.t = 0; this.step = Math.random() * 6; this.hops = 0; this.hopT = 0; this.lastHop = 0;
     this.node = el("div", "dude"); this.fig = el("div", "fig"); this.tag = el("div", "tag"); this.node.append(this.fig, this.tag); yard.appendChild(this.node); this.dress(); this.go();
   }
@@ -480,7 +481,7 @@ class Dude {
   dozing() { return !!this.bed && this.bed.phase === "asleep"; }
   // nobody has heard from his viewer for a while: over to the corner, up onto the pile, down on his bottom, eyes shut. now: he's there already (after a reload)
   nod(now) {
-    hush(this); this.quiet(); this.hops = 0; BED.push(this); const [x, h, dir] = nest(BED.length - 1); this.bed = { phase: "go", t: 0 };
+    this.down(); hush(this); this.quiet(); this.hops = 0; BED.push(this); const [x, h, dir] = nest(BED.length - 1); this.bed = { phase: "go", t: 0 };
     if (!now) { this.mode = "walk"; this.to = x; return; }
     this.mode = "nap"; this.x = x; this.lift = h; this.dir = dir; this.way = null; this.sit = 1; this.tuck(); this.bed.phase = "asleep"; this.node.classList.add("nap"); this.dress();
   }
@@ -488,7 +489,7 @@ class Dude {
   move() { if (this.bed.phase === "go") { this.to = nest(BED.indexOf(this))[0]; return; } this.bed.next = true; }   // someone under him got up: he comes down into that place
   wake() {   // his viewer is back
     const b = this.bed; if (!b) return; const i = BED.indexOf(this), last = BED.pop(); if (last !== this) { BED[i] = last; last.move(); }
-    const shut = this.dozing(); this.bed = null; this.mode = "rest"; this.t = 2.5; if (b.phase === "go") return; this.node.style.zIndex = ""; this.node.classList.remove("nap"); yard.appendChild(this.node); if (shut) { this.blink = dreamy(looks(this.rec())); this.dress(); }
+    const shut = this.dozing(); this.bed = null; this.mode = "rest"; this.t = 2.5; if (b.phase === "go") return; this.node.style.zIndex = ""; this.node.classList.remove("nap"); this.home(); if (shut) { this.blink = dreamy(looks(this.rec())); this.dress(); }
   }
   nap(dt) {
     const b = this.bed, e = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }; b.t += dt; if (b.next && (b.phase === "asleep" || b.phase === "sit")) { b.next = false; this.tuck(); b.phase = b.phase === "asleep" ? "asleep" : "sit"; b.slide = true; }
@@ -496,36 +497,37 @@ class Dude {
     if (b.phase === "climb" || b.slide) { const long = b.slide ? 2.2 : 1.6, p = e(b.t / long); this.x = b.x0 + (x - b.x0) * p; this.lift = b.h0 + (h - b.h0) * p + (h > b.h0 ? 10 * Math.sin(Math.PI * p) : 0); if (b.t >= long) { this.dir = dir; b.t = 0; if (b.slide) b.slide = false; else b.phase = "sit"; } }
     else if (b.phase === "sit") { this.sit = Math.min(1, this.sit + dt / 1.8); if (this.sit >= 1 && b.t > 2.6) { this.blink = "face/" + looks(this.rec()).face; b.phase = "asleep"; this.node.classList.add("nap"); this.dress(); } }
   }
-  hop(n, now) { if (this.act || this.gas || this.mode === "leave" || (!now && Date.now() - this.lastHop < 4000)) return; this.lastHop = Date.now(); this.hops = Math.max(this.hops, n); }
-  go() { this.to = spot(this); this.mode = "walk"; if (Math.abs(this.to - this.x) > 2) this.dir = this.to > this.x ? 1 : -1; }
+  hop(n, now) { if (this.act || this.gas || this.leap || this.mode === "leave" || (!now && Date.now() - this.lastHop < 4000)) return; this.lastHop = Date.now(); this.hops = Math.max(this.hops, n); }
+  go() { if (this.trip()) return; this.to = spot(this); this.mode = "walk"; if (Math.abs(this.to - this.x) > 2) this.dir = this.to > this.x ? 1 : -1; }
   say(text, id) { if (!SAY || !text || this.mode === "leave") return; this.quiet(); const now = Date.now(); this.words = { text, id, from: now + SAYWAIT, next: 0, coming: this.x < 85 }; }
   quiet() { const w = this.words; if (!w) return; this.words = null; if (w.el) { w.el.classList.remove("up"); setTimeout(() => w.el.remove(), 500); } }
   chat() {
     const w = this.words, now = Date.now(); if (w.el) { if (now > w.until) this.quiet(); return; }
     if (now < w.from || now < w.next) return; if (now - w.from > (w.coming ? 15000 : 7000)) return this.quiet();   // no free spot in time: old words are worse than none
-    if (this.act || this.gas || this.mode === "leave" || this.x < 85 || (telling === this && this.mode !== "rest")) return; w.next = now + 500;
+    if (this.act || this.gas || this.leap || this.mode === "leave" || (this.x < 85 && !this.up()) || (telling === this && this.mode !== "rest")) return; w.next = now + 500;
     const b = el("div", "say"); b.append(el("span", "", w.text)); talk.append(b); if (!place(this, b)) { b.remove(); return; }
-    w.el = b; w.until = now + SAY; void b.offsetWidth; b.classList.add("up"); if (telling !== this) this.mode = "rest"; this.t = Math.max(this.mode === "rest" ? this.t : 0, SAY / 1000 + .5);
+    w.el = b; w.until = now + SAY; void b.offsetWidth; b.classList.add("up"); if (telling !== this) this.mode = "rest"; this.via = null; this.t = Math.max(this.mode === "rest" ? this.t : 0, SAY / 1000 + .5);
   }
   // he stops, gets bigger so everyone sees whose he is, bends forward, and a small cloud puffs out behind. Then back to his own size and on he walks
   toot() {
     this.wake();
     if (this.act || this.gas || this.mode === "leave") return; hush(this); this.quiet(); this.hops = 0; this.hopT = 0;
-    const tall = this.box * (FEET - this.top / U), big = Math.max(1, Math.min(GAS.size || 1.6, (LANE.floor - LANE.top - 32) / tall)), R = LANE.right, x = this.x;
-    if (x < 200) this.dir = -1; else if (x > R - 200) this.dir = 1;   // near an edge he turns, so the cloud has room
-    this.gas = { t: 0, at: Date.now(), big, x0: x, x1: Math.max(125, Math.min(R - 125, x)), end: PUFF + 1.9 };
+    const tall = this.box * (FEET - this.top / U), high = this.up(), big = Math.max(1, Math.min(GAS.size || 1.6, ((high ? LANE.floor - this.alt : LANE.floor - LANE.top) - 32) / tall)), R = LANE.right, x = this.x;
+    if (high) this.dir = x > 1700 || (this.on === "lip" && x > 700) ? 1 : x < 300 || this.on === "knob" ? -1 : this.dir;   // the cloud goes where there's room for it
+    else if (x < 200) this.dir = -1; else if (x > R - 200) this.dir = 1;   // near an edge he turns, so the cloud has room
+    this.gas = { t: 0, at: Date.now(), big, x0: x, x1: high ? x : Math.max(125, Math.min(R - 125, x)), end: PUFF + 1.9 };
     const c = this.puff = el("div", "puff"), i = el("img"), [x1, y1, x2, y2] = BOX["extra/cloud"], z = 1 / Math.max(x2 - x1, y2 - y1, 300); i.alt = ""; i.src = PIC["extra/cloud"];
     Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); c.append(i); this.node.prepend(c);
-    front.appendChild(this.node); this.node.classList.add("loud"); this.name();   // in front of the doodle notes for these few seconds
+    if (!high) front.appendChild(this.node); this.node.classList.add("loud"); this.name();   // in front of the doodle notes for these few seconds
   }
   calm(on) {
     if (!this.gas) return; this.gas = null; this.puff.remove(); this.node.classList.remove("loud"); this.tag.style.top = this.tagY + "px"; if (!on) return;
-    yard.appendChild(this.node); this.name(); this.go();
+    this.home(); this.name(); if (!this.leap) { if (this.up()) { this.mode = "rest"; this.t = 2; } else this.go(); }
   }
-  leave() { this.wake(); hush(this); this.quiet(); this.calm(true); if (this.act) { this.act.steps = []; this.act.bye = true; return; } this.mode = "leave"; this.to = -SIZE * 1.4; this.dir = -1; this.hops = 0; }
+  leave() { this.wake(); hush(this); this.quiet(); this.calm(true); if (this.act) { this.act.steps = []; this.act.bye = true; return; } this.mode = "leave"; this.via = this.goal = null; if (this.up()) { this.gone = 0; return; } this.to = -SIZE * 1.4; this.dir = -1; this.hops = 0; }
   // his turn: up from the bottom (or out of nowhere), dressed one thing at a time, then down again
   star(q, here) {
-    this.wake(); hush(this); this.quiet(); this.calm();
+    this.wake(); hush(this); this.quiet(); this.calm(); if (this.up()) { here = false; this.down(); this.x = BX; }   // from up on an edge he fades in at the spot, so he never crosses the drawing
     const s0 = this.box / BIG; this.act = q; q.x0 = this.x; q.s0 = s0; q.phase = here ? "rise" : "in"; q.t = 0; this.hops = 0; this.hopT = 0; this.dir = 1; this.mode = "rest"; this.t = 0;
     front.appendChild(this.node); this.node.classList.add("big");
     if (!here && q.steps[0].fly && PART(q.steps[0].fly) === "body") { this.dress(); this.piece(); } else { this.dress(); if (!here) this.fig.classList.add("fade"); }
@@ -549,7 +551,40 @@ class Dude {
     const q = this.act; this.act = null; onNow = null; const again = line.some(x => x.k === this.k); if (!again) VIEW.delete(this.k);
     this.fig.classList.remove("fade", "gone"); this.node.classList.remove("big"); yard.appendChild(this.node); this.dress(); if (q.note) this.name(q.note, /^(no |\S+ is for subs)/.test(q.note)); if (q.bye || S.off) this.leave(); else { this.go(); this.hop(1, true); } setTimeout(next, 800);
   }
+  // ---- up on the edges of things ----
+  up() { return this.on !== "floor" || !!this.leap; }
+  home() {   // the layer he belongs in. Moving there would play old fades and drops once more, so those are cleared first
+    const to = this.up() ? upper : yard; if (this.node.parentNode === to) return;
+    [...this.fig.querySelectorAll("img")].forEach(i => { if (i.classList.contains("gone") || i.classList.contains("away")) i.remove(); else i.classList.remove("drop", "float", "late", "fade"); }); to.appendChild(this.node);
+  }
+  down() { if (this.up()) { this.on = "floor"; this.alt = 0; this.leap = this.goal = this.via = null; this.node.style.opacity = ""; this.gone = null; this.home(); } this.goal = this.via = null; }
+  half2() { return this.usual() * .37; }   // half as wide as he is with his arms out
+  trip() {   // should he be off to another edge? Then he walks to where he can leap from
+    this.via = null; if (!ROAM || S.off || this.bed || this.act || this.gas || this.leap || this.words || telling === this || this.mode === "leave" || (!this.up() && (this.hello != null || this.x < LANE.x1))) return false;
+    const mine = SPOTS[this.on], sleepy = this.up() && mayNap(this) && NAPS && Date.now() - ((S.who[this.k] || {}).at || 0) > NAPMS;
+    if (S.menus.some(m => m.k === this.k) || sleepy || (this.up() && !fits(this, this.on))) this.goal = this.up() ? "floor" : null;
+    if (!this.goal || this.goal === this.on) {
+      this.goal = null; const ups = [...actors.values()].filter(a => a !== this && (a.up() || a.goal && a.goal !== "floor")).length;
+      if (this.up() ? Math.random() < (mine.x[1] - mine.x[0] > 60 ? .5 : 0) : ups >= ROAM.most || Math.random() >= ROAM.chance) return false;
+      const can = Object.keys(SPOTS).filter(n => n !== this.on && (n === "floor" ? this.up() : SPOTS[n].like && taken(n, this) < SPOTS[n].seats) && path(this, this.on, n)); if (!can.length) return false;
+      let sum = 0; const w = can.map(n => sum += n === "floor" ? 2 : SPOTS[n].like), pick = Math.random() * sum; this.goal = can[w.findIndex(v => pick < v)];
+    }
+    const way = path(this, this.on, this.goal); if (!way || [...actors.values()].some(a => a !== this && a.on === this.on && a.via && Math.abs(a.via.x0 - way.x0) < 80)) { this.goal = null; return false; }   // no queues
+    this.via = way; this.to = way.x0; this.mode = "walk"; if (Math.abs(this.to - this.x) > 2) this.dir = this.to > this.x ? 1 : -1; return true;
+  }
+  jump() {   // he's at the edge. One in the air at a time, and only onto a place with room
+    const w = this.via, now = Date.now(); let x1 = w.x1; this.mode = "rest"; this.t = 1.2;
+    if (!path(this, this.on, w.to) || now - lastLeap < ROAM.gapSeconds * 1000 || [...actors.values()].some(a => a.leap) || (w.to !== "floor" && (taken(w.to, this) >= SPOTS[w.to].seats || (x1 = landing(this, w)) == null))) { if (++this.tries > 8) { this.tries = 0; this.goal = null; } return; }
+    this.tries = 0; lastLeap = now; const y0 = edge(this.on, this.x), y1 = edge(w.to, x1); this.leap = { ...w, x1, x0: this.x, y0, y1, t: 0, long: .9 + (Math.abs(y1 - y0) + .4 * Math.abs(x1 - this.x)) / ROAM.leapSpeed }; this.on = w.to; this.via = null; this.home();
+  }
+  fly(dt) {   // up in an arc, a soft landing. Coming down is the same way back
+    const l = this.leap; l.t += dt; const p = Math.min(1, l.t / l.long), rise = l.y1 < l.y0, [x, y] = arc(l, rise ? p : 1 - p, rise); this.x = x; this.alt = LANE.floor - y; if (Math.abs(l.x1 - l.x0) > 8) this.dir = l.x1 > l.x0 ? 1 : -1;
+    if (p >= 1) { this.leap = null; this.x = l.x1; this.alt = LANE.floor - l.y1; if (this.on === "floor") this.alt = 0; this.home(); this.mode = "rest"; this.t = this.goal && this.goal !== this.on ? rnd(2, 4) : wide(this.on) ? rnd(.8, 1.8) : rnd(REST[0], REST[1]) * .8; if (this.goal === this.on) this.goal = null; }
+    return Math.min(1, Math.sin(Math.PI * p) * 1.5);
+  }
   tick(dt) {
+    if (this.up() && this.mode === "leave" && !this.act) { this.gone = (this.gone || 0) + dt; this.node.style.opacity = Math.max(0, 1 - this.gone).toFixed(2); if (this.gone >= 1) { this.remove(); return; } }   // sent off from up there: he fades
+    let air = 0; if (this.leap && !this.gas && !this.act && this.mode !== "leave") air = this.fly(dt);
     if (this.words) this.chat(); if (this.mode === "nap") this.nap(dt); else if (this.sit || this.lift) { this.sit = Math.max(0, this.sit - dt / .9); this.lift = Math.max(0, this.lift - dt * 110); }
     let y = 0, swing = 0, arms = 0, lean = 0, big = 1, steps = false;
     if (this.act) { const [h, s] = this.turn(dt); y = -h; big = s; this.step += dt * 1.6; if (this.act) { arms = 5 * Math.sin(this.step); lean = .8 * Math.sin(this.step * .7); this.tag.style.top = LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - 38 + "px"; } } const u = this.u, f = this.f, g = this.gas; let bend = 0;
@@ -564,10 +599,10 @@ class Dude {
         this.tag.style.top = Math.max(1, LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - 30) + "px"; if (t > g.end + .6) this.calm(true);
       }
     }
-    if (!this.act && !g && this.mode === "rest") { this.t -= dt; if (this.t <= 0) { hush(this); this.go(); } }
-    if (!this.act && !g && this.mode !== "rest" && this.mode !== "nap" && !this.sit) {
+    if (!this.act && !g && !this.leap && this.mode === "rest") { this.t -= dt; if (this.t <= 0) { hush(this); this.go(); } }
+    if (!this.act && !g && !this.leap && this.mode !== "rest" && this.mode !== "nap" && !this.sit && !(this.up() && this.mode === "leave")) {
       const v = SPEED * (this.glide ? 1.35 : 1) * dt * (FLIP ? 1 : Math.max(.2, this.pace)), d = this.to - this.x; this.dir = d < 0 ? -1 : 1;
-      if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } if (this.bed) { this.mode = "nap"; this.tuck(); this.bed.phase = "climb"; } else { this.mode = "rest"; if (telling === this) { this.dir = 1; this.t = HINT; bubble(this); } else this.t = hidden(this.x) || glass(this.x) ? 5 : rnd(REST[0], REST[1]); } }
+      if (Math.abs(d) <= v) { this.x = this.to; if (this.via) this.jump(); else if (this.mode === "leave") { this.remove(); return; } if (this.bed) { this.mode = "nap"; this.tuck(); this.bed.phase = "climb"; } else { this.mode = "rest"; if (telling === this) { this.dir = 1; this.t = HINT; bubble(this); } else this.t = hidden(this.x) || glass(this.x) ? 5 : rnd(REST[0], REST[1]); } }
       else { this.x += Math.sign(d) * v; if (this.glide) lean = 3; else if (FLOATS) lean = 4; else { this.step += dt * 4.6; steps = true; const w = Math.sin(this.step); swing = 18 * w; arms = 13 * w; y = -2.5 * Math.abs(Math.cos(this.step)); lean = 1.6 * w; } }
     }
     if (!FLIP && !this.act && !g) {   // he starts and stops softly, and leans a little into the way he walks
@@ -577,7 +612,9 @@ class Dude {
     if (FLOATS && !this.act && !g) { const t = this.bob = (this.bob || Math.random() * 6) + dt * 1.7; y -= 3 + 3 * Math.sin(t); arms += 6 * Math.sin(t + 1); lean += 1.5 * Math.sin(t * .6); }   // a slow bob
     let up = 0; const room = Math.max(5, Math.min(HOP, this.tagY - 2));
     if (this.hops > 0 && this.sit < .3) { this.hopT += dt / 0.62; if (this.hopT >= 1) { this.hopT = 0; this.hops--; } else { up = Math.sin(Math.PI * this.hopT); y = -room * up; swing = swing * (1 - up) + 20 * up; } }
-    const s = this.sit * this.sit * (3 - 2 * this.sit); if (s) { const i = Math.max(0, BED.indexOf(this)); big *= 1 + (NEST.size / this.usual() - 1) * s; this.breath = (this.breath || Math.random() * 6) + dt * 1.5; lean = lean * (1 - s) + s * (NEST.tilt[i] + Math.sin(this.breath)); swing *= 1 - s; y += (380 - (f.legs || 0)) * u * big * s; } y -= this.lift;   // asleep: everyone the same size, breathing slowly
+    if (air) { up = air; swing = 16 * air; lean = 3 * air; }
+    if (this.on !== "floor" && !this.leap) this.alt = LANE.floor - edge(this.on, this.x);
+    const s = this.sit * this.sit * (3 - 2 * this.sit); if (s) { const i = Math.max(0, BED.indexOf(this)); big *= 1 + (NEST.size / this.usual() - 1) * s; this.breath = (this.breath || Math.random() * 6) + dt * 1.5; lean = lean * (1 - s) + s * (NEST.tilt[i] + Math.sin(this.breath)); swing *= 1 - s; y += (380 - (f.legs || 0)) * u * big * s; } y -= this.lift + (this.act ? 0 : this.alt);   // asleep: everyone the same size, breathing slowly
     let wave = 0, sway = 0;   // the first time he's out where people can see him, he puts a hand up and waves, once
     if (this.hello != null && !this.act && !g && !s && !this.bed && this.mode !== "leave" && (this.hello || (this.x > 70 && !hidden(this.x)))) {
       const h = this.hello += dt, e = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }; wave = e(h / .6) * (1 - e((h - WAVE + .6) / .6)); sway = 14 * Math.sin(Math.max(0, h - .5) * 6); if (h >= WAVE) this.hello = null;
@@ -597,7 +634,7 @@ class Dude {
     this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u - ax * out)}, ${px(-ay * out - low)}) rotate(${((-arms * side - 55 * up + 22 * bend + 95 * s) * (1 - wave) + (sway - 98) * wave).toFixed(1)}deg)`;
     this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u + ax * still)}, ${px(-ay * still - low)}) rotate(${(-arms * side + 55 * up - 22 * bend - 95 * s).toFixed(1)}deg) scaleX(-1)`;
     const inn = Math.max(0, Math.min(1, 1 + this.x / (SIZE / 2)));   // the name stays readable at the edges, and slides off with him when he goes
-    this.tag.style.left = Math.max(0, this.half + 4 - this.x) * inn + Math.min(0, LANE.right - 6 - this.half - this.x) + "px";
+    this.tag.style.left = Math.max(0, this.half + 4 - this.x) * inn + Math.min(0, (this.up() ? 1914 : LANE.right - 6) - this.half - this.x) + "px";
   }
   remove() { this.wake(); hush(this); this.quiet(); clearTimeout(this.nt); this.node.remove(); if (actors.get(this.k) === this) actors.delete(this.k); }
 }
@@ -610,7 +647,7 @@ const pile = () => BED.length ? Math.max(...BED.map((a, i) => nest(i)[0])) + NES
 function naps() {   // once a second
   if (!ready || !NAPS || S.off) return; const now = Date.now(), quiet = a => now - ((S.who[a.k] || {}).at || 0); actors.forEach(a => { if (a.bed && (quiet(a) < NAPMS || S.menus.some(m => m.k === a.k))) a.wake(); });
   if (onNow || BED.length >= NAPS || BED.some(a => a.bed.phase === "go" || a.bed.phase === "climb")) return;   // one at a time
-  const tired = [...actors.values()].filter(a => !a.bed && a.mode === "rest" && mayNap(a) && quiet(a) > NAPMS).sort((p, q) => quiet(q) - quiet(p))[0]; if (tired) tired.nod();
+  const tired = [...actors.values()].filter(a => !a.bed && !a.up() && a.mode === "rest" && mayNap(a) && quiet(a) > NAPMS).sort((p, q) => quiet(q) - quiet(p))[0]; if (tired) tired.nod();
 }
 const dreamy = L => !ONLY || NAP.face ? "extra/sleeping face" : (n => n && "face/" + n)(((PARTS.face || {})[NAP.until] || {}).file ? NAP.until : L.face);   // what's on their face asleep. Until the sleeping one is drawn: nap.until, or the face they picked
 const mayNap = a => (NAP.mine || a.k !== low(C.channel)) && !a.act && !a.gas && !a.words && telling !== a && !VIEW.has(a.k) && !S.menus.some(m => m.k === a.k);
@@ -622,16 +659,61 @@ function zs() {   // one Z at a time drifts up from the pile, each from the next
   const left = Math.max(14, Math.min(180 - wide - 14, a.x + a.dir * wide * .5 - wide / 2)); z.style.setProperty("--lane", (whoseZ % 2 ? 30 : 104) - left + "px");   // two lanes, so they don't run into each other
   Object.assign(z.style, { width: wide + "px", height: wide + "px", left: left + "px", top: LANE.floor - a.lift - NEST.size * (1500 - a.f.top - a.f.dy) / U - wide + "px" }); $("zs").append(z); setTimeout(() => z.remove(), 7200);
 }
+/* ---------- up on the edges of things ---------- */
+// Every edge they can stand on, in the overlay's own places (1920 x 1080). x: from, to. y: how high it is at both ends (feet). seats: how many at once.
+// like: how much they like it (0: only on the way somewhere). ways: from one edge to another, where they leap from and to, and when on the way up they
+// move across (turn, 0 to 1), so nobody passes in front of the drawing or the game. side: the lane beside the drawing it goes up through
+const ROAM = D.roam && D.roam.on !== false && (D.roam.on !== "test" || DEMO) ? { most: 4, chance: .4, gapSeconds: 5, leapSpeed: 240, ...D.roam } : null;
+const HOLE = GAME ? [[318, 168], [1124, 190], [1124, 851], [318, 851]] : [[200, 223], [1044, 223], [1044, 817], [200, 817]], WORDS = GAME ? [1322, 480, 1900, 936] : C.chatBox === false ? null : [1576, 530, 1896, 974];   // the words in the chat window, where there is one
+const SPOTS = GAME ? {
+  floor: { x: [LANE.x1, LANE.x2], y: [LANE.floor, LANE.floor] },
+  chat: { x: [1385, 1850], y: [444, 444], seats: 2, like: 3 }, lip: { x: [385, 1060], y: [167, 187], seats: 3, like: 4 }, back: { x: [84, 96], y: [259, 259], seats: 1, like: 1, corner: true }
+} : {
+  floor: { x: [LANE.x1, LANE.x2], y: [LANE.floor, LANE.floor] },
+  knob: { x: [1132, 1140], y: [866, 867], seats: 1, like: .5 }, monitor: { x: [1415, 1765], y: [472, 486], seats: 3, like: 5 },
+  lip: { x: [255, 990], y: [217, 215], seats: 3, like: 4 }, knob2: { x: [106, 112], y: [876, 875], seats: 1, like: .5, corner: true }
+};
+if (!GAME && WORDS) delete SPOTS.monitor;   // chatBox: true in ../config.js: the computer is small again and stands elsewhere
+const WAYS = (GAME ? [["floor", "chat", 1232, 1400, .62, 1318 - 1232], ["chat", "lip", 1390, 1050, .42], ["back", "lip", 90, 390, .35], ["floor", "back", 90, 90, 0]]
+  : [["floor", "knob", 1160, 1136, 0, 92], ["knob", "monitor", 1136, 1420, .25], ["monitor", "lip", 1420, 985, .1], ["knob2", "lip", 109, 262, .72, 91], ["floor", "knob2", 128, 109, 0, 72]]).filter(([a, b]) => SPOTS[a] && SPOTS[b]);   // a box that leaves the overlay: take its line out of SPOTS, and nobody goes there
+let lastLeap = 0, pops = [];
+const range = n => SPOTS[n].x, wide = n => n !== "floor" && range(n)[1] - range(n)[0] > 200;
+const doors = n => WAYS.flatMap(([a, b, xa, xb]) => a === n ? [xa] : b === n ? [xb] : []);   // where they leap on and off: nobody stands about there
+const edge = (n, x) => { const s = SPOTS[n], [a, b] = s.x, p = b > a ? Math.max(0, Math.min(1, (x - a) / (b - a))) : 0; return s.y[0] + (s.y[1] - s.y[0]) * p; };
+const taken = (n, me) => [...actors.values()].filter(a => a !== me && a.mode !== "leave" && (a.on === n || (a.leap && a.leap.to === n))).length;
+const fits = (me, n) => n === "floor" || (edge(n, SPOTS[n].x[0]) - me.box * (FEET - me.top / U) - 27 > 2 && !(SPOTS[n].corner && (BED.length || S.menus.length)));   // his name still shows, and the corner is free of the pile and the pick menu
+function path(me, from, to) {   // the first leap on the shortest way there
+  const w = me.half2(), next = {}, seen = new Set([from]), q = [from];
+  while (q.length) { const at = q.shift(); if (at === to) return next[at];
+    for (const [a, b, xa, xb, turn, room] of WAYS) { if (room && w > room && to !== "floor") continue; for (const [f, t, x0, x1] of [[a, b, xa, xb], [b, a, xb, xa]]) if (f === at && !seen.has(t) && (to === "floor" || fits(me, t))) { seen.add(t); next[t] = next[at] || { to: t, x0, x1, turn }; q.push(t); } } }
+  return null;
+}
+function landing(me, w) {   // where he comes down: further in when somebody stands there. null: no room
+  const [lo, hi] = range(w.to), inn = w.x1 < (lo + hi) / 2 ? 1 : -1; if (!wide(w.to)) return w.x1;
+  for (const by of [0, 125, 250]) { const x = Math.max(lo, Math.min(hi, w.x1 + inn * by)); if (![...actors.values()].some(a => a !== me && a.on === w.to && a.mode !== "leave" && Math.abs((a.mode === "walk" ? a.to : a.x) - x) < 100)) return x; } return null;
+}
+function arc(l, q, rise) {   // q: 0 at the lower end, 1 at the upper one
+  const lo = rise ? [l.x0, l.y0] : [l.x1, l.y1], hi = rise ? [l.x1, l.y1] : [l.x0, l.y0], soft = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }, over = 24, top = hi[1] - over, k = .8;
+  return [lo[0] + (hi[0] - lo[0]) * soft((q - l.turn) / (1 - l.turn)), q < k ? lo[1] + (top - lo[1]) * Math.sin(Math.PI / 2 * soft(q / k) ** .9) : top + over * soft((q - k) / (1 - k))];
+}
+const KEEP = () => { const h = HOLE, box = $("menu"), up = box.classList.contains("up"); return [[h[0][0], Math.max(h[0][1], h[1][1]), h[1][0], h[2][1]], ...(WORDS ? [WORDS] : []), ...pops, ...(up ? [[box.offsetLeft, box.offsetTop, box.offsetLeft + box.offsetWidth, box.offsetTop + box.offsetHeight]] : [])]; };
+function cards() {   // the overlay's open cards: whoever is up there goes behind them
+  let raw = "[]"; try { raw = localStorage.getItem("hlk-pops") || "[]"; } catch (e) {} if (raw === cards.was) return; cards.was = raw;
+  try { pops = JSON.parse(raw).filter(r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite)).slice(0, 8).map(([x, y, w, h]) => [x - 14, y - 14, x + w + 14, y + h + 14]); } catch (e) { pops = []; }
+  for (let i = 0; i < pops.length; i++) for (let j = i + 1; j < pops.length; j++) { const [a, b] = [pops[i], pops[j]]; if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) { pops[i] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; pops.splice(j, 1); i = -1; break; } }   // two that overlap count as one
+  const T = LANE.top; upper.style.clipPath = pops.length ? `path(evenodd, "M-100 ${-T - 100}H2020V${1180 - T}H-100Z${pops.map(([l, t, r, b]) => `M${l} ${t - T}H${r}V${b - T}H${l}Z`).join("")}")` : "";
+}
+{ const [l, t, r, b] = WORDS || []; roof.style.clipPath = `path(evenodd, "M0 0H1920V1080H0Z${"M" + HOLE.map(p => p.join(" ")).join("L")}Z${WORDS ? `M${l} ${t}H${r}V${b}H${l}Z` : ""}")`; }   // never over the drawing, the game or the chat's words
 // a place to stand: away from the others, and not behind a doodle note if there's room elsewhere
 let covered = [];   // [left, right] of each note
 let inkUp = false; const CARD = [740, 906, 236, 140, -2], GLASS = [886, 1036];   // the overlay's ink bottle (../ink-bottle/): its card (middle, size, turn), which they pass behind, and the bottle, which they pass in front of
 const glass = x => inkUp && x > GLASS[0] - 40 && x < GLASS[1] + 40;
 const hidden = x => covered.some(([a, b]) => x > a - 34 && x < b + 34);
 function spot(me) {
-  let best = me.x, score = -1e9;
+  let best = me.x, score = -1e9; const high = me.on !== "floor", [lo, hi] = high ? range(me.on) : [0, 0], gates = high && wide(me.on) ? doors(me.on) : [];
   for (let i = 0; i < 40; i++) {
-    const x = rnd(Math.max(LANE.x1, pile() + 40), LANE.x2); let near = 1e9; actors.forEach(o => { if (o !== me && o.mode !== "leave") near = Math.min(near, Math.abs((o.mode === "walk" ? o.to : o.x) - x)); });
-    const s = Math.min(near, 130) - (hidden(x) ? (inkUp ? 95 : 60) : glass(x) ? 45 : 0) - (Math.abs(x - me.x) < 90 ? 40 : 0) + Math.random() * 12;
+    const x = high ? rnd(lo, hi) : rnd(Math.max(LANE.x1, pile() + 40), LANE.x2); let near = 1e9; actors.forEach(o => { if (o !== me && o.on === me.on && o.mode !== "leave") near = Math.min(near, Math.abs((o.mode === "walk" ? o.to : o.x) - x)); });
+    const s = Math.min(near, 130) - (high ? gates.some(g => Math.abs(g - x) < 100) ? 80 : 0 : hidden(x) ? (inkUp ? 95 : 60) : glass(x) ? 45 : 0) - (Math.abs(x - me.x) < 90 ? 40 : 0) + Math.random() * 12;
     if (s > score) { score = s; best = x; }
   }
   return best;
@@ -639,7 +721,7 @@ function spot(me) {
 function show(k, at) {   // bring him on, from the left edge (or already standing there after a reload)
   if (S.off || !ready) return; let a = actors.get(k);
   if (a && a.mode !== "leave") { a.wake(); return a; }
-  if (a) { a.mode = "walk"; a.go(); return a; }
+  if (a) { a.mode = "walk"; a.gone = null; a.node.style.opacity = ""; if (a.leap) a.mode = "rest"; else a.go(); return a; }
   const here = [...actors.values()].filter(o => o.mode !== "leave");
   if (here.length >= MOST) here.filter(o => !VIEW.has(o.k)).sort((p, q) => (!!q.bed - !!p.bed) || (isPlain(q.rec()) - isPlain(p.rec())) || (p.rec().at || 0) - (q.rec().at || 0)).slice(0, here.length - MOST + 1).forEach(o => { o.leave(); });
   const line = Math.min(...[...actors.values()].filter(o => o.x < 0 && o.mode !== "leave").map(o => o.x - 95), -SIZE / 2);   // several at once come on in single file
@@ -786,13 +868,13 @@ async function start() {
   all.push(loadPart("extra", "cloud", GAS.cloud), loadPart("extra", "sleeping face", NAP.face), loadPart("extra", "floating Z", NAP.z)); await Promise.all(all);
   change(s => { for (const [k, r] of Object.entries(s.who)) if (isPlain(r) && !r.bye && Date.now() - (r.at || 0) > 60 * 86400000) delete s.who[k]; });   // plain ones nobody has used in two months
   change(s => { s.menus = s.menus.filter(m => Date.now() - Math.max(m.at, m.until) < 1800000); });
-  ready = true; sync(); requestAnimationFrame(frame); setInterval(menus, 500); setInterval(naps, 1000); setInterval(zs, 250);
+  ready = true; sync(); requestAnimationFrame(frame); setInterval(menus, 500); setInterval(naps, 1000); setInterval(zs, 250); if (ROAM) { cards(); setInterval(cards, 200); }
   setInterval(() => actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); }), 30000);   // quiet for a long while: he strolls off
-  addEventListener("storage", e => { if (e.key === KEY) sync(); if (e.key === "hlk-fart-cue") called(); if (e.key === "hlk-fart") sniff(); }); setInterval(() => { called(); sniff(); }, 120);
+  addEventListener("storage", e => { if (e.key === KEY) sync(); if (e.key === "hlk-pops" && ROAM) cards(); if (e.key === "hlk-fart-cue") called(); if (e.key === "hlk-fart") sniff(); }); setInterval(() => { called(); sniff(); }, 120);
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker();
 }
-const api = { BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=18"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE, SPOTS, WAYS, ROAM, HOLE, WORDS, arc, edge, path, taken, fits, cards, leapNow: () => { lastLeap = 0; } };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=19"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();
