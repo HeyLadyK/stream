@@ -104,7 +104,7 @@ window.HLK = {
   // One short sound per alert, under the music. Swap a file, or put "" to silence one.
   // fartDudes: true when the Doodle Dudes (dudes/) are live on stream. The viewer's own one then does the FART, in time with the sound, and
   // the face picture no longer shows. If that viewer has nobody on screen, the sound plays with just their name.
-  fartDudes: false,
+  fartDudes: true,
   // radioCleanup: softens the hiss and the pops on the radio's old 78s. "off", "light", "medium" or "strong". Stronger takes away more
   // hiss and more pops, and the music gets duller with it. Records from the 60s on are never touched.
   radioCleanup: "medium",
