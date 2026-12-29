@@ -73,6 +73,7 @@ window.HLK_DUDES = {
     "top hat": { file: "", slot: "head", words: ["hat", "tophat"] },
     "striped bow tie": { file: "art/striped-bow-tie.png", slot: "neck", words: ["bow tie", "tie", "bowtie", "striped tie", "striped bowtie", "stripes"] },
     "polka dot bow tie": { file: "art/polka-dot-bow-tie.png", slot: "neck", words: ["polka dot", "polka dots", "polka dot tie", "polka dot bowtie", "dotted bow tie", "dots"] },
+    "checkered bow tie": { file: "art/checkered-bow-tie.png", slot: "neck", words: ["checkered", "checkered tie", "checkered bowtie", "checkerboard", "checkerboard bow tie", "checked bow tie"] },
     "crown":   { file: "", slot: "head", subs: true, words: [] },
     "glasses": { file: "", slot: "eyes", words: ["eyeglasses", "specs", "spectacles"] }
     // ready to add, stand-ins included:
