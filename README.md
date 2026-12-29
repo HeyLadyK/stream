@@ -224,6 +224,11 @@ https://heyladyk.github.io/stream/cover.html covers only the iPad picture in the
 
 Everything about them, setup included, is in [dudes/README.md](dudes/README.md).
 
+## The ink bottle (chat fills it, one winner)
+
+What counts, the commands and how to put a drawing in: [ink-bottle/README.md](ink-bottle/README.md). It uses the same
+`&shop=` and `&shopkey=` ending as the shop alerts, so there is nothing more to set up.
+
 ## Shop alerts (tips and orders from the Lady K shop)
 
 A New tip or New order card, queued with the other alerts, when someone tips or buys on Fourthwall. It's off until

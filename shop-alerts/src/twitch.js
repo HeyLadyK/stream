@@ -17,6 +17,7 @@
 
 import { perkRedeem, onConnected } from "./perks.js";
 import { onChat } from "./bot.js";
+import { inkChat, inkNotice, inkPowerUp, subsStopped, NOTICES } from "./ink.js";
 
 const enc = new TextEncoder();
 const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
@@ -77,6 +78,9 @@ export function redeemCard(ev, tidy, tidyName) {
 }
 const TYPES = { "channel.custom_power_up_redemption.add": powerUpCard, [REDEEM]: redeemCard };
 
+// the ink bottle (ink.js) never gets in the way of the bot, doodles or rewards: a slip there is dropped, and nothing else notices
+const ink = async (fn, ...a) => { try { await fn(...a); } catch (e) {} };
+
 /* ---------- POST /twitch: Twitch's messages ---------- */
 export async function receiveTwitch(req, env, { store, tidy, tidyName, json, maxBody }) {
   if (req.method !== "POST") return json({ error: "send a POST" }, 405, { allow: "POST" });
@@ -97,15 +101,18 @@ export async function receiveTwitch(req, env, { store, tidy, tidyName, json, max
     const c = String(m.challenge || "");
     return new Response(c, { status: 200, headers: { "content-type": "text/plain", "content-length": String(enc.encode(c).length) } });
   }
+  if (kind === "revocation" && sub.type === NOTICES) { await subsStopped(env); return new Response(null, { status: 204 }); }   // the ink bottle asks again by itself
   if (kind === "revocation") { await setSetting(env.DB, "twitch_status", "stopped by Twitch: " + String(sub.status || "unknown").slice(0, 40)); return new Response(null, { status: 204 }); }
   if (kind !== "notification") return new Response(null, { status: 204 });
-  if (sub.type === "channel.chat.message") { await onChat(env, m.event || {}); return new Response(null, { status: 204 }); }
+  if (sub.type === "channel.chat.message") { await onChat(env, m.event || {}); await ink(inkChat, env, m.event || {}, tidyName); return new Response(null, { status: 204 }); }
+  if (sub.type === NOTICES) { await ink(inkNotice, env, m.event || {}, tidyName); return new Response(null, { status: 204 }); }
   const make = TYPES[sub.type]; let ev = m.event || {};
   if (!make || !ev.id) return new Response(null, { status: 204 });
   const mine = await getSetting(env.DB, "twitch_channel");
   if (mine && String(ev.broadcaster_user_id) !== mine) return new Response(null, { status: 204 });   // not Lady K's channel
   if (sub.type === REDEEM && !(ev = await perkRedeem(env, ev, { store, tidy, tidyName }))) return new Response(null, { status: 204 });   // a sub perk, dealt with (perks.js)
   await store(env, "tw:" + String(ev.id).slice(0, 100), make(ev, tidy, tidyName));   // same redemption twice: kept once
+  if (make === powerUpCard) await ink(inkPowerUp, env, ev, tidyName);
   return new Response(null, { status: 204 });
 }
 

@@ -191,6 +191,21 @@ window.HLK = {
     checkSeconds: 5       // how often the overlay asks for new tips and orders
   },
 
+  // ---------- THE INK BOTTLE (ink-bottle/README.md) ----------
+  // How it looks. How many drops and entries, the prizes and the sticker limit are in shop-alerts/src/ink-config.js.
+  // It takes the Atomic Chat Reactor's place once the Worker answers. While live, "!bottle off" brings the bar back.
+  inkBottle: {
+    on: true,             // false: never show it, and keep the old bar
+    art: "",              // Lady K's empty bottle: a see-through PNG with the inside of the glass left clear, such as "ink-bottle/bottle.png". "" shows a stand-in
+    splashArt: "",        // optional: her ink splash, a see-through PNG. "" shows a stand-in
+    ink: "#17161f", inkLine: "#5a5876",   // the ink, and the line along its top
+    glass: "#e9f1ea",     // the tint inside the glass. "" for none
+    checkSeconds: 6, dropSeconds: 1.4, splashSeconds: 2.6,
+    nameSeconds: 1.5, winnerSeconds: 20,  // each name going by before the winner, and how long the winner's card stays
+    free: "Free to enter, 18 and over, US only.",
+    twitchLine: "This is a promotion by Lady K. Twitch does not sponsor or endorse this promotion and is not responsible for it."   // Twitch asks for this line word for word beside any giveaway
+  },
+
   // ---------- SPEEDS (all in seconds) ----------
   // Bigger numbers are slower. Alerts and redeems wait their turn, so two never sit on top of each other.
   speed: {

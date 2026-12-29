@@ -61,6 +61,12 @@ Kept in the database: your Twitch sign-in, encrypted, and a scrambled viewer num
 everything: Twitch > Settings > Connections > the app > Disconnect. Do step 4 again to start.
 The bot's messages and how often it posts are in `src/bot-messages.js`; perk wording, costs and limits in `src/perks-config.js`.
 
+## The ink bottle
+
+`src/ink.js` counts drops and entries and picks the winner; the numbers are in `src/ink-config.js`. It hears chat and Bits
+from the chat messages the bot already gets, and signs up for subs by itself with the same permissions, so there is nothing
+to press. The Worker's own page says "Hears subs: yes" once Twitch has agreed. More in ../ink-bottle/README.md.
+
 ## Settings
 
 In config.js, shopAlerts: showMessages false hides every message, maxMessage sets the longest one shown.
