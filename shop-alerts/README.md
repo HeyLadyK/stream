@@ -67,6 +67,11 @@ The bot's messages and how often it posts are in `src/bot-messages.js`; perk wor
 from the chat messages the bot already gets, and signs up for subs by itself with the same permissions, so there is nothing
 to press. The Worker's own page says "Hears subs: yes" once Twitch has agreed. More in ../ink-bottle/README.md.
 
+## The Doodle Dudes' backup
+
+`src/dude-backup.js` keeps a private copy of every Doodle Dude that a viewer has changed, for when OBS loses its own. The Dudes page
+sends and fetches it by itself with the overlay key; there is nothing to set up. The Worker's own page says how many there are.
+
 ## Settings
 
 In config.js, shopAlerts: showMessages false hides every message, maxMessage sets the longest one shown.

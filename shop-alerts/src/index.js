@@ -17,6 +17,7 @@ import { tick } from "./bot.js";
 import { perksPage } from "./perks-page.js";
 import { menuEnded } from "./perks.js";
 import { dudeInfo } from "./dudes.js";
+import { allDudes, keepDudes, dudesLine, MAX as DUDES_MAX } from "./dude-backup.js";
 import { inkState, inkTick, inkLine } from "./ink.js";
 
 const MAX_BODY = 256 * 1024;      // a real order message is far smaller
@@ -143,6 +144,16 @@ async function menuUsed(req, url, env) {
   return json({ ok: true, result: await menuEnded(env, b.id, b.picked === true) }, 200, OPEN);
 }
 
+// the Doodle Dudes page's private copy (dude-backup.js)
+async function dudesCopy(req, url, env) {
+  if (!(await sameKey(url.searchParams.get("key"), env.OVERLAY_KEY))) return json({ error: "wrong key" }, 401, OPEN);
+  if (req.method === "GET") return json(await allDudes(env), 200, OPEN);
+  if (req.method !== "POST") return json({ error: "send a GET or a POST" }, 405, { ...OPEN, allow: "GET, POST" });
+  const raw = await req.text(); if (raw.length > DUDES_MAX) return json({ error: "too big" }, 413, OPEN);
+  let b; try { b = JSON.parse(raw) || {}; } catch (e) { return json({ error: "not JSON" }, 400, OPEN); }
+  return json(await keepDudes(env, b.dudes), 200, OPEN);
+}
+
 // Settings pasted into Cloudflare can carry a stray space or line break: read the Twitch two without it
 function tidyEnv(env) {
   const e = Object.create(env || {});
@@ -162,6 +173,7 @@ export default {
       if (path === "/twitch/done") return await done(url, env);
       if (path === "/perks") return await perksPage(req, url, env, sameKey);
       if (path === "/used") return await menuUsed(req, url, env);
+      if (path === "/dudes") return await dudesCopy(req, url, env);
       if (path === "/dude") {
         if (!(await sameKey(url.searchParams.get("key"), env.OVERLAY_KEY))) return json({ error: "wrong key" }, 401, OPEN);
         return json(await dudeInfo(env, url.searchParams.get("id")), 200, OPEN);
@@ -178,7 +190,7 @@ export default {
         "Lady K shop alerts: running.\n" +
         "Fourthwall secret token set: " + (env.FOURTHWALL_SECRET ? "yes" : "NO") + "\n" +
         "Overlay key set: " + (env.OVERLAY_KEY && String(env.OVERLAY_KEY).length >= 8 ? "yes" : "NO (8 characters or more)") + "\n" +
-        "Database connected: " + (env.DB ? "yes" : "NO") + "\n" + await statusLines(env) + await inkLine(env),
+        "Database connected: " + (env.DB ? "yes" : "NO") + "\n" + await statusLines(env) + await inkLine(env) + await dudesLine(env),
         { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
       return json({ error: "not found" }, 404);
     } catch (e) {

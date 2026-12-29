@@ -164,7 +164,13 @@ let S = null;
 function read() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2 && s.who) return Object.assign(blank(), s); } catch (e) {} return S || blank(); }
 // read fresh, change, write: the drawing and gaming scenes can both be loaded, and both hear every redeem. A redeem is only
 // counted once (its id is kept), and its random picks come from that id, so both pages always land on the same dude.
-function change(fn) { S = read(); fn(S); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function change(fn) {
+  S = read(); const was = new Map(Object.entries(S.who).map(([k, r]) => [k, dressed(r)])); fn(S);
+  for (const [k, r] of Object.entries(S.who)) { if (ids.has(k)) r.id = ids.get(k); if (dressed(r) !== (was.get(k) || "")) r.m = Date.now(); }   // m: when he last changed. The newest copy of him is the one that counts
+  store();
+}
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const ids = new Map(), dressed = r => isPlain(r) ? "" : JSON.stringify([r.p, r.g, r.big]);   // ids: each viewer's Twitch number, from their chat
 S = read();
 const BYE = 12 * 3600000, SAMESTREAM = 3 * 3600000;
 const isOut = r => r && r.out && Date.now() - (r.at || 0) < Math.min(QUIET, SAMESTREAM);
@@ -180,6 +186,14 @@ function find(login, name) {   // by Twitch login; a display name in another alp
 function touch(s, login, name) { const k = find(login, name), r = s.who[k] || (s.who[k] = { n: name || login }); r.n = name || r.n; r.at = Date.now(); r.out = true; delete r.bye; return [k, r]; }
 function join(login, name) {   // !dude: he comes out as he is
   if (!low(login) && !low(name)) return; let k; change(s => { [k] = touch(s, login, name); }); const had = actors.has(k), a = show(k); if (a && had) a.hop(2);
+}
+// Twitch gives everyone a number that stays when they change their name: whoever comes back under a new one keeps theirs
+function linked(login, name, uid) {
+  if (!/^\d{1,20}$/.test(uid || "")) return; S = read(); const k = find(login, name), r = S.who[k], old = Object.keys(S.who).find(x => x !== k && S.who[x].id === uid);
+  ids.set(k, uid); if (!old) { if (r && r.id !== uid) change(() => {}); return; }
+  ids.delete(old); change(s => { const a = s.who[old], b = s.who[k] || { out: false, at: a.at, bye: a.bye }, x = { ...a, ...b, n: name || login }; delete s.who[old];
+    if (a.p || b.p) x.p = { ...a.p, ...b.p }; if (a.g || b.g) x.g = { ...a.g, ...b.g }; if (a.big || b.big) x.big = Math.min(GROW.length - 1, (a.big || 0) + (b.big || 0)); if (!x.bye) delete x.bye; s.who[k] = x; });
+  if (ready && (actors.has(old) || actors.has(k))) sync();
 }
 function dice(str) {   // the same numbers every time for the same redeem
   let a = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { a = Math.imul(a ^ str.charCodeAt(i), 3432918353); a = a << 13 | a >>> 19; }
@@ -811,6 +825,37 @@ async function askInk() {
   if (DEMO) { try { const f = document.querySelector("iframe"); inked(!!f && f.contentDocument.documentElement.classList.contains("inked")); } catch (e) {} setTimeout(askInk, 1000); }
 }
 
+/* ---------- the private copy, in case OBS loses its own ---------- */
+// The storage above is the real one. With ?shop= in the address, a viewer's goes to the shop-alerts Worker too when he changes: the name,
+// the Twitch number, the parts and the size, nothing they typed. When this page starts it asks for them all and puts back whoever is
+// missing or older here. One viewer at a time and the newest change wins, so an empty page or an old copy never replaces anything.
+const SAFE = new Map(); let pulled = false, asking = false, askNext = 0;   // SAFE: what the Worker has of each one
+const markOf = r => r.m + ":" + (r.id || "");
+async function dudesAt(body) {   // null when there's no answer
+  const [base, key] = workerAt(); if (DEMO || !base || !key) return null;
+  const said = fetch(`${base}/dudes?key=${encodeURIComponent(key)}`, body ? { method: "POST", body: JSON.stringify(body) } : { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  return Promise.race([said, new Promise(res => setTimeout(() => res(null), 6000))]);
+}
+function putBack(list) {
+  S = read(); let some = false; const wear = (r, x) => { ["p", "g"].forEach(t => { if (x[t] && Object.keys(x[t]).length) r[t] = x[t]; else delete r[t]; }); if (x.big) r.big = x.big; else delete r.big; if (x.id) r.id = x.id; some = true; };
+  list.forEach(x => {
+    if (!x || !x.k || !(x.m > 0)) return; SAFE.set(x.k, markOf(x));
+    const twin = x.id && Object.keys(S.who).find(y => y !== x.k && S.who[y].id === x.id), t = twin && S.who[twin];
+    if (t) { if ((t.m || 0) >= x.m) return; if ((t.at || 0) > x.m) { wear(t, x); t.m = Date.now(); return; } delete S.who[twin]; }   // the same viewer, by another name
+    const r = S.who[x.k]; if (r && (r.m || 0) >= x.m) return; const to = r || (S.who[x.k] = { n: x.n || x.k, out: false, at: x.m }); wear(to, x); to.m = x.m;
+  });
+  if (some) { store(); if (ready) sync(); }
+}
+async function backup() {
+  if (asking || Date.now() < askNext) return; asking = true;
+  try {
+    if (!pulled) { const j = await dudesAt(); if (j && Array.isArray(j.dudes)) { putBack(j.dudes); pulled = true; } else askNext = Date.now() + 30000; return; }
+    S = read(); const due = Object.entries(S.who).filter(([k, r]) => r.m && SAFE.get(k) !== markOf(r)).slice(0, 50); if (!due.length) return;
+    const j = await dudesAt({ dudes: due.map(([k, r]) => ({ k, n: r.n, id: r.id, p: r.p, g: r.g, big: r.big, m: r.m })) });
+    if (j && j.ok) due.forEach(([k, r]) => SAFE.set(k, markOf(r))); else askNext = Date.now() + 60000;
+  } catch (e) { askNext = Date.now() + 60000; } finally { asking = false; }
+}
+
 /* ---------- redeems and chat ---------- */
 const rewards = {}; for (const [k, v] of Object.entries(REWARDS)) rewards[squash(k)] = v;
 let botUp = false;
@@ -849,7 +894,7 @@ function irc(m) {
   if (m.cmd !== "PRIVMSG") return; const login = (m.prefix || "").split("!")[0], name = m.tags["display-name"] || login;
   const marks = m.tags.badges || "", mine = /broadcaster/.test(marks), rid = m.tags["custom-reward-id"];
   if (mine && /^\s*\[bot\]/i.test(m.text)) return;   // the chat bot posts from Lady K's own account: those lines aren't her talking
-  const sub = mine || /(^|,)(subscriber|founder)\//.test(marks + "," + (m.tags["badge-info"] || "")); badges(login, name, sub);
+  const sub = mine || /(^|,)(subscriber|founder)\//.test(marks + "," + (m.tags["badge-info"] || "")); linked(login, name, m.tags["user-id"]); badges(login, name, sub);
   if (rid) {   // a reward with text, straight from chat: it carries the reward's id but not its name, so it has to be linked once
     if (S.pend && Date.now() - S.pend[1] < 300000) change(s => { if (s.pend) { s.links[rid] = s.pend[0]; delete s.pend; } });
     const kind = S.links[rid]; if (kind && !botUp && !workerUp) return redeem(kind, login, name, m.text, m.tags.id ? "irc" + m.tags.id : null, "irc");
@@ -906,18 +951,19 @@ let ready = false, lastT = 0; const born = Date.now();
 function frame(t) { const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t; [...actors.values()].forEach(a => a.tick(dt)); requestAnimationFrame(frame); }
 const dressAll = () => actors.forEach(a => a.dress());
 async function start() {
+  S = read(); const none = !Object.values(S.who).some(r => !isPlain(r)); Object.values(S.who).forEach(r => { if (!isPlain(r) && !r.m) r.m = r.at || Date.now(); }); store(); const back = backup();   // dressed before there was a copy: they go in it now
   askInk(); notes(); setInterval(notes, 1000); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { mask(); actors.forEach(a => a.name()); });
   const all = []; TYPES.forEach(t => Object.entries(PARTS[t] || {}).forEach(([n, d]) => all.push(loadPart(t, n, d.file)))); Object.entries(GEAR).forEach(([n, d]) => all.push(loadPart("gear", n, d.file)));
-  all.push(loadPart("extra", "cloud", GAS.cloud), loadPart("extra", "sleeping face", NAP.face), loadPart("extra", "floating Z", NAP.z)); await Promise.all(all);
+  all.push(loadPart("extra", "cloud", GAS.cloud), loadPart("extra", "sleeping face", NAP.face), loadPart("extra", "floating Z", NAP.z)); await Promise.all(all); if (none) await back;   // nobody here: they may all be in the copy, so that comes first (it waits 6 seconds at most)
   change(s => { for (const [k, r] of Object.entries(s.who)) if (isPlain(r) && !r.bye && Date.now() - (r.at || 0) > 60 * 86400000) delete s.who[k]; });   // plain ones nobody has used in two months
   change(s => { s.menus = s.menus.filter(m => Date.now() - Math.max(m.at, m.until) < 1800000); });
   ready = true; sync(); requestAnimationFrame(frame); setInterval(menus, 500); setInterval(naps, 1000); setInterval(zs, 250); if (ROAM || HUGE) { cards(); setInterval(cards, 200); }
   setInterval(() => actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); }), 30000);   // quiet for a long while: he strolls off
   addEventListener("storage", e => { if (e.key === KEY) sync(); if (e.key === "hlk-pops" && (ROAM || HUGE)) cards(); if (e.key === "hlk-fart-cue") called(); if (e.key === "hlk-fart") sniff(); }); setInterval(() => { called(); sniff(); }, 120);
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
-  const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker();
+  const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker(); setInterval(backup, 5000);
 }
-const api = { grid, HUGE, cards, BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE, SPOTS, WAYS, ROAM, HOLE, WORDS, arc, edge, path, taken, fits, cards, leapNow: () => { lastLeap = 0; } };
+const api = { backup, linked, grid, HUGE, cards, BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE, SPOTS, WAYS, ROAM, HOLE, WORDS, arc, edge, path, taken, fits, cards, leapNow: () => { lastLeap = 0; } };
 if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=20"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();
