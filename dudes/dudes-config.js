@@ -149,7 +149,7 @@ window.HLK_DUDES = {
   // knobs. In the gaming layout: over the game screen, on the chat window and on the monitor's back. The places are in dudes.js (SPOTS).
   // Nobody ever covers the drawing, the game, the chat's words or an open card: those are cut out, as if they walked behind.
   roam: {
-    on: "test",          // true: on stream too. "test": only on the test page. false: everyone stays along the bottom
+    on: true,            // true: on stream too. "test": only on the test page. false: everyone stays along the bottom
     most: 4,             // up there at the same time
     chance: 0.4,         // how often someone who has stood a while at the bottom goes up instead of strolling on (0 to 1)
     gapSeconds: 5,       // the least time between one leap and the next. Only one is ever in the air
