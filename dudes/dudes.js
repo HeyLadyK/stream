@@ -606,7 +606,7 @@ function spot(me) {
   let best = me.x, score = -1e9;
   for (let i = 0; i < 40; i++) {
     const x = rnd(Math.max(LANE.x1, pile() + 40), LANE.x2); let near = 1e9; actors.forEach(o => { if (o !== me && o.mode !== "leave") near = Math.min(near, Math.abs((o.mode === "walk" ? o.to : o.x) - x)); });
-    const s = Math.min(near, 130) - (hidden(x) ? 60 : glass(x) ? 45 : 0) - (Math.abs(x - me.x) < 90 ? 40 : 0) + Math.random() * 12;
+    const s = Math.min(near, 130) - (hidden(x) ? (inkUp ? 95 : 60) : glass(x) ? 45 : 0) - (Math.abs(x - me.x) < 90 ? 40 : 0) + Math.random() * 12;
     if (s > score) { score = s; best = x; }
   }
   return best;
