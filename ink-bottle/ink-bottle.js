@@ -49,7 +49,7 @@
     const W = o.width, H = o.height, HEAD = o.headroom, S = 2, cv = document.createElement("canvas"); cv.width = W * S; cv.height = (H + HEAD) * S; cv.style.width = W + "px"; cv.style.height = H + HEAD + "px"; cv.className = "inkCanvas";
     const g = cv.getContext("2d"), ink = document.createElement("canvas"), ig = ink.getContext("2d");
     let art = null, box = null, mask = null, lv = null, splash = null, shown = 0, drops = [], rise = null, burst = null, raf = 0;
-    const waits = [];
+    const waits = []; let era = 0;   // set() starts a new era: whatever was still falling no longer counts
     async function load() {
       art = (await picture(o.art)) || (await picture(o.standIn)); splash = (await picture(o.splashArt)) || (await picture(o.splashStandIn)); if (!art) return;
       const nw = art.naturalWidth || 640, nh = art.naturalHeight || 720, k = Math.min(W * S / nw, H * S / nh); box = { w: Math.round(nw * k), h: Math.round(nh * k) }; box.x = Math.round((W * S - box.w) / 2); box.y = (H + HEAD) * S - box.h;
@@ -85,12 +85,13 @@
     const kick = () => { if (art && !raf) raf = requestAnimationFrame(t => { raf = 0; draw(t); }); };
     // one thing at a time, in order
     let doing = false; const next = () => { if (doing || !waits.length) return; doing = true; waits.shift()(() => { doing = false; next(); }); };
-    const queue = fn => { waits.push(fn); next(); };
+    const queue = fn => { waits.push(done => { let over = false; fn(() => { if (over) return; over = true; done(); }, () => over); }); next(); };   // each says it's done once
     const lift = (to, ms, done) => { rise = { from: shown, to, ms, t0: performance.now() }; kick(); setTimeout(done, ms + 50); };
     return { el: cv, ready,
-      set(share) { waits.length = 0; rise = null; shown = share; ready.then(kick); },
-      drop(to, big) { queue(done => ready.then(() => { if (!art) return done(); drops.push({ t0: performance.now(), done: () => lift(to, big ? 2400 : 700, done) }); kick(); setTimeout(() => { if (drops.length) { drops.length = 0; shown = to; done(); } }, o.dropMs + 4000); })); },
-      splash() { if (waits.length > 6) return; queue(done => ready.then(() => { if (!art) return done(); burst = { t0: performance.now(), ms: o.splashMs, done }; kick(); setTimeout(() => { if (burst) { burst = null; done(); } }, o.splashMs + 4000); })); },
+      set(share) { era++; waits.length = 0; drops.length = 0; rise = null; shown = share; ready.then(kick); },
+      drop(to, big) { queue((done, over) => ready.then(() => { if (!art) return done(); const mine = era, d = { t0: performance.now(), done: () => (mine === era ? lift(to, big ? 2400 : 700, done) : done()) }; drops.push(d); kick();
+        setTimeout(() => { if (over()) return; if (drops.includes(d)) drops.splice(drops.indexOf(d), 1); if (mine === era) { rise = null; shown = to; kick(); } done(); }, o.dropMs + 4000); })); },   // OBS stops drawing a hidden page: then the ink is simply put where it belongs
+      splash() { if (waits.length > 6) return; queue((done, over) => ready.then(() => { if (!art) return done(); const b = burst = { t0: performance.now(), ms: o.splashMs, done }; kick(); setTimeout(() => { if (over()) return; if (burst === b) burst = null; kick(); done(); }, o.splashMs + 4000); })); },
       get level() { return shown; } };
   }
 
@@ -110,7 +111,7 @@
 
     const words = s => {
       T.count.textContent = `${s.level} of ${s.size} drops`; T.prize.textContent = "Prize: " + s.prizeText;
-      T.hint.textContent = s.winner ? "Last winner: " + s.winner.name : s.full ? "Winner picked soon" : "Chat to add a drop"; T.hint.classList.toggle("long", T.hint.textContent.length > 21);
+      T.hint.textContent = s.full ? "Winner picked soon" : s.winner ? "Last winner: " + s.winner.name : "Chat to add a drop"; T.hint.classList.toggle("long", T.hint.textContent.length > 21);
     };
     function winner(w) {
       const node = el("div", "inkWin"), pic = look(200, 190, 4), name = el("h3", "roll", ""), what = el("div", "what", ""), claim = el("div", "claim", ""), small = el("div", "legal", C.twitchLine); pic.set(1);
@@ -151,6 +152,6 @@
     root.HLKInk.now = me; ask(); return me;
   }
 
-  root.HLKInk = { start, inside, levels, highlights, now: null };
+  root.HLKInk = { start, Bottle, inside, levels, highlights, now: null };
   if (typeof module !== "undefined" && module.exports) module.exports = root.HLKInk;
 })(typeof window !== "undefined" ? window : globalThis);
