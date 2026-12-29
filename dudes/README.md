@@ -46,7 +46,7 @@ A Twitch reward has one set price, so each price is its own reward. Under `tiers
 
 Add a **Browser** source to the drawing scene with the address above, width 1920, height 1080. Put it at the **top** of the Sources list, above the overlay. Leave **Shutdown source when not visible** unticked, so a redeem during a break still counts. The gaming scene gets its own source with https://heyladyk.github.io/stream/dudes/?game=1. Both share the same Doodle Dudes.
 
-They stay on a strip above the taskbar: never over the iPad picture or game, the ticker or the chat, and they pass behind doodle notes. Only the big entrance goes above the strip: for a few seconds it covers a bit of the drawing's lower left corner, and in the gaming layout it's on the monitor's edge.
+They stay on a strip above the taskbar: never over the iPad picture or game, the ticker or the chat, and they pass behind doodle notes and the ink bottle's card. They walk in front of the bottle itself, and seldom stop there. Only the big entrance goes above the strip: for a few seconds it covers a bit of the drawing's lower left corner, and in the gaming layout it's on the monitor's edge.
 
 ## Hearing the rewards
 

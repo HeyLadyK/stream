@@ -38,7 +38,7 @@ window.HLK_DUDES = {
   choose: ["body", "face"],   // what viewers pick, besides the accessories below. The arms and legs are the same on everyone
   parts: {
     body: {           // just the shape, with no face, arms or legs
-      "heart":   { file: "", words: ["love"], face: [0, 80, .92] },   // below the dip, so it doesn't show through see-through eyelids
+      "heart":   { file: "art/heart.png", words: ["love"], face: [0, 50, .96], fit: { gap: 78, dy: 58 } },   // the legs close together, so both start behind the point
       "banana":  { file: "", words: ["fruit"] },
       "sun":     { file: "art/sun.png", words: ["sunshine", "sunny"], face: [10, 55, 1.05], fit: { left: 690, right: 1310, gap: 140, dy: 0 } }
     },

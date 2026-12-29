@@ -554,7 +554,7 @@ class Dude {
     if (!this.act && !g && this.mode === "rest") { this.t -= dt; if (this.t <= 0) { hush(this); this.go(); } }
     if (!this.act && !g && this.mode !== "rest" && this.mode !== "nap" && !this.sit) {
       const v = SPEED * (this.glide ? 1.35 : 1) * dt, d = this.to - this.x; this.dir = d < 0 ? -1 : 1;
-      if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } if (this.bed) { this.mode = "nap"; this.tuck(); this.bed.phase = "climb"; } else { this.mode = "rest"; if (telling === this) { this.dir = 1; this.t = HINT; bubble(this); } else this.t = hidden(this.x) ? 5 : rnd(REST[0], REST[1]); } }
+      if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } if (this.bed) { this.mode = "nap"; this.tuck(); this.bed.phase = "climb"; } else { this.mode = "rest"; if (telling === this) { this.dir = 1; this.t = HINT; bubble(this); } else this.t = hidden(this.x) || glass(this.x) ? 5 : rnd(REST[0], REST[1]); } }
       else { this.x += Math.sign(d) * v; if (this.glide) lean = 3; else if (FLOATS) lean = 4; else { this.step += dt * 4.6; const w = Math.sin(this.step); swing = 18 * w; arms = 13 * w; y = -2.5 * Math.abs(Math.cos(this.step)); lean = 1.6 * w; } }
     }
     if (FLOATS && !this.act && !g) { const t = this.bob = (this.bob || Math.random() * 6) + dt * 1.7; y -= 3 + 3 * Math.sin(t); arms += 6 * Math.sin(t + 1); lean += 1.5 * Math.sin(t * .6); }   // a slow bob
@@ -599,12 +599,14 @@ function zs() {   // one Z at a time drifts up from the pile, each from the next
 }
 // a place to stand: away from the others, and not behind a doodle note if there's room elsewhere
 let covered = [];   // [left, right] of each note
+let inkUp = false; const CARD = [740, 906, 236, 140, -2], GLASS = [886, 1036];   // the overlay's ink bottle (../ink-bottle/): its card (middle, size, turn), which they pass behind, and the bottle, which they pass in front of
+const glass = x => inkUp && x > GLASS[0] - 40 && x < GLASS[1] + 40;
 const hidden = x => covered.some(([a, b]) => x > a - 34 && x < b + 34);
 function spot(me) {
   let best = me.x, score = -1e9;
   for (let i = 0; i < 40; i++) {
     const x = rnd(Math.max(LANE.x1, pile() + 40), LANE.x2); let near = 1e9; actors.forEach(o => { if (o !== me && o.mode !== "leave") near = Math.min(near, Math.abs((o.mode === "walk" ? o.to : o.x) - x)); });
-    const s = Math.min(near, 130) - (hidden(x) ? 60 : 0) - (Math.abs(x - me.x) < 90 ? 40 : 0) + Math.random() * 12;
+    const s = Math.min(near, 130) - (hidden(x) ? 60 : glass(x) ? 45 : 0) - (Math.abs(x - me.x) < 90 ? 40 : 0) + Math.random() * 12;
     if (s > score) { score = s; best = x; }
   }
   return best;
@@ -635,19 +637,28 @@ function notes() {
   let raw = "[]"; if (!GAME) try { raw = localStorage.getItem("hlk-doodles") || "[]"; } catch (e) {}
   if (raw === lastNotes) return; lastNotes = raw;
   let list = []; try { list = JSON.parse(raw) || []; } catch (e) {}
-  const box = $("notes"); box.replaceChildren();
-  list.slice(0, 4).forEach((d, i) => { const n = el("div", "note"), t = String(d.text || ""); n.append(el("b", "", i === 0 ? "NOW DRAWING" : i === 3 && list.length > 4 ? `UP NEXT \u00b7 +${list.length - 4} MORE` : "UP NEXT"), el("span", t.length > 60 ? "long" : "", t), el("small", "", "\u2014 " + d.user));
+  const box = $("notes"), room = inkUp ? 2 : 4; box.replaceChildren(); box.classList.toggle("two", inkUp);   // two notes when the ink bottle is beside them, as on the overlay
+  list.slice(0, room).forEach((d, i) => { const n = el("div", "note"), t = String(d.text || ""); n.append(el("b", "", i === 0 ? "NOW DRAWING" : i === room - 1 && list.length > room ? `UP NEXT \u00b7 +${list.length - room} MORE` : "UP NEXT"), el("span", t.length > 60 ? "long" : "", t), el("small", "", "\u2014 " + d.user));
     n._r = ((i * 7 + 3) % 9 - 4) * Math.PI / 180; box.appendChild(n); });
   mask();
 }
 function mask() {
   const box = $("notes"), W = LANE.right, H = LANE.floor + 6 - LANE.top; covered = []; noteBoxes = [];
   let path = `M0 0H${W}V${H}H0Z`;
-  [...box.children].forEach(n => { const w = n.offsetWidth + 6, h = n.offsetHeight + 6, cx = box.offsetLeft + n.offsetLeft + n.offsetWidth / 2, cy = box.offsetTop + n.offsetTop + n.offsetHeight / 2 - LANE.top, c = Math.cos(n._r), s = Math.sin(n._r);
+  const papers = [...box.children].map(n => [box.offsetLeft + n.offsetLeft + n.offsetWidth / 2, box.offsetTop + n.offsetTop + n.offsetHeight / 2, n.offsetWidth, n.offsetHeight, n._r]); if (inkUp) papers.push([...CARD.slice(0, 4), CARD[4] * Math.PI / 180]);
+  papers.forEach(([X, Y, pw, ph, turn]) => { const w = pw + 6, h = ph + 6, cx = X, cy = Y - LANE.top, c = Math.cos(turn), s = Math.sin(turn);
     const ex = (w * Math.abs(c) + h * Math.abs(s)) / 2, ey = (w * Math.abs(s) + h * Math.abs(c)) / 2; noteBoxes.push([cx - ex, cy - ey, cx + ex, cy + ey]);
     const pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => `${(cx + x * c - y * s).toFixed(1)} ${(cy + x * s + y * c).toFixed(1)}`);
     path += `M${pts.join("L")}Z`; covered.push([cx - w / 2, cx + w / 2]); });
   yard.style.clipPath = covered.length ? `path(evenodd, "${path}")` : "";
+}
+
+// Is the ink bottle up? The Worker says so (the overlay asks it the same), and the test page looks at the overlay behind it. No answer: as it was
+function inked(on) { if (on === inkUp) return; inkUp = on; lastNotes = null; notes(); }
+async function askInk() {
+  if (GAME) return; const [at, key] = workerAt();
+  if (at && key) { try { const r = await fetch(`${at}/bottle?key=${encodeURIComponent(key)}`, { cache: "no-store" }), j = r.ok ? await r.json() : {}; if (typeof j.on === "boolean") inked(j.on && (C.inkBottle || {}).on !== false); } catch (e) {} setTimeout(askInk, 20000); return; }
+  if (DEMO) { try { const f = document.querySelector("iframe"); inked(!!f && f.contentDocument.documentElement.classList.contains("inked")); } catch (e) {} setTimeout(askInk, 1000); }
 }
 
 /* ---------- redeems and chat ---------- */
@@ -745,7 +756,7 @@ let ready = false, lastT = 0; const born = Date.now();
 function frame(t) { const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t; [...actors.values()].forEach(a => a.tick(dt)); requestAnimationFrame(frame); }
 const dressAll = () => actors.forEach(a => a.dress());
 async function start() {
-  notes(); setInterval(notes, 1000); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { mask(); actors.forEach(a => a.name()); });
+  askInk(); notes(); setInterval(notes, 1000); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { mask(); actors.forEach(a => a.name()); });
   const all = []; TYPES.forEach(t => Object.entries(PARTS[t] || {}).forEach(([n, d]) => all.push(loadPart(t, n, d.file)))); Object.entries(GEAR).forEach(([n, d]) => all.push(loadPart("gear", n, d.file)));
   all.push(loadPart("extra", "cloud", GAS.cloud), loadPart("extra", "sleeping face", NAP.face), loadPart("extra", "floating Z", NAP.z)); await Promise.all(all);
   change(s => { for (const [k, r] of Object.entries(s.who)) if (isPlain(r) && !r.bye && Date.now() - (r.at || 0) > 60 * 86400000) delete s.who[k]; });   // plain ones nobody has used in two months
