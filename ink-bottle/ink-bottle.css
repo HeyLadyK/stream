@@ -9,10 +9,12 @@
 .inkTag b { display: block; font: 28px/36px "Fontdiner Swanky", sans-serif; color: #c7251b; }
 .inkTag span { display: block; }
 .inkTag .count { font-size: 23px; }
+.inkTag .prize { font-size: 19px; }
 .inkTag .hint { font-size: 18px; color: #5a4a35; }
 .inkTag .hint.long { font-size: 14px; white-space: normal; line-height: 15px; overflow-wrap: anywhere; }
 /* two doodle notes beside it */
-html.inked:not(.desk):not(.gamer) #notes { width: 398px; }
+html.inked:not(.desk):not(.gamer) #notes { width: 390px; gap: 12px; }
+html.inked:not(.desk):not(.gamer) #notes .note { width: 182px; }
 /* gaming layout: a small one at the bottom of the chat, where the bar was */
 html.inked.gamer #chat { padding-bottom: 84px; box-sizing: border-box; }
 .inkBottle.small { left: 1328px; top: 892px; width: 566px; height: 82px; }
