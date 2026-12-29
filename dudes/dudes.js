@@ -327,7 +327,7 @@ const whoRow = m => { const d = el("div", "who"), bar = el("i"), left = Math.max
 let blocked = false;
 function behind() {
   const box = $("menu"), big = HUGE && box.classList.contains("big"), [L, T, W, H] = HUGE || [], hit = big ? pops.filter(([l, t, r, b]) => l < L + W && r > L && t < T + H && b > T) : [], up = big && box.classList.contains("up");
-  box.style.clipPath = hit.length ? `path(evenodd, "M-20 -20H${W + 20}V${H + 20}H-20Z${hit.map(([l, t, r, b]) => `M${l - L - 5} ${t - T - 5}H${r - L - 5}V${b - T - 5}H${l - L - 5}Z`).join("")}")` : "";
+  box.style.clipPath = hit.length ? `path(evenodd, "M-20 -20H${W + 20}V${H + 20}H-20Z${hit.map(([l, t, r, b]) => `M${l - L} ${t - T}H${r - L}V${b - T}H${l - L}Z`).join("")}")` : "";
   if (blocked && !hit.length && S.menus.some(shown)) change(s => s.menus.forEach(m => { if (shown(m)) m.until = Math.max(m.until, Date.now() + Math.min(40000, span(m))); })); blocked = !!(up && hit.length);
 }
 const [MX, MY, MW, MH] = (GAME ? D.menuBoxInGame : D.menuBox) || [6, 10, 190, 800]; let drawn = "";

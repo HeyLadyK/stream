@@ -2,8 +2,8 @@
    Streamer.bot address come from ../config.js. Refresh the source in OBS after a change. */
 window.HLK_DUDES = {
   // ---------- BEING TRIED OUT ----------
-  // These count on the test page only, in place of the same settings below. Lady K says yes: move them down there and empty this.
-  testOnly: { menuBig: true, menuSeconds: 120, menuNextSeconds: 60, menuLateSeconds: 15, menuLateMinutes: 3 },
+  // Settings written here count on the test page only, in place of the same ones below. Once Lady K says yes, move them down there.
+  testOnly: {},
 
   // ---------- WHO GETS ONE ----------
   // free: true gives everyone a plain Doodle Dude the first time they chat. He's remembered, and comes back on later streams
@@ -102,11 +102,11 @@ window.HLK_DUDES = {
   menuTitle: "Customize your dude",
   menuHow: "Type the numbers you want in chat, like {eg}.",   // {eg} becomes numbers that are on the menu
   menuDone: "Type done when you're finished",   // the big line: he only changes once they type done, or when their time is up
-  menuSeconds: 60,                 // how long it stays up for someone who hasn't picked anything yet
+  menuSeconds: 120,                // how long it stays up for someone who hasn't picked anything yet
   menuNextSeconds: 60,             // how long they get after each pick
-  menuLateSeconds: 8,              // more picks still count this long after it closes, because viewers see the stream a few seconds late
-  menuLateMinutes: 0,              // picked nothing before it closed? Their numbers still count this long, and bring the menu back up. Then the points go back
-  menuBig: false,                  // true: a redeemed menu comes up big, over the drawing, so it can be read on a phone. !menu stays small at the side
+  menuLateSeconds: 15,             // more picks still count this long after it closes, because viewers see the stream a few seconds late
+  menuLateMinutes: 3,              // picked nothing before it closed? Their numbers still count this long, and bring the menu back up. Then the points go back
+  menuBig: true,                   // true: a redeemed menu comes up big, over the drawing, so it can be read on a phone. !menu stays small at the side
   menuBigBox: [68, 30, 1114, 800], // left, top, width, height of the big one. It ends above the ones walking along the bottom
   menuBigBoxInGame: [110, 30, 1114, 800],
   menuNames: 3,                    // this many viewers can pick from it at once. Any more wait for a place
