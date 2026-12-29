@@ -311,18 +311,23 @@ function grid(counts, W, H) {
     if (y + tall <= H || cell <= 70) return { cell, high, spots };
   }
 }
-function drawBig(box, up, more, list, own, eg) {
-  const [L, T, W, H] = HUGE, solo = up.length === 1 ? picksOf(up[0]) : [], top = el("div", "top" + (up.length > 1 ? " many" : "")), foot = el("div", "foot"), kids = [top, foot];
-  Object.assign(box.style, { left: L + "px", top: T + "px", width: W + "px", height: H + "px" }); top.append(el("h1", "", D.menuTitle || "Customize your dude"));
-  up.forEach(m => top.append(whoRow(m))); foot.append(el("p", "how", (D.menuHow || "Type the numbers you want in chat, like {eg}.").replace("{eg}", eg))); if (more) foot.append(el("p", "next", "+ " + more + " waiting")); foot.append(el("p", "end", D.menuDone || "Type done when you're finished"));
-  const kinds = [...[...PICK, "gear"].map(t => [t, HEADS[t] || t, list.filter(x => x.t === t && !x.only)]), ...own.map(m => ["body", up.length > 1 ? "Only for " + m.only : "Only for you", list.filter(x => x.only === m.only)])].filter(k => k[2].length);
+const LOOKBIG = !!HUGE && D.lookBig !== false;   // !menu comes up in the same big layout
+function drawBig(box, up, more, list, own, eg, look) {
+  const [L, T, W, H] = HUGE, solo = up.length === 1 ? picksOf(up[0]) : [], top = el("div", "top" + (up.length > 1 || (look && Object.keys(TIERS).filter(q => list.some(x => x.q === q)).length > 1) ? " many" : "")), foot = el("div", "foot"), kids = [top, foot];
+  Object.assign(box.style, { left: L + "px", top: T + "px", width: W + "px", height: H + "px" }); top.append(el("h1", "", (look && D.lookTitle) || D.menuTitle || "Customize your dude"));
+  const sold = look ? Object.keys(TIERS).filter(q => list.some(x => x.q === q)) : [null];   // someone only looking sees every reward with its cost, and how to get one
+  if (look) { sold.forEach(q => top.append(timed(TIERS[q].reward, TIERS[q].cost ? TIERS[q].cost.toLocaleString("en-US") + " channel points" : "", look, LOOK))); foot.append(el("p", "how", howToGet())); }
+  else { up.forEach(m => top.append(whoRow(m))); foot.append(el("p", "how", (D.menuHow || "Type the numbers you want in chat, like {eg}.").replace("{eg}", eg))); if (more) foot.append(el("p", "next", "+ " + more + " waiting")); foot.append(el("p", "end", D.menuDone || "Type done when you're finished")); }
+  const kinds = [...sold.flatMap((q, n) => [...PICK, "gear"].map(t => [t, (HEADS[t] || t) + (n && TIERS[q].cost ? ", " + TIERS[q].cost.toLocaleString("en-US") : ""), list.filter(x => x.t === t && !x.only && (!q || x.q === q))])), ...own.map(m => ["body", up.length > 1 ? "Only for " + m.only : "Only for you", list.filter(x => x.only === m.only)])].filter(k => k[2].length);
   const g = grid(kinds.map(k => k[2].length), W - 10 - 28, H - 10 - 112 - 76 - 20); box.style.setProperty("--cell", g.cell + "px");
   kinds.forEach(([t, head, its], n) => { const at = g.spots[n], h = el("h2", "", head), put = (e, x, y) => Object.assign(e.style, { left: 14 + x + "px", top: 112 + 12 + y + "px" }); put(h, at.x, at.y); h.style.width = at.w + "px"; kids.push(h);
     its.forEach((x, i) => { const word = (t === "gear" && GEAR[x.name].menu) || titled(x.name), d = el("div", "it" + (solo.includes(titled(x.name)) ? " on" : "")), name = el("span", "", word); put(d, ...at.cells[i]); d.style.width = g.cell + "px"; d.style.height = g.high + "px";
       name.style.fontSize = Math.min(g.cell * .2, (g.cell - 10) / (word.length * .41)).toFixed(1) + "px"; d.append(el("b", "", x.n), thumb(t, x), name); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); kids.push(d); }); });
   box.replaceChildren(...kids); behind();
 }
-const whoRow = m => { const d = el("div", "who"), bar = el("i"), left = Math.max(0, m.until - Date.now()); d.append(el("b", "", m.name), el("span", "", m.note || picksOf(m).join(", ") || "picking\u2026"), bar); bar.style.setProperty("--from", Math.min(1, left / span(m))); bar.style.animationDuration = left + "ms"; return d; };
+const timed = (name, note, until, long) => { const d = el("div", "who"), bar = el("i"), left = Math.max(0, until - Date.now()); d.append(el("b", "", name), el("span", "", note), bar); bar.style.setProperty("--from", Math.min(1, left / long)); bar.style.animationDuration = left + "ms"; return d; };
+const whoRow = m => timed(m.name, m.note || picksOf(m).join(", ") || "picking\u2026", m.until, span(m));
+const howToGet = () => (D.lookHow || "To dress yours up, redeem {reward} with channel points. Then type your numbers in chat.").replace("{reward}", (TIERS[BASIC] || {}).reward || "it");
 // An alert's card comes up over the drawing too. It stays in front: the big menu has a gap where the card is, and whoever is picking gets time back after
 let blocked = false;
 function behind() {
@@ -336,9 +341,9 @@ function draw(up, more = 0, look = 0) {
   Object.assign(box.style, { left: MX + "px", top: MY + "px", width: MW + "px" }); const solo = up.length === 1 ? picksOf(up[0]) : [], kids = [el("h1", "", (look && D.lookTitle) || D.menuTitle || "Customize your dude")], q = up.length ? up[0].q : null, list = q ? [...ITEMS.filter(x => x.q === q), ...mine] : ITEMS;
   up.forEach(m => kids.push(whoRow(m)));
   const eg = PICK.concat("gear").map(t => list.filter(x => x.t === t && !x.only && !(t === "gear" && forSubs(x.name)))).filter(l => l.length).map(l => l[Math.min(1, l.length - 1)].n).join("\u00a0");
-  box.classList.toggle("big", !!(HUGE && up.length)); if (HUGE && up.length) return drawBig(box, up, more, list, mine, eg); box.style.height = ""; box.style.clipPath = "";
+  const huge = up.length ? !!HUGE : LOOKBIG; box.classList.toggle("big", huge); if (huge) return drawBig(box, up, more, list, mine, eg, up.length ? 0 : look); box.style.height = ""; box.style.clipPath = "";
   if (more) kids.push(el("p", "next", "+ " + more + " more waiting"));
-  kids.push(el("p", "how", (look ? D.lookHow || "Redeem with channel points, then type your numbers in chat." : D.menuHow || "Type the numbers you want in chat, like {eg}.").replace("{eg}", eg)));
+  kids.push(el("p", "how", (look ? howToGet() : D.menuHow || "Type the numbers you want in chat, like {eg}.").replace("{eg}", eg)));
   if (!look) kids.push(el("p", "end", D.menuDone || "Type done when you're finished"));
   Object.keys(TIERS).forEach(tier => { if (look && list.some(x => x.q === tier)) kids.push(el("h3", "", TIERS[tier].reward), el("p", "cost", TIERS[tier].cost ? TIERS[tier].cost.toLocaleString("en-US") + " points" : ""));
    [...[...PICK, "gear"].map(t => [t, HEADS[t] || t, x => x.t === t && !x.only]), ...mine.map(m => ["body", up.length > 1 ? "Only for " + m.only : "Only for you", x => x.only === m.only])].forEach(([t, head, ok]) => { const its = list.filter(x => ok(x) && x.q === tier); if (!its.length) return; kids.push(el("h2", "", head));

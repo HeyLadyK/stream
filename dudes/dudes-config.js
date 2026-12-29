@@ -3,7 +3,7 @@
 window.HLK_DUDES = {
   // ---------- BEING TRIED OUT ----------
   // Settings written here count on the test page only, in place of the same ones below. Once Lady K says yes, move them down there.
-  testOnly: {},
+  testOnly: { lookBig: true },
 
   // ---------- WHO GETS ONE ----------
   // free: true gives everyone a plain Doodle Dude the first time they chat. He's remembered, and comes back on later streams
@@ -106,7 +106,7 @@ window.HLK_DUDES = {
   menuNextSeconds: 60,             // how long they get after each pick
   menuLateSeconds: 15,             // more picks still count this long after it closes, because viewers see the stream a few seconds late
   menuLateMinutes: 3,              // picked nothing before it closed? Their numbers still count this long, and bring the menu back up. Then the points go back
-  menuBig: true,                   // true: a redeemed menu comes up big, over the drawing, so it can be read on a phone. !menu stays small at the side
+  menuBig: true,                   // true: a redeemed menu comes up big, over the drawing, so it can be read on a phone
   menuBigBox: [68, 30, 1114, 800], // left, top, width, height of the big one. It ends above the ones walking along the bottom
   menuBigBoxInGame: [110, 30, 1114, 800],
   menuNames: 3,                    // this many viewers can pick from it at once. Any more wait for a place
@@ -114,7 +114,8 @@ window.HLK_DUDES = {
   // pick from it, and a redeemed menu always comes first. Lady K and her mods skip the wait between two.
   lookCommand: "!menu",
   lookTitle: "Doodle Dudes menu",
-  lookHow: "Redeem one with channel points, then type your numbers in chat.",
+  lookHow: "To dress yours up, redeem {reward} with channel points. Then type your numbers in chat.",   // {reward} becomes the reward's name
+  lookBig: false,                  // true: it comes up as big as a redeemed one. false: small at the side
   lookSeconds: 45,                 // how long it stays up
   lookCooldownMinutes: 3,          // how long after it closes before chat can bring it up again
   menuBox: [6, 10, 190, 840],      // left, top, width, tallest it may get: the strip left of the drawing
