@@ -503,7 +503,7 @@ window.HLK = {
   },
   credits: {
     shop: "heyladyk-shop.fourthwall.com",
-    nextShow: "Next show: Friday, Saturday and Sunday at 7 AM Pacific. Follow so you don't miss it.",   // !nextshow in chat puts a real date in its place
+    nextShow: "Next show: Friday at 6 AM, Saturday and Sunday at 7 AM Pacific. Follow so you don't miss it.",   // !nextshow in chat puts a real date in its place
     topChatters: 5,
     speed: 30,                 // pixels a second
     holdSeconds: 40,           // the thank-you card stays this long, then the credits roll again with the latest names

@@ -219,7 +219,7 @@
   function nextShowLine() {
     const s = T.settings().nextShow; if (s === "off") return "";
     if (s) return /^next/i.test(s) ? s : `Next show: ${s}`;
-    return CR.nextShow ?? "Next show: Friday, Saturday and Sunday at 7 AM Pacific. Follow so you don't miss it.";
+    return CR.nextShow ?? "Next show: Friday at 6 AM, Saturday and Sunday at 7 AM Pacific. Follow so you don't miss it.";
   }
   function buildCredits() {
     const n = DEMO ? demoNight() : (T.night() || {}), reel = $("reel"); reel.textContent = "";
