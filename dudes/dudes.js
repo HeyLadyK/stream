@@ -246,7 +246,8 @@ function menuRead(text, tier = BASIC, k = "") {   // "2 5 8", "face 2, hat 1", "
     const its = [...ITEMS, ...ownItem(k)].filter(x => x.t === (n === w[i] && g ? g : x.t)), own = its.filter(x => x.q === tier), hit = own.find(x => x.n === +n) || (g && own[+n - 1]) || its.find(x => x.n === +n); out.push(hit ? titled(hit.name) : "?" + n);   // "face 5" and "face 2" can both mean the second face
   }
   let got = read4(out.join(" "), SMALL, k);
-  if (SHOES.length && got.left && !got.parts.body) got = read4(out.map((x, i) => PARTS.legs[x + " shoes"] && !SHOES.includes(out[i + 1]) ? x + " shoes" : x).join(" "), SMALL, k);   // "pink" is the pink shoes, "pink donut" isn't
+  const bodied = w => VOCAB.some(v => v.t === "body" && v.w === squash(w || ""));
+  if (SHOES.length && got.left) got = read4(out.map((x, i) => PARTS.legs[x + " shoes"] && !SHOES.includes(out[i + 1]) && !bodied(out[i + 1]) ? x + " shoes" : x).join(" "), SMALL, k);   // "pink" is the pink shoes, "pink donut" isn't
   const many = got.said.length + (got.reroll ? 1 : 0);
   return (many || done) && (!got.left || (many > 1 && got.left === 1)) ? { ...got, done } : null;
 }
@@ -301,7 +302,7 @@ function draw(up, more = 0, look = 0) {
   Object.keys(TIERS).forEach(tier => { if (look && list.some(x => x.q === tier)) kids.push(el("h3", "", TIERS[tier].reward), el("p", "cost", TIERS[tier].cost ? TIERS[tier].cost.toLocaleString("en-US") + " points" : ""));
    [...[...PICK, "gear"].map(t => [t, HEADS[t] || t, x => x.t === t && !x.only]), ...mine.map(m => ["body", up.length > 1 ? "Only for " + m.only : "Only for you", x => x.only === m.only])].forEach(([t, head, ok]) => { const its = list.filter(x => ok(x) && x.q === tier); if (!its.length) return; kids.push(el("h2", "", head));
     its.forEach(x => { const d = el("div", "it" + (solo.includes(titled(x.name)) ? " on" : "")), th = el("div", "th"), i = el("img"), [x1, y1, x2, y2] = BOX[t + "/" + x.name], z = 1 / Math.max(x2 - x1, y2 - y1, 300); i.alt = ""; i.src = PIC[t + "/" + x.name];
-      Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); th.append(i); d.append(el("b", "", x.n), th, el("span", ...(w => [w.length > 13 ? "long two" : w.length > 9 ? "long" : "", w])((t === "gear" && GEAR[x.name].menu) || titled(x.name)))); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); kids.push(d); }); }); });
+      Object.assign(i.style, { width: U * z * 100 + "%", left: 50 - (x1 + x2) / 2 * z * 100 + "%", top: 50 - (y1 + y2) / 2 * z * 100 + "%" }); th.append(i); d.append(el("b", "", x.n), th, el("span", ...(w => [w.length > 13 ? "long two" : w.length > 8 ? "long" : "", w])((t === "gear" && GEAR[x.name].menu) || titled(x.name)))); if (t === "gear" && forSubs(x.name)) d.append(el("em", "", "subs")); kids.push(d); }); }); });
   box.replaceChildren(...kids); let h = 50; do box.style.setProperty("--row", h + "px"); while (box.offsetHeight > MH && (h -= 2) >= 20);   // more parts: smaller rows, so it always fits
 }
 // The Worker can give the points back when nothing was picked, and tick the redeem off when something was
