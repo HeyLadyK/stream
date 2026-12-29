@@ -125,8 +125,8 @@ test("before she signs in again: nothing is refused, and the page says what's mi
   w.oldSignIn = false; await signIn("/twitch/connect"); p = await page(); assert.match(p, /followers only: on/); assert.equal(w.rewards.length, 4, "her rewards stay"); await redeem(CUST, "33", ""); assert.equal((await cards()).length, 1);
   await press("dudes-on"); assert.equal((await (await go("/dude?key=" + KEY + "&id=33")).json()).customize, true, "the button counts right away");
 });
-test("the Doodle Dudes line starts off", async t => {
-  const { go } = await set(t); const m = TALK.messages.find(x => x.id === "dudes"); assert.equal(m.on, false); const p = await (await go("/perks?key=" + KEY)).text(); assert.match(p, /msg-on-dudes/); assert.ok(p.includes(m.text));
+test("the Doodle Dudes line starts on (Lady K okayed it Dec 29), with a button to turn it off", async t => {
+  const { go } = await set(t); const m = TALK.messages.find(x => x.id === "dudes"); assert.equal(m.on, true); const p = await (await go("/perks?key=" + KEY)).text(); assert.match(p, /msg-off-dudes/); assert.ok(p.includes(m.text));
 });
 test("a reward already made by hand is reported, not duplicated", async t => {
   const { w, press } = await set(t, { made: false }); w.taken = PERKS.rewards.grow.title; assert.match(await press("make"), /Grow my dude: not made \(a reward with that name/);
@@ -193,9 +193,9 @@ test("the bot's messages take turns, skip what's off, and each has its own butto
   const { w, e, press, past } = await set(t, { on: false }); w.live = { id: "s1", started: Date.now() - HOUR }; const line = id => TALK.messages.find(m => m.id === id);
   await press("bot-on"); const go = async () => { past("last_post", 16 * 60000); heard(e); return tick(e); };
   heard(e); await tick(e); await go(); await go(); await go();
-  assert.deepEqual(w.said, [line("socials").text, line("shop").text, line("subs").text, line("socials").text], "tips and Doodle Slots start off");
+  assert.deepEqual(w.said, [line("socials").text, line("shop").text, line("subs").text, line("dudes").text], "tips and Doodle Slots start off");
   await press("msg-on-tips"); await press("msg-off-shop"); await press("msg-on-slots"); w.said.length = 0; await go(); await go(); await go(); await go();
-  assert.deepEqual(w.said, [line("tips").text, line("subs").text, line("slots").text, line("socials").text]);
+  assert.deepEqual(w.said, [line("socials").text, line("tips").text, line("subs").text, line("slots").text]);
   for (const m of TALK.messages) await press("msg-off-" + m.id); assert.equal(await go(), "every message is off"); assert.equal(w.said.length, 4);
 });
 test("the subs message points to !perks only once the perks are on", async t => {
