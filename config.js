@@ -196,7 +196,8 @@ window.HLK = {
   // It takes the Atomic Chat Reactor's place once the Worker answers. While live, "!bottle off" brings the bar back.
   inkBottle: {
     on: true,             // false: never show it, and keep the old bar
-    art: "",              // Lady K's empty bottle: a see-through PNG with the inside of the glass left clear, such as "ink-bottle/bottle.png". "" shows a stand-in
+    fullShare: 0.985,     // how full the body and neck look at the last drop (1 is right up to the top of the neck)
+    art: "ink-bottle/bottle.png",   // Lady K's own bottle (Dec 29). Was "", the stand-in. Her empty bottle: a see-through PNG with the inside of the glass left clear, such as "ink-bottle/bottle.png". "" shows a stand-in
     splashArt: "",        // optional: her ink splash, a see-through PNG. "" shows a stand-in
     ink: "#17161f", inkLine: "#5a5876",   // the ink, and the line along its top
     glass: "#e9f1ea",     // the tint inside the glass. "" for none

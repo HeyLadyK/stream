@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>ink levels</title>
+<style>body{margin:0;background:url(../art/paint/wall.jpg) #6b5a2a;font:16px monospace;color:#fff}.row{display:flex;gap:18px;align-items:flex-end;padding:14px 18px}.cell{text-align:center}.cell span{display:block;text-shadow:0 1px 2px #000}</style>
+<div id="out"></div>
+<script src="../config.js?v=75"></script>
+<script src="../ink-bottle/ink-bottle.js?v=2"></script>
+<script>
+const C = window.HLK.inkBottle, out = document.getElementById("out");
+const sizes = [["drawing", 150, 146, 40], ["gaming", 64, 62, 16], ["winner", 200, 190, 4]];
+for (const [name, w, h, head] of sizes) { const row = document.createElement("div"); row.className = "row"; out.appendChild(row);
+  for (const n of [0, 1, 20, 39, 40]) { const b = HLKInk.Bottle({ width: w, height: h, headroom: head, art: "../" + C.art, standIn: "../ink-bottle/bottle-stand-in.svg", splashArt: "", splashStandIn: "../ink-bottle/splash-stand-in.svg",
+      ink: C.ink, inkLine: C.inkLine, glass: C.glass, fullShare: C.fullShare, insideBox: [.15, .3, .85, .92], dropMs: 1400, splashMs: 2600 });
+    b.set(n / 40); const c = document.createElement("div"); c.className = "cell"; c.appendChild(b.el); const t = document.createElement("span"); t.textContent = name + " " + n; c.appendChild(t); row.appendChild(c); } }
+</script>
