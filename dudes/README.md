@@ -76,4 +76,6 @@ A body that isn't drawn on the guide lines gets a `face` (right, down, size) to 
 
 A new pair of shoes is a whole leg with its shoe on, drawn over a copy of the leg so it sits in the same place. Give it the same turn and size as `leg.png`, then one line under `legs` in `dudes-config.js`. New shades (`slot: "eyes"`) and bow ties (`slot: "neck"`) are one line each under `gear`; he wears one of each kind at a time.
 
-`leg.png` is her leg and white shoe: turned 4 degrees so the sole is flat, at 0.27 of its size, with the sole on the FEET line and the top hidden behind the body. The page measures the bottom of the shoe and lifts a swinging leg as much as it needs, so a toe never dips into the taskbar.
+`leg.png` is her leg and white shoe: turned 4 degrees so the sole is flat, at 0.27 of its size, with the sole on the FEET line and the top hidden behind the body. The page measures the bottom of the shoe and lifts a swinging leg as much as it needs, so a toe never dips into the taskbar. The plain black top runs on a little further up behind the body than in the drawing, so it stays hidden whichever way he walks. A new pair of shoes needs the same.
+
+Turning around: the body, the face and what he wears stay as drawn. Only the legs and shoes turn to point the way he walks, one foot after the other, in `turnSeconds`. `flip: true` in `dudes-config.js` mirrors all of him at once instead.

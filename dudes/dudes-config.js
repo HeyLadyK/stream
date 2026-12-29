@@ -156,6 +156,8 @@ window.HLK_DUDES = {
   most: 12,              // Doodle Dudes on screen at once; one more sends off a quiet plain one first
   waveSeconds: 3,        // how long he waves when he first comes out, once each time. 0: he doesn't
   walkSpeed: 36,         // pixels a second
+  flip: false,           // turning around: false keeps the body, face and accessories as drawn and turns only the legs and shoes. true mirrors all of him, as before
+  turnSeconds: 0.4,      // how long a turn takes
   restSeconds: [9, 26],  // how long he stands around between strolls (shortest, longest)
   hopHeight: 22,
   quietMinutes: 120      // he strolls off after this long without a word from his viewer, and comes back when they chat

@@ -15,7 +15,7 @@ const ONLY = D.onlyDrawn !== false && (!DEMO || /[?&]drawn=1\b/.test(location.se
 if (ONLY) [...Object.values(D.parts || {}), D.gear || {}].forEach(set => Object.keys(set).forEach(n => { if (!set[n].file) delete set[n]; }));
 const GEAR = D.gear || {}, FEET = 0.94;
 const SIZE = GAME ? D.sizeInGame || 150 : D.size || 170;
-const HOP = Math.max(0, D.hopHeight == null ? 22 : D.hopHeight), SPEED = D.walkSpeed || 36, REST = D.restSeconds || [9, 26], WAVE = D.waveSeconds == null ? 3 : D.waveSeconds;
+const HOP = Math.max(0, D.hopHeight == null ? 22 : D.hopHeight), SPEED = D.walkSpeed || 36, REST = D.restSeconds || [9, 26], FLIP = D.flip === true, TURN = Math.max(.05, D.turnSeconds || .4), WAVE = D.waveSeconds == null ? 3 : D.waveSeconds;
 const MOST = Math.max(1, D.most || 10), QUIET = (D.quietMinutes || 120) * 60000;
 
 /* ---------- where they may walk: along the top of the taskbar, left of the ticker and chat ---------- */
@@ -437,7 +437,7 @@ const px = n => n.toFixed(2) + "px";
 class Dude {
   constructor(k, x) {
     this.k = k; this.x = x; this.y = 0; this.lift = 0; this.sit = 0;   // lift: how far up the pile he is. sit: 0 standing, 1 sitting asleep
-    this.dir = 1; this.mode = "walk"; this.t = 0; this.step = Math.random() * 6; this.hops = 0; this.hopT = 0; this.lastHop = 0;
+    this.dir = 1; this.way = null; this.pace = 0; this.mode = "walk"; this.t = 0; this.step = Math.random() * 6; this.hops = 0; this.hopT = 0; this.lastHop = 0;
     this.node = el("div", "dude"); this.fig = el("div", "fig"); this.tag = el("div", "tag"); this.node.append(this.fig, this.tag); yard.appendChild(this.node); this.dress(); this.go();
   }
   rec() { return S.who[this.k] || { n: this.k }; }
@@ -476,7 +476,7 @@ class Dude {
   nod(now) {
     hush(this); this.quiet(); this.hops = 0; BED.push(this); const [x, h, dir] = nest(BED.length - 1); this.bed = { phase: "go", t: 0 };
     if (!now) { this.mode = "walk"; this.to = x; return; }
-    this.mode = "nap"; this.x = x; this.lift = h; this.dir = dir; this.sit = 1; this.tuck(); this.bed.phase = "asleep"; this.node.classList.add("nap"); this.dress();
+    this.mode = "nap"; this.x = x; this.lift = h; this.dir = dir; this.way = null; this.sit = 1; this.tuck(); this.bed.phase = "asleep"; this.node.classList.add("nap"); this.dress();
   }
   tuck() { const i = BED.indexOf(this); $("bed").appendChild(this.node); this.node.style.zIndex = NEST.z[i]; Object.assign(this.bed, { t: 0, x0: this.x, h0: this.lift, to: nest(i) }); }
   move() { if (this.bed.phase === "go") { this.to = nest(BED.indexOf(this))[0]; return; } this.bed.next = true; }   // someone under him got up: he comes down into that place
@@ -545,7 +545,7 @@ class Dude {
   }
   tick(dt) {
     if (this.words) this.chat(); if (this.mode === "nap") this.nap(dt); else if (this.sit || this.lift) { this.sit = Math.max(0, this.sit - dt / .9); this.lift = Math.max(0, this.lift - dt * 110); }
-    let y = 0, swing = 0, arms = 0, lean = 0, big = 1;
+    let y = 0, swing = 0, arms = 0, lean = 0, big = 1, steps = false;
     if (this.act) { const [h, s] = this.turn(dt); y = -h; big = s; this.step += dt * 1.6; if (this.act) { arms = 5 * Math.sin(this.step); lean = .8 * Math.sin(this.step * .7); this.tag.style.top = LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - 38 + "px"; } } const u = this.u, f = this.f, g = this.gas; let bend = 0;
     if (g) {
       if (!g.t && Date.now() - g.at > 3000) this.calm(true);   // the page was asleep, and the sound is long over
@@ -560,9 +560,13 @@ class Dude {
     }
     if (!this.act && !g && this.mode === "rest") { this.t -= dt; if (this.t <= 0) { hush(this); this.go(); } }
     if (!this.act && !g && this.mode !== "rest" && this.mode !== "nap" && !this.sit) {
-      const v = SPEED * (this.glide ? 1.35 : 1) * dt, d = this.to - this.x; this.dir = d < 0 ? -1 : 1;
+      const v = SPEED * (this.glide ? 1.35 : 1) * dt * (FLIP ? 1 : Math.max(.2, this.pace)), d = this.to - this.x; this.dir = d < 0 ? -1 : 1;
       if (Math.abs(d) <= v) { this.x = this.to; if (this.mode === "leave") { this.remove(); return; } if (this.bed) { this.mode = "nap"; this.tuck(); this.bed.phase = "climb"; } else { this.mode = "rest"; if (telling === this) { this.dir = 1; this.t = HINT; bubble(this); } else this.t = hidden(this.x) || glass(this.x) ? 5 : rnd(REST[0], REST[1]); } }
-      else { this.x += Math.sign(d) * v; if (this.glide) lean = 3; else if (FLOATS) lean = 4; else { this.step += dt * 4.6; const w = Math.sin(this.step); swing = 18 * w; arms = 13 * w; y = -2.5 * Math.abs(Math.cos(this.step)); lean = 1.6 * w; } }
+      else { this.x += Math.sign(d) * v; if (this.glide) lean = 3; else if (FLOATS) lean = 4; else { this.step += dt * 4.6; steps = true; const w = Math.sin(this.step); swing = 18 * w; arms = 13 * w; y = -2.5 * Math.abs(Math.cos(this.step)); lean = 1.6 * w; } }
+    }
+    if (!FLIP && !this.act && !g) {   // he starts and stops softly, and leans a little into the way he walks
+      this.pace = Math.max(0, Math.min(1, this.pace + (steps ? dt : -dt) / .35)); const k = this.pace;
+      if (steps) { swing *= k; arms *= k; y *= k; lean = (lean + 2.5) * k; } else if (k && this.mode === "rest" && !this.sit) { const w = Math.sin(this.step); swing = 18 * w * k; arms = 13 * w * k; y = -2.5 * Math.abs(Math.cos(this.step)) * k; lean = (1.6 * w + 2.5) * k; }
     }
     if (FLOATS && !this.act && !g) { const t = this.bob = (this.bob || Math.random() * 6) + dt * 1.7; y -= 3 + 3 * Math.sin(t); arms += 6 * Math.sin(t + 1); lean += 1.5 * Math.sin(t * .6); }   // a slow bob
     let up = 0; const room = Math.max(5, Math.min(HOP, this.tagY - 2));
@@ -573,12 +577,18 @@ class Dude {
       const h = this.hello += dt, e = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }; wave = e(h / .6) * (1 - e((h - WAVE + .6) / .6)); sway = 14 * Math.sin(Math.max(0, h - .5) * 6); if (h >= WAVE) this.hello = null;
     }
     this.node.style.transform = `translate(${this.x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-    this.fig.style.transform = `scale(${(this.dir * big).toFixed(4)}, ${big.toFixed(4)})`;
-    this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, ${px(-dip(swing, this.sole) * u * (1 - s))}) rotate(${(swing - 84 * s).toFixed(1)}deg)`;
-    this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, ${px(-dip(-swing, this.sole) * u * (1 - s))}) rotate(${(-swing - 70 * s).toFixed(1)}deg)`;
-    this.torso.style.transform = `translate(${px(-130 * bend * u)}, ${px(f.dy * u)}) rotate(${lean.toFixed(1)}deg)`;
-    this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u)}, 0) rotate(${((-arms - 55 * up + 22 * bend + 95 * s) * (1 - wave) + (sway - 98) * wave).toFixed(1)}deg)`;
-    this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u)}, 0) rotate(${(-arms + 55 * up - 22 * bend - 95 * s).toFixed(1)}deg) scaleX(-1)`;
+    // Turning around: the body, the face and what he wears stay as drawn, and only the legs and shoes turn, one foot after the other.
+    // side goes softly from -1 (left) to 1 (right). flip: true in dudes-config.js mirrors all of him at once instead
+    const soft = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); };
+    this.way = FLIP || this.way == null ? this.dir : this.way + Math.max(-2 * dt / TURN, Math.min(2 * dt / TURN, this.dir - this.way)); const turned = (this.way + 1) / 2, side = FLIP ? 1 : soft(turned) * 2 - 1;
+    const foot = late => { if (FLIP) return ""; const k = soft(turned * 1.5 - late) * 2 - 1; return ` scaleX(${((k < 0 ? -1 : 1) * Math.max(.5, Math.abs(k))).toFixed(3)})`; };
+    this.fig.style.transform = `scale(${((FLIP ? this.dir : 1) * big).toFixed(4)}, ${big.toFixed(4)})`;
+    this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, ${px(-dip(swing, this.sole) * u * (1 - s))})${foot(0)} rotate(${(swing - 84 * s).toFixed(1)}deg)`;
+    this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, ${px(-dip(-swing, this.sole) * u * (1 - s))})${foot(.5)} rotate(${(-swing - 70 * s).toFixed(1)}deg)`;
+    if (!FLIP) { this.legNear.style.zIndex = side < 0 ? 0 : 1; this.legFar.style.zIndex = side < 0 ? 1 : 0; this.torso.style.zIndex = 2; }   // the front foot is on top
+    this.torso.style.transform = `translate(${px(-130 * bend * side * u)}, ${px(f.dy * u)}) rotate(${(lean * side).toFixed(1)}deg)`;
+    this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u)}, 0) rotate(${((-arms * side - 55 * up + 22 * bend + 95 * s) * (1 - wave) + (sway - 98) * wave).toFixed(1)}deg)`;
+    this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u)}, 0) rotate(${(-arms * side + 55 * up - 22 * bend - 95 * s).toFixed(1)}deg) scaleX(-1)`;
     const inn = Math.max(0, Math.min(1, 1 + this.x / (SIZE / 2)));   // the name stays readable at the edges, and slides off with him when he goes
     this.tag.style.left = Math.max(0, this.half + 4 - this.x) * inn + Math.min(0, LANE.right - 6 - this.half - this.x) + "px";
   }
