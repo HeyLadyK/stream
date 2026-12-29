@@ -40,7 +40,8 @@ window.HLK_DUDES = {
     body: {           // just the shape, with no face, arms or legs
       "heart":   { file: "art/heart.png", words: ["love"], face: [0, 50, .96], fit: { gap: 78, dy: 58 } },   // the legs close together, so both start behind the point
       "banana":  { file: "", words: ["fruit"] },
-      "sun":     { file: "art/sun.png", words: ["sunshine", "sunny"], face: [10, 55, 1.05], fit: { left: 690, right: 1310, gap: 140, dy: 0 } }
+      "sun":     { file: "art/sun.png", words: ["sunshine", "sunny"], face: [10, 55, 1.05], fit: { left: 690, right: 1310, gap: 140, dy: 0 } },
+      "donut":   { file: "art/donut.png", words: ["doughnut"], face: [25, 385, .64], fit: { gap: 115, dy: -40 } }   // the face sits on the icing below the hole, so the hole stays open
     },
     face: {
       "sad":     { file: "art/sad.png", words: ["crying", "tears"] },
