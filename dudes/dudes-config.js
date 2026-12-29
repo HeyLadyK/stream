@@ -3,7 +3,7 @@
 window.HLK_DUDES = {
   // ---------- BEING TRIED OUT ----------
   // Settings written here count on the test page only, in place of the same ones below. Once Lady K says yes, move them down there.
-  testOnly: { lookBig: true },
+  testOnly: {},
 
   // ---------- WHO GETS ONE ----------
   // free: true gives everyone a plain Doodle Dude the first time they chat. He's remembered, and comes back on later streams
@@ -115,7 +115,7 @@ window.HLK_DUDES = {
   lookCommand: "!menu",
   lookTitle: "Doodle Dudes menu",
   lookHow: "To dress yours up, redeem {reward} with channel points. Then type your numbers in chat.",   // {reward} becomes the reward's name
-  lookBig: false,                  // true: it comes up as big as a redeemed one. false: small at the side
+  lookBig: true,                   // true: it comes up as big as a redeemed one. false: small at the side
   lookSeconds: 45,                 // how long it stays up
   lookCooldownMinutes: 3,          // how long after it closes before chat can bring it up again
   menuBox: [6, 10, 190, 840],      // left, top, width, tallest it may get: the strip left of the drawing
