@@ -42,20 +42,20 @@
     return { top, bottom: bottom + 1, at(share) { let left = all * Math.min(1, Math.max(0, share)); for (let y = bottom; y >= top; y--) { if (left <= row[y]) return y + 1 - left / (row[y] || 1); left -= row[y]; } return top; } };
   }
 
-  const picture = src => new Promise(done => { if (!src) return done(null); const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
+  const picture = src => new Promise(done => { if (!src) return done(null); const i = new Image(); if (/^http/.test(location.protocol)) i.crossOrigin = "anonymous"; i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
 
   // the canvas: headroom on top for falling drops and the splash
   function Bottle(o) {
     const W = o.width, H = o.height, HEAD = o.headroom, S = 2, cv = document.createElement("canvas"); cv.width = W * S; cv.height = (H + HEAD) * S; cv.style.width = W + "px"; cv.style.height = H + HEAD + "px"; cv.className = "inkCanvas";
     const g = cv.getContext("2d"), ink = document.createElement("canvas"), ig = ink.getContext("2d");
-    let art = null, box = null, mask = null, lv = null, splash = null, shown = 0, drops = [], rise = null, burst = null, raf = 0;
+    let boxed = false, art = null, box = null, mask = null, lv = null, splash = null, shown = 0, drops = [], rise = null, burst = null, raf = 0;
     const waits = []; let era = 0;   // set() starts a new era: whatever was still falling no longer counts
     async function load() {
       art = (await picture(o.art)) || (await picture(o.standIn)); splash = (await picture(o.splashArt)) || (await picture(o.splashStandIn)); if (!art) return;
       const nw = art.naturalWidth || 640, nh = art.naturalHeight || 720, k = Math.min(W * S / nw, H * S / nh); box = { w: Math.round(nw * k), h: Math.round(nh * k) }; box.x = Math.round((W * S - box.w) / 2); box.y = (H + HEAD) * S - box.h;
       ink.width = box.w; ink.height = box.h; let m = null;
       try { ig.clearRect(0, 0, box.w, box.h); ig.drawImage(art, 0, 0, box.w, box.h); const d = ig.getImageData(0, 0, box.w, box.h).data, a = new Uint8Array(box.w * box.h); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]; m = inside(a, box.w, box.h); } catch (e) {}
-      if (!m) { m = new Uint8Array(box.w * box.h); const b = o.insideBox; for (let y = Math.round(b[1] * box.h); y < b[3] * box.h; y++) for (let x = Math.round(b[0] * box.w); x < b[2] * box.w; x++) m[y * box.w + x] = 1; }
+      if (!m) { boxed = true; m = new Uint8Array(box.w * box.h); const b = o.insideBox; for (let y = Math.round(b[1] * box.h); y < b[3] * box.h; y++) for (let x = Math.round(b[0] * box.w); x < b[2] * box.w; x++) m[y * box.w + x] = 1; }
       lv = levels(m, box.w, box.h);
       const id = ig.createImageData(box.w, box.h), grow = 3;   // a little under the lines, so no pale rim shows between ink and line, and under highlights drawn on the glass
       const spots = highlights(m, box.w, box.h);
@@ -68,7 +68,7 @@
     function draw(now) {
       if (!art) return; now = now || performance.now(); let busy = false; g.clearRect(0, 0, cv.width, cv.height);
       if (rise) { const t = Math.min(1, (now - rise.t0) / rise.ms), e = t < .5 ? 2 * t * t : 1 - Math.pow(2 - 2 * t, 2) / 2; shown = rise.from + (rise.to - rise.from) * e; if (t < 1) busy = true; else { shown = rise.to; rise = null; } }
-      ig.globalCompositeOperation = "source-over"; ig.clearRect(0, 0, box.w, box.h); if (o.glass) { ig.fillStyle = o.glass; ig.fillRect(0, 0, box.w, box.h); }
+      ig.globalCompositeOperation = "source-over"; ig.clearRect(0, 0, box.w, box.h); if (o.glass && !boxed) { ig.fillStyle = o.glass; ig.fillRect(0, 0, box.w, box.h); }
       const y = surface(shown), wave = box.w / 160;
       for (const d of drops.slice()) {   // one drop: hangs a moment, then falls to the ink
         const t = (now - d.t0) / o.dropMs; if (t < 0) { busy = true; continue; } if (t >= 1) { drops.splice(drops.indexOf(d), 1); if (d.done) d.done(); busy = true; continue; } busy = true;
