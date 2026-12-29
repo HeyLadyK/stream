@@ -17,6 +17,7 @@ import { tick } from "./bot.js";
 import { perksPage } from "./perks-page.js";
 import { menuEnded } from "./perks.js";
 import { dudeInfo } from "./dudes.js";
+import { inkState, inkTick, inkLine } from "./ink.js";
 
 const MAX_BODY = 256 * 1024;      // a real order message is far smaller
 const KEEP = 200;                 // newest alerts kept; older ones are deleted
@@ -165,6 +166,10 @@ export default {
         if (!(await sameKey(url.searchParams.get("key"), env.OVERLAY_KEY))) return json({ error: "wrong key" }, 401, OPEN);
         return json(await dudeInfo(env, url.searchParams.get("id")), 200, OPEN);
       }
+      if (path === "/bottle") {   // the ink bottle: how full it is and the winner (ink.js)
+        if (!(await sameKey(url.searchParams.get("key"), env.OVERLAY_KEY))) return json({ error: "wrong key" }, 401, OPEN);
+        return json(await inkState(env), 200, OPEN);
+      }
       if (path === "/events") {
         if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...OPEN, "access-control-allow-methods": "GET" } });
         return await events(url, env);
@@ -173,12 +178,12 @@ export default {
         "Lady K shop alerts: running.\n" +
         "Fourthwall secret token set: " + (env.FOURTHWALL_SECRET ? "yes" : "NO") + "\n" +
         "Overlay key set: " + (env.OVERLAY_KEY && String(env.OVERLAY_KEY).length >= 8 ? "yes" : "NO (8 characters or more)") + "\n" +
-        "Database connected: " + (env.DB ? "yes" : "NO") + "\n" + await statusLines(env),
+        "Database connected: " + (env.DB ? "yes" : "NO") + "\n" + await statusLines(env) + await inkLine(env),
         { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
       return json({ error: "not found" }, 404);
     } catch (e) {
       return json({ error: "something went wrong here" }, 500);
     }
   },
-  async scheduled(event, env, ctx) { ctx.waitUntil(tick(tidyEnv(env))); }   // the chat bot's timer (bot.js)
+  async scheduled(event, env, ctx) { const e = tidyEnv(env); ctx.waitUntil(tick(e)); ctx.waitUntil(inkTick(e).catch(() => {})); }   // the chat bot's timer (bot.js) and the ink bottle's (ink.js)
 };

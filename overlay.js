@@ -690,7 +690,8 @@ function ticker() {   // the line along the bottom: what's on now, then where to
     nowGame ? `ON THE COMPUTER: ${nowGame.title} (${nowGame.sys}, ${nowGame.year})` : "",
     T.tip ? `Leave a tip and your name and message show on stream: ${T.tip}` : "",
     T.shop ? `Stickers and shirts with Lady K's drawings: ${T.shop}. Subs get 10% off` : "",
-    T.instagram ? `Finished doodles go on Instagram: ${T.instagram}` : ""
+    T.instagram ? `Finished doodles go on Instagram: ${T.instagram}` : "",
+    ...(window.HLKInk && HLKInk.now ? HLKInk.now.lines() : [])   // the ink bottle, and the line Twitch asks for beside a giveaway
   ].filter(Boolean);
   const text = bits.join("   ✦   "), box = $("tickerText");
   if (box.textContent !== text) box.textContent = text;
@@ -719,6 +720,7 @@ function appendWithEmotes(node, text, emotes) {
 /* ---------- reactor ---------- */
 let reactor = 0;
 function charge(n) {
+  if (window.HLKInk && HLKInk.now && HLKInk.now.on) return;   // the ink bottle is up in its place
   reactor += n; const goal = C.reactorGoal || 120;
   $("reactorFill").style.width = Math.min(100, reactor / goal * 100) + "%";
   if (reactor >= goal) { reactor = 0; setTimeout(() => $("reactorFill").style.width = "0%", 4000); FX.meltdown(); }
@@ -750,9 +752,10 @@ function doodleText(text) {   // drop the cheermotes (Cheer300, BibleThump100...
 }
 function renderDoodles() {
   const box = $("notes"); box.querySelectorAll(".note.doodle").forEach(n => n.remove()); if (DESK) return;
-  doodles.slice(0, 4).forEach((d, i) => {
+  const room = window.HLKInk && HLKInk.now && HLKInk.now.on ? 2 : 4;   // two notes when the ink bottle is beside them
+  doodles.slice(0, room).forEach((d, i) => {
     const n = el("div", "note doodle" + (i === 0 ? " now" : ""));
-    n.appendChild(el("b", "", i === 0 ? "NOW DRAWING" : i === 3 && doodles.length > 4 ? `UP NEXT · +${doodles.length - 4} MORE` : "UP NEXT"));
+    n.appendChild(el("b", "", i === 0 ? "NOW DRAWING" : i === room - 1 && doodles.length > room ? `UP NEXT · +${doodles.length - room} MORE` : "UP NEXT"));
     const t = el("span", "", d.text); if (d.text.length > 60) t.className = "long"; n.appendChild(t);
     n.appendChild(el("small", "", "— " + d.user));
     const ok = el("button", "ok", "✓"), no = el("button", "no", "×"); ok.title = "Drawn"; no.title = "Remove";
@@ -1347,6 +1350,14 @@ if (window.HLKShop && SHOPQ.get("shop") && SHOPC.on !== false && !PREVIEW) {
     } });
 }
 
+/* ---------- the ink bottle (ink-bottle/): chat fills it, a full one waits for Lady K to pick a winner ---------- */
+let inkDemo = null;
+if (window.HLKInk && !DESK && !PREVIEW && (DEMO || SHOPQ.get("shop"))) {
+  const pretend = !SHOPQ.get("shop") || SHOPQ.get("shop") === "demo"; if (pretend && window.HLKInkDemo) inkDemo = HLKInkDemo();
+  if (!pretend || inkDemo) HLKInk.start({ config: C.inkBottle, game: GAME, stage, base: SHOPQ.get("shop"), key: SHOPQ.get("shopkey") || "", fetchImpl: inkDemo ? inkDemo.fetchImpl : null, onair: () => ONAIR,
+    popup: o => popup({ ...o, ms: o.ms / ALERT }), addLine: t => addLine("", t, null, null, true), queue: fn => { jobs.push(fn); pump(); }, changed: () => { ticker(); renderDoodles(); } });
+}
+
 /* ---------- on air or off air (OBS) ---------- */
 addEventListener("obsSourceActiveChanged", e => { const on = !!(e.detail && e.detail.active); if (on === ONAIR) return; ONAIR = on; hush(!on); });
 
@@ -1380,6 +1391,7 @@ function demo() {
   Object.entries(WALLS).forEach(([k, w]) => { const b = el("button", "", w.name); b.title = w.credit; b.onclick = () => { setWall(k); wrow.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }; if (k === (stage.dataset.wall || "pasteup")) b.classList.add("on"); wrow.appendChild(b); });
   panel.appendChild(wrow);
   window.HLK_TEST = { fart: FX.fart };   // for the Doodle Dudes test page
+  if (inkDemo) inkDemo.buttons(panel, fake);
   panel.appendChild(el("h4", "", "Try a redeem or alert"));
   const btns = {
     "Doodle request": () => doodleAdd(pick(people), "Cheer300 doodle: a ghost riding a rocket", 300),
