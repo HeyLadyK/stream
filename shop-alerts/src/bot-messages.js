@@ -13,7 +13,7 @@ export const BOT = {
     { id: "subs", name: "Subs", on: true, text: "Subs get 10% off the shop. Log in with Twitch at checkout.", withPerks: "Subs get 10% off the shop. Type !perks for the rest." },
     // slots: turn it on once Doodle Slots is on stream. Lady K starts a round whenever she likes and announces it in Discord
     { id: "slots", name: "Doodle Slots", on: false, text: "Doodle Slots picks what Lady K draws for the next flash sheet. The next round gets announced in Discord. https://discord.gg/vqSJejA6Kb" },
-    // dudes: turn it on once the Doodle Dude rewards are on
-    { id: "dudes", name: "Doodle Dudes", on: false, text: "Followers get a Doodle Dude at the bottom of the stream when they chat. Redeem Customize my dude to change him. Type !menu to see the choices." }
+    // dudes: on since Dec 29 (Lady K okayed these words)
+    { id: "dudes", name: "Doodle Dudes", on: true, text: "Followers get a Doodle Dude that walks around the stream when they chat. Redeem Customize my dude to change him. Type !menu to see the choices." }
   ]
 };
