@@ -26,6 +26,14 @@
     }
     return got >= n * .08 ? m : null;
   }
+  // the biggest piece of the inside: the body and neck. A rim drawn as its own closed shape stays glass and never gets ink
+  function body(m, w, h) {
+    const n = w * h, seen = new Uint8Array(n); let best = null;
+    for (let s = 0; s < n; s++) { if (!m[s] || seen[s]) continue; const blob = [s]; seen[s] = 1;
+      for (let k = 0; k < blob.length; k++) { const i = blob[k], x = i % w; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && m[j] && !seen[j]) { seen[j] = 1; blob.push(j); } }
+      if (!best || blob.length > best.length) best = blob; }
+    const out = new Uint8Array(n); if (best) best.forEach(i => { out[i] = 1; }); return out;
+  }
   // lines and shines drawn inside the glass, touching none of its outline: the ink goes behind those too
   function highlights(m, w, h) {
     const n = w * h, seen = new Uint8Array(n), out = new Uint8Array(n), near = (i, f) => { const x = i % w; if (x) f(i - 1); if (x < w - 1) f(i + 1); if (i >= w) f(i - w); if (i < n - w) f(i + w); };
@@ -47,21 +55,28 @@
   // the canvas: headroom on top for falling drops and the splash
   function Bottle(o) {
     const W = o.width, H = o.height, HEAD = o.headroom, S = 2, cv = document.createElement("canvas"); cv.width = W * S; cv.height = (H + HEAD) * S; cv.style.width = W + "px"; cv.style.height = H + HEAD + "px"; cv.className = "inkCanvas";
-    const g = cv.getContext("2d"), ink = document.createElement("canvas"), ig = ink.getContext("2d");
-    let boxed = false, art = null, box = null, mask = null, lv = null, splash = null, shown = 0, drops = [], rise = null, burst = null, raf = 0;
+    const g = cv.getContext("2d"), ink = document.createElement("canvas"), ig = ink.getContext("2d"), only = document.createElement("canvas"), og = only.getContext("2d"), lit = document.createElement("canvas"), lg = lit.getContext("2d");
+    let boxed = false, art = null, box = null, mask = null, inkMask = null, shine = null, lv = null, splash = null, shown = 0, drops = [], rise = null, burst = null, raf = 0;
     const waits = []; let era = 0;   // set() starts a new era: whatever was still falling no longer counts
     async function load() {
       art = (await picture(o.art)) || (await picture(o.standIn)); splash = (await picture(o.splashArt)) || (await picture(o.splashStandIn)); if (!art) return;
       const nw = art.naturalWidth || 640, nh = art.naturalHeight || 720, k = Math.min(W * S / nw, H * S / nh); box = { w: Math.round(nw * k), h: Math.round(nh * k) }; box.x = Math.round((W * S - box.w) / 2); box.y = (H + HEAD) * S - box.h;
-      ink.width = box.w; ink.height = box.h; let m = null;
+      ink.width = only.width = lit.width = box.w; ink.height = only.height = lit.height = box.h; let m = null;
       try { ig.clearRect(0, 0, box.w, box.h); ig.drawImage(art, 0, 0, box.w, box.h); const d = ig.getImageData(0, 0, box.w, box.h).data, a = new Uint8Array(box.w * box.h); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]; m = inside(a, box.w, box.h); } catch (e) {}
       if (!m) { boxed = true; m = new Uint8Array(box.w * box.h); const b = o.insideBox; for (let y = Math.round(b[1] * box.h); y < b[3] * box.h; y++) for (let x = Math.round(b[0] * box.w); x < b[2] * box.w; x++) m[y * box.w + x] = 1; }
-      lv = levels(m, box.w, box.h);
-      const id = ig.createImageData(box.w, box.h), grow = 3;   // a little under the lines, so no pale rim shows between ink and line, and under highlights drawn on the glass
-      const spots = highlights(m, box.w, box.h);
-      for (let y = 0; y < box.h; y++) for (let x = 0; x < box.w; x++) { const i = y * box.w + x; if (!m[i] && !spots[i]) continue;
-        for (let dy = -grow; dy <= grow; dy++) for (let dx = -grow; dx <= grow; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < box.w && Y < box.h) id.data[(Y * box.w + X) * 4 + 3] = 255; } }
-      mask = document.createElement("canvas"); mask.width = box.w; mask.height = box.h; mask.getContext("2d").putImageData(id, 0, 0);
+      const b = boxed ? m : body(m, box.w, box.h); lv = levels(b, box.w, box.h);   // levels from the body, so a full bottle fills it
+      const spots = highlights(b, box.w, box.h);
+      // a little under the lines, so no pale rim shows between ink and line, and under highlights drawn on the glass. The ink's edge
+      // grows less on a small bottle, so it can't reach past a thin line into the rim
+      const paint = (keep, grow) => { const id = ig.createImageData(box.w, box.h);
+        for (let y = 0; y < box.h; y++) for (let x = 0; x < box.w; x++) { const i = y * box.w + x; if (!keep(i)) continue;
+          for (let dy = -grow; dy <= grow; dy++) for (let dx = -grow; dx <= grow; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < box.w && Y < box.h) id.data[(Y * box.w + X) * 4 + 3] = 255; } }
+        const c = document.createElement("canvas"); c.width = box.w; c.height = box.h; c.getContext("2d").putImageData(id, 0, 0); return c; };
+      mask = paint(i => m[i] || spots[i], 3); inkMask = paint(i => b[i] || spots[i], Math.max(1, Math.min(3, Math.round(box.h / 140))));
+      // her shine lines inside the glass, in a pale tone, shown only where they cross the ink (black on black would vanish)
+      if (!boxed) { try { const d = ig.getImageData(0, 0, box.w, box.h); ig.clearRect(0, 0, box.w, box.h); ig.drawImage(art, 0, 0, box.w, box.h); const a = ig.getImageData(0, 0, box.w, box.h), out = ig.createImageData(box.w, box.h); let any = false;
+        for (let i = 0; i < spots.length; i++) if (spots[i] && a.data[i * 4 + 3]) { out.data.set([226, 232, 224, a.data[i * 4 + 3]], i * 4); any = true; }
+        if (any) { shine = document.createElement("canvas"); shine.width = box.w; shine.height = box.h; shine.getContext("2d").putImageData(out, 0, 0); } ig.putImageData(d, 0, 0); } catch (e) {} }
     }
     const ready = load().then(() => draw(), () => {});
     const surface = share => lv.at(share * o.fullShare);
@@ -69,17 +84,20 @@
       if (!art) return; now = now || performance.now(); let busy = false; g.clearRect(0, 0, cv.width, cv.height);
       if (rise) { const t = Math.min(1, (now - rise.t0) / rise.ms), e = t < .5 ? 2 * t * t : 1 - Math.pow(2 - 2 * t, 2) / 2; shown = rise.from + (rise.to - rise.from) * e; if (t < 1) busy = true; else { shown = rise.to; rise = null; } }
       ig.globalCompositeOperation = "source-over"; ig.clearRect(0, 0, box.w, box.h); if (o.glass && !boxed) { ig.fillStyle = o.glass; ig.fillRect(0, 0, box.w, box.h); }
+      ig.globalCompositeOperation = "destination-in"; ig.drawImage(mask, 0, 0); ig.globalCompositeOperation = "source-over";
+      og.globalCompositeOperation = "source-over"; og.clearRect(0, 0, box.w, box.h);   // the ink on its own, kept to the body and neck
       const y = surface(shown), wave = box.w / 160;
       for (const d of drops.slice()) {   // one drop: hangs a moment, then falls to the ink
         const t = (now - d.t0) / o.dropMs; if (t < 0) { busy = true; continue; } if (t >= 1) { drops.splice(drops.indexOf(d), 1); if (d.done) d.done(); busy = true; continue; } busy = true;
         const top = box.y - HEAD * S * .55, end = box.y + y, k = t < .3 ? 0 : (t - .3) / .7, py = top + (end - top) * k * k, r = Math.min(1, t / .25) * box.w * .045, x = box.x + box.w / 2;
-        for (const [c, ox, oy] of [[g, 0, 0], [ig, box.x, box.y]]) { c.fillStyle = o.ink; c.beginPath(); c.moveTo(x - ox, py - oy - r * 2.4); c.quadraticCurveTo(x - ox + r * .35, py - oy - r * 1.2, x - ox + r * .87, py - oy - r * .5); c.arc(x - ox, py - oy, r, -.52, Math.PI + .52); c.quadraticCurveTo(x - ox - r * .35, py - oy - r * 1.2, x - ox, py - oy - r * 2.4); c.fill(); if (c === g) { c.save(); c.globalCompositeOperation = "destination-out"; c.fillRect(0, box.y + lv.top, cv.width, cv.height); c.restore(); } }
+        for (const [c, ox, oy] of [[g, 0, 0], [og, box.x, box.y]]) { c.fillStyle = o.ink; c.beginPath(); c.moveTo(x - ox, py - oy - r * 2.4); c.quadraticCurveTo(x - ox + r * .35, py - oy - r * 1.2, x - ox + r * .87, py - oy - r * .5); c.arc(x - ox, py - oy, r, -.52, Math.PI + .52); c.quadraticCurveTo(x - ox - r * .35, py - oy - r * 1.2, x - ox, py - oy - r * 2.4); c.fill(); if (c === g) { c.save(); c.globalCompositeOperation = "destination-out"; c.fillRect(0, box.y + lv.top, cv.width, cv.height); c.restore(); } }
       }
-      if (shown > 0) { const p = new Path2D(); p.moveTo(0, y); for (let x = 0; x <= box.w; x += 4) p.lineTo(x, y + Math.sin(x / box.w * Math.PI * 4) * 2.2 * wave); ig.strokeStyle = o.inkLine; ig.lineWidth = 4 * wave; ig.stroke(p); p.lineTo(box.w, box.h); p.lineTo(0, box.h); ig.fillStyle = o.ink; ig.fill(p); ig.stroke(p); }
-      ig.globalCompositeOperation = "destination-in"; ig.drawImage(mask, 0, 0); ig.globalCompositeOperation = "source-over";
+      if (shown > 0) { const p = new Path2D(); p.moveTo(0, y); for (let x = 0; x <= box.w; x += 4) p.lineTo(x, y + Math.sin(x / box.w * Math.PI * 4) * 2.2 * wave); og.strokeStyle = o.inkLine; og.lineWidth = 4 * wave; og.stroke(p); p.lineTo(box.w, box.h); p.lineTo(0, box.h); og.fillStyle = o.ink; og.fill(p); og.stroke(p); }
+      og.globalCompositeOperation = "destination-in"; og.drawImage(inkMask, 0, 0); og.globalCompositeOperation = "source-over"; ig.drawImage(only, 0, 0);
       if (burst) { const t = (now - burst.t0) / burst.ms; if (t < 1) { busy = true; const show = Math.min(1, t / .22, (1 - t) / .4), size = .75 + .25 * Math.min(1, t / .3);
         if (splash) { const sw = box.w * .82 * size, sh = Math.min(sw * (splash.naturalHeight || 60) / (splash.naturalWidth || 100), (HEAD * S + lv.top) * .98); g.globalAlpha = Math.max(0, show); g.drawImage(splash, box.x + (box.w - sw) / 2, box.y + lv.top - sh, sw, sh); g.globalAlpha = 1; } } else { const d = burst.done; burst = null; if (d) d(); busy = true; } }
       g.drawImage(ink, box.x, box.y); g.drawImage(art, box.x, box.y, box.w, box.h);
+      if (shine && shown > 0) { lg.globalCompositeOperation = "source-over"; lg.clearRect(0, 0, box.w, box.h); lg.drawImage(shine, 0, 0); lg.globalCompositeOperation = "destination-in"; lg.drawImage(only, 0, 0); lg.globalCompositeOperation = "source-over"; g.drawImage(lit, box.x, box.y); }
       if (busy && !raf) raf = requestAnimationFrame(t => { raf = 0; draw(t); });
     }
     const kick = () => { if (art && !raf) raf = requestAnimationFrame(t => { raf = 0; draw(t); }); };
@@ -152,6 +170,6 @@
     root.HLKInk.now = me; ask(); return me;
   }
 
-  root.HLKInk = { start, Bottle, inside, levels, highlights, now: null };
+  root.HLKInk = { start, Bottle, inside, body, levels, highlights, now: null };
   if (typeof module !== "undefined" && module.exports) module.exports = root.HLKInk;
 })(typeof window !== "undefined" ? window : globalThis);
