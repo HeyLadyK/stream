@@ -74,6 +74,9 @@ if (DESK) document.documentElement.classList.add("lay");   // on the desk: chat 
 // Only the box is hidden: chat is still read, so the ink bottle, welcomes, commands and requests carry on.
 const NOCHAT = !DESK && !GAME && C.chatBox === false;
 if (NOCHAT) document.documentElement.classList.add("nochat");
+// bigComputer: true in config.js (with chatBox false): the computer fills the right side and the TV plays on its screen (overlay.css, html.bigpc)
+const BIG = NOCHAT && C.bigComputer === true;
+if (BIG) document.documentElement.classList.add("bigpc");
 if (GAME) {
   const f = el("img"); f.id = "gameFrame"; f.alt = ""; f.src = asset("art/monitor-big.webp");
   Object.assign(f.style, { left: GF.x + "px", top: GF.y + "px", width: Math.round(375 * GF.scale) + "px" }); stage.insertBefore(f, $("collage"));
@@ -170,7 +173,7 @@ const collage = $("collage");
 // With wallArt in config.js, Lady K's own pieces take those spots and change by themselves: one spot every artMinutes,
 // taking turns, every piece once before any repeats, a slow cross-fade with no sound, and never while an alert is up.
 const ART = (C.wallArt || []).filter(Boolean);
-const spots = ART.length ? (GAME ? [[1786, 14, 120, 6], [1790, 214, 116, -5]] : [[1758, 16, 146, 5], [1766, 238, 140, -4]]) : [];
+const spots = ART.length ? (GAME ? [[1786, 14, 120, 6], [1790, 214, 116, -5]] : BIG ? [[1338, 12, 222, -2], [1620, 12, 222, 2]] : [[1758, 16, 146, 5], [1766, 238, 140, -4]]) : [];
 (ART.length ? spots.map(s => [null, ...s]) : (C.decorations || [["robot", 1786, 14, 120, 6], ["ship", 1790, 218, 114, -5]])).forEach(([n, x, y, w, r]) => {
   const c = n ? cutout(n, w) : artFrame(w); c.style.cssText += `;left:${x}px;top:${y}px;transform:rotate(${r}deg);--r2:${-r / 2}deg`; collage.appendChild(c);
 });
@@ -355,6 +358,9 @@ let nowGame = null;
 $("gameCredit").textContent = games.length ? (C.gameCredit || "") : "";
 if (!games.length) $("computer").style.display = "none";
 if (NOCHAT) document.querySelector("#computer .monitor").src = asset("art/monitor-big.webp");   // the same picture at 3.4 times, so it stays sharp shown bigger
+// the big computer: the TV's screen (picture, its words and the station card) moves into the monitor's glass, warped with it,
+// and the TV's caption goes under the monitor; overlay.css shows the TV or the game by the sound (html.tvshown)
+if (BIG) { $("glass").appendChild(scr); document.querySelector("#computer .gamecap").appendChild($("tapeInfo")); }
 // warp the game into the monitor's screen: map the glass box onto the four screen corners (a CSS perspective transform)
 (function fitGlass() {
   const g = $("glass"); if (!g) return; const k = 300 / 375;   // the monitor is shown at 300 px wide
@@ -505,6 +511,7 @@ function applyLevels() {
   tape.muted = !tvOn;
   if (tvOn) tape.play().catch(() => { tape.muted = true; tape.play().catch(() => {}); });
   document.documentElement.classList.toggle("tvdark", soundMode === "radio" && C.tvPictureWhenRadio === "dark");
+  document.documentElement.classList.toggle("tvshown", BIG && soundMode === "tv");   // the big computer: the TV while its sound is on, the games otherwise
 }
 function duck(ms) {   // music dips a little under an alert sound
   if (DESK) { try { parent.postMessage({ hlk: "duck", ms }, "*"); } catch (e) {} return; }

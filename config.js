@@ -123,6 +123,11 @@ window.HLK = {
   // Twitch shows chat beside the video. Everything that listens to chat keeps working either way. true brings the box back.
   // The gaming layout (?game=1) keeps its chat box whatever this says.
   chatBox: false,
+  // The big computer (Lady K, Dec 30): with chatBox false, true makes the drawing layout's computer fill the right side,
+  // with no separate TV window. The TV plays on the computer's screen while the TV sound is on, and the game videos show
+  // while the radio is on or the sound is off. Lady K's two art frames sit above it. false brings back the TV window.
+  // The gaming layout (?game=1) keeps its own arrangement whatever this says.
+  bigComputer: true,
   alertSounds: {
     "hydrate": "sounds/hydrate.mp3",
     "sticky": "sounds/sticky.mp3",
