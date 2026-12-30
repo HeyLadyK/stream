@@ -83,6 +83,8 @@ A new pair of shoes is a whole leg with its shoe on, drawn over a copy of the le
 
 `closer` in `dudes-config.js` tucks part of the black arms and legs in behind the body, so the hands and shoes sit close to it (0 is all of it out). A body can have its own `arms` and `legs` in its `fit`. The arm he waves with comes all the way out.
 
+Names are dark on cream in Atkinson Hyperlegible, 28 pixels high, so they can be read on a phone. When Doodle Dudes stand close, a name slides a little to the side, or goes up over the one beside it with a thin post down to its own Doodle Dude, so names stay off the faces and each other when there's room (`labels` in `dudes.js`). A long name gets a little smaller and stays on one line. If the size in `index.html` changes, `TAG`, `TAGBIG` and `TAGLOUD` in `dudes.js` change with it.
+
 The cream edge (`edge` in `dudes-config.js`) keeps the black arms, legs and outlines clear of the black wall. When the page loads, each drawing gets a cream copy that's a little fatter. Every Doodle Dude has those copies behind him, moving exactly as he does, so the edge goes around the whole of him with no lines where the parts meet. New drawings get theirs by themselves. The files in `art/` stay as drawn. The cloud and the Z have none.
 
 Turning around: the body, the face and what he wears stay as drawn. Only the legs and shoes turn to point the way he walks, one foot after the other, in `turnSeconds`. `flip: true` in `dudes-config.js` mirrors all of him at once instead.

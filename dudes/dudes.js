@@ -503,7 +503,7 @@ function place(a, b) {   // the first spot that's free: over his name, else low 
   const high = a.up(), W = high ? 1914 : LANE.right, H = LANE.floor - LANE.top - a.alt, lid = high ? 6 - LANE.top : 0, busy = high ? KEEP().map(([l, t, r, b]) => [l, t - LANE.top, r, b - LANE.top]) : pile() ? [...noteBoxes, [0, H - NEST.top(), pile(), H]] : [...noteBoxes], hit = (l, t, w, h) => busy.some(r => l < r[2] + 4 && l + w > r[0] - 4 && t < r[3] + 4 && t + h > r[1] - 4);
   actors.forEach(o => { if (o !== a && o.words && o.words.rect) busy.push(o.words.rect); }); const hint = $("hint"); if (hint.classList.contains("up")) busy.push([hint.offsetLeft, hint.offsetTop - LANE.top, hint.offsetLeft + hint.offsetWidth, hint.offsetTop - LANE.top + hint.offsetHeight]);
   const set = (cls, l, t, w, h) => { b.className = "say " + cls; b.style.left = l + "px"; b.style.top = t + "px"; b.style.setProperty("--tail", Math.max(12, Math.min(w - 12, a.x - l)) + "px"); a.words.rect = [l, t, l + w, t + h]; return true; };
-  const lines = Math.min(2, Math.floor((a.tagY - a.alt - lid - 17) / 20)); if (lines > 0) { b.className = "say over"; b.style.setProperty("--lines", lines); const w = b.offsetWidth, h = b.offsetHeight, t = a.tagY - a.alt - h - 7;
+  const over = a.tagY - a.want[1], lines = Math.min(2, Math.floor((over - a.alt - lid - 17) / 20)); actors.forEach(o => { if (o !== a && o.half && o.mode !== "nap" && !o.act) { const [l, t, r, b] = plate(o); busy.push([l, t - LANE.top, r, b - LANE.top]); } }); if (lines > 0) { b.className = "say over"; b.style.setProperty("--lines", lines); const w = b.offsetWidth, h = b.offsetHeight, t = over - a.alt - h - 7;
     if (t >= lid) for (const s of [.5, .25, .75, .08, .92]) { const l = Math.max(4, Math.min(W - w - 4, a.x - w * s)); if (!hit(l, t, w, h)) return set("over", l, t, w, h); } }
   b.className = "say low"; const w = b.offsetWidth, h = b.offsetHeight, t = H - h - 3, side = a.box * .3; if (a.x + side + w < W - 4 && !hit(a.x + side, t, w, h)) return set("low right", a.x + side, t, w, h);
   if (a.x - side - w > 4 && !hit(a.x - side - w, t, w, h)) return set("low left", a.x - side - w, t, w, h); return false;
@@ -512,9 +512,11 @@ function place(a, b) {   // the first spot that's free: over his name, else low 
 /* ---------- a dude on screen ---------- */
 const actors = new Map();
 const px = n => n.toFixed(2) + "px";
+const TAG = 41, TAGBIG = 50, TAGLOUD = 46;   // how much room a name takes above his head: walking about, at the big entrance, on FART (the sizes are in index.html)
 class Dude {
   constructor(k, x) {
     this.k = k; this.x = x; this.y = 0; this.lift = 0; this.sit = 0; this.on = "floor"; this.alt = 0; this.leap = null; this.goal = null; this.via = null; this.tries = 0;   // on: which edge he stands on, alt: how high that is. lift: how far up the pile he is. sit: 0 standing, 1 sitting asleep
+    this.nudge = 0; this.rise = 0; this.want = [0, 0];   // where his name is, beside or above its usual place, and where it's going
     this.dir = 1; this.way = null; this.pace = 0; this.mode = "walk"; this.t = 0; this.step = Math.random() * 6; this.hops = 0; this.hopT = 0; this.lastHop = 0;
     this.node = el("div", "dude"); this.fig = el("div", "fig"); this.tag = el("div", "tag"); this.node.append(this.fig, this.tag); yard.appendChild(this.node); this.dress(); this.go();
   }
@@ -543,7 +545,7 @@ class Dude {
     this.fig.replaceChildren(this.legFar, this.legNear, torso); this.edged();
     if (grew && was && !act && this.fig.animate) this.fig.animate([{ scale: String(was / box) }, { scale: "1" }], { duration: 900, easing: "ease-in-out" });
     const top = this.top = Math.min(f.top, ...worn.filter(id => GEAR[id].slot === "head").map(id => TOPS["gear/" + id] + lift)) + f.dy;   // the name sits just above his hat, or his head
-    this.tagY = Math.max(1, LANE.floor - LANE.top - box * (FEET - top / U) - 25); this.tag.style.top = this.tagY + "px"; this.name();
+    this.tagY = Math.max(1, LANE.floor - LANE.top - box * (FEET - top / U) - TAG); this.tag.style.top = this.tagY + "px"; this.name();
   }
   edged() {   // the cream copies, put together just as he is. twins: the ones that move with him
     this.twins = []; if (!EDGE.on) return; const moves = [this.legFar, this.legNear, this.torso, this.armFar, this.armNear], back = el("div", "limb edge");
@@ -553,6 +555,7 @@ class Dude {
   }
   name(extra, off) {
     const n = this.rec().n || this.k; this.tag.replaceChildren(document.createTextNode(n.length > 18 ? n.slice(0, 17) + "\u2026" : n)); if (extra) this.tag.append(" ", el("b", "", (off ? "" : "+ ") + extra));
+    this.tag.style.fontSize = ""; if (!extra && !this.act && !this.gas && this.tag.offsetWidth > 212) this.tag.style.fontSize = Math.max(22, 28 * 212 / this.tag.offsetWidth).toFixed(1) + "px";   // a very long one gets a little smaller, on one line
     this.half = this.tag.offsetWidth / 2; clearTimeout(this.nt); if (extra) this.nt = setTimeout(() => this.name(), 6000);
   }
   dozing() { return !!this.bed && this.bed.phase === "asleep"; }
@@ -664,7 +667,7 @@ class Dude {
     let air = 0; if (this.leap && !this.gas && !this.act && this.mode !== "leave") air = this.fly(dt);
     if (this.words) this.chat(); if (this.mode === "nap") this.nap(dt); else if (this.sit || this.lift) { this.sit = Math.max(0, this.sit - dt / .9); this.lift = Math.max(0, this.lift - dt * 110); }
     let y = 0, swing = 0, arms = 0, lean = 0, big = 1, steps = false;
-    if (this.act) { const [h, s] = this.turn(dt); y = -h; big = s; this.step += dt * 1.6; if (this.act) { arms = 5 * Math.sin(this.step); lean = .8 * Math.sin(this.step * .7); this.tag.style.top = LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - 38 + "px"; } } const u = this.u, f = this.f, g = this.gas; let bend = 0;
+    if (this.act) { const [h, s] = this.turn(dt); y = -h; big = s; this.step += dt * 1.6; if (this.act) { arms = 5 * Math.sin(this.step); lean = .8 * Math.sin(this.step * .7); this.tag.style.top = LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - TAGBIG + "px"; } } const u = this.u, f = this.f, g = this.gas; let bend = 0;
     if (g) {
       if (!g.t && Date.now() - g.at > 3000) this.calm(true);   // the page was asleep, and the sound is long over
       else {
@@ -673,7 +676,7 @@ class Dude {
         lean = 34 * bend + 6 * kick * Math.sin(q * 24); y = -7 * kick * Math.abs(Math.sin(q * 12)); swing = -7 * bend;
         const w = this.box * g.big, s = this.puff.style, far = w * (.2 + .28 * (1 - Math.exp(-Math.max(0, q) * 2.6))), size = w * .38;
         s.width = s.height = px(size); s.opacity = q > 0 ? 1 - e((q - 1.2) / .8) : 0; s.transform = `translate(${px(-this.dir * far - size / 2)}, ${px(LANE.floor - LANE.top - w * .27 - size / 2 - 16 * e(q / 2))}) scale(${this.dir * (.25 + .75 * e(q / .35))}, ${.25 + .75 * e(q / .35)})`;
-        this.tag.style.top = Math.max(1, LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - 30) + "px"; if (t > g.end + .6) this.calm(true);
+        this.tag.style.top = Math.max(1, LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - TAGLOUD) + "px"; if (t > g.end + .6) this.calm(true);
       }
     }
     if (!this.act && !g && !this.leap && this.mode === "rest") { this.t -= dt; if (this.t <= 0) { hush(this); this.go(); } }
@@ -687,7 +690,7 @@ class Dude {
       if (steps) { swing *= k; arms *= k; y *= k; lean = (lean + 2.5) * k; } else if (k && this.mode === "rest" && !this.sit) { const w = Math.sin(this.step); swing = 18 * w * k; arms = 13 * w * k; y = -2.5 * Math.abs(Math.cos(this.step)) * k; lean = (1.6 * w + 2.5) * k; }
     }
     if (FLOATS && !this.act && !g) { const t = this.bob = (this.bob || Math.random() * 6) + dt * 1.7; y -= 3 + 3 * Math.sin(t); arms += 6 * Math.sin(t + 1); lean += 1.5 * Math.sin(t * .6); }   // a slow bob
-    let up = 0; const room = Math.max(5, Math.min(HOP, this.tagY - 2));
+    let up = 0; const room = Math.max(5, Math.min(HOP, this.tagY - this.rise - 2));
     if (this.hops > 0 && this.sit < .3) { this.hopT += dt / 0.62; if (this.hopT >= 1) { this.hopT = 0; this.hops--; } else { up = Math.sin(Math.PI * this.hopT); y = -room * up; swing = swing * (1 - up) + 20 * up; } }
     if (air) { up = air; swing = 16 * air; lean = 3 * air; }
     if (this.on !== "floor" && !this.leap) this.alt = LANE.floor - edge(this.on, this.x);
@@ -713,9 +716,29 @@ class Dude {
     this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u + ax * still)}, ${px(-ay * still - low)}) rotate(${(-arms * side + 55 * up - 22 * bend - 95 * s).toFixed(1)}deg) scaleX(-1)`;
     this.twins.forEach(([n, c]) => { c.style.transform = n.style.transform; });
     const inn = Math.max(0, Math.min(1, 1 + this.x / (SIZE / 2)));   // the name stays readable at the edges, and slides off with him when he goes
-    this.tag.style.left = Math.max(0, this.half + 4 - this.x) * inn + Math.min(0, (this.up() ? 1914 : LANE.right - 6) - this.half - this.x) + "px";
+    const [nx, ny] = this.act || g || s ? [0, 0] : this.want, glide = (v, to, fast) => v + Math.max(-fast * dt, Math.min(fast * dt, (to - v) * Math.min(1, dt * 6))); this.nudge = glide(this.nudge, nx, 120); this.rise = glide(this.rise, ny, 110); const at = this.x + this.nudge;
+    const off = this.nudge + Math.max(0, this.half + 4 - at) * inn + Math.min(0, (this.up() ? 1914 : LANE.right - 6) - this.half - at), tall = this.rise > 12 ? Math.round(this.rise) : 0; this.tag.style.left = off.toFixed(1) + "px";
+    if (tall || this.stem) { this.stem = tall; this.tag.style.setProperty("--stem", tall + "px"); this.tag.style.setProperty("--at", (-off).toFixed(1) + "px"); }   // a name that's up higher gets a little post down to its Dude
+    this.tag.style.transform = `translate(-50%, ${(-this.rise).toFixed(1)}px)`;
   }
   remove() { this.wake(); hush(this); this.quiet(); clearTimeout(this.nt); this.node.remove(); if (actors.get(this.k) === this) actors.delete(this.k); }
+}
+// Names never sit on somebody's face or on each other if there's any room: a name slides a little to the side (always still over its own Dude), or goes
+// up over the one beside it. Four times a second everyone's gets the best free place, and it glides there
+const plate = (a, [dx, up] = a.want) => { const R = a.up() ? 1914 : LANE.right - 6, x = Math.min(R - a.half, Math.max(a.half + 4, a.x + dx)), y = LANE.top + a.tagY - a.alt - up; return [x - a.half - 3, y, x + a.half + 3, y + TAG - 1]; };
+function labels() {
+  const all = [...actors.values()], on = all.filter(a => a.half && !a.act && !a.gas && !a.sit && a.mode !== "nap").sort((a, b) => a.x - b.x), put = [], lap = (p, q) => { const w = Math.min(p[2], q[2]) - Math.max(p[0], q[0]), h = Math.min(p[3], q[3]) - Math.max(p[1], q[1]); return w > 0 && h > 3 ? w : 0; };
+  const heads = all.filter(a => !a.act).map(a => { const y = LANE.floor - a.alt - a.lift; return [a, [a.x - a.box * .19, y - a.box * (FEET - a.top / U), a.x + a.box * .19, y - a.box * .2]]; }), said = all.filter(a => a.words && a.words.rect && a.words.el).map(a => { const [l, t, r, b] = a.words.rect; return [l, t + LANE.top, r, b + LANE.top]; });
+  // twice through: first each next to the ones left of it, then everyone once more, knowing where all the others went
+  for (const again of [false, true]) on.forEach((a, i) => {
+    const far = Math.max(0, a.half - 14), most = Math.min(82, a.up() ? LANE.top + a.tagY - a.alt - 4 : a.tagY - 1), rest = put.filter((q, j) => j !== i && (again || j < i)), y0 = plate(a, [0, 0])[1]; let best = [0, 0], low = 1e9;
+    for (const up of new Set([0, ...rest.map(q => Math.ceil(y0 + TAG - q[1]))])) { if (up < 0 || up > most) continue;
+      for (let d = 0; d <= far; d += 12) for (const dx of d ? [d, -d] : [0]) {
+        const p = plate(a, [dx, up]); let c = d * .2 + up * .6 + Math.abs(dx - a.want[0]) * .15 + (Math.abs(up - a.want[1]) > 6 ? 8 : 0); if (c >= low) continue;
+        [...rest, ...said].forEach(q => { const w = lap(p, q); if (w) c += 60 + w * 3; }); heads.forEach(([o, q]) => { if (o !== a) { const w = lap(p, q); if (w) c += 50 + w * 2; } }); if (c < low) { low = c; best = [dx, up]; }
+      } }
+    a.want = best; put[i] = plate(a);
+  });
 }
 /* ---------- the nap corner: quiet ones go and sleep in a small pile at the left ---------- */
 // Three rows, so the whole pile stays in the strip under the drawing and the pick menu. When somebody gets up, the one on top takes the empty place.
@@ -762,7 +785,7 @@ const range = n => SPOTS[n].x, wide = n => n !== "floor" && range(n)[1] - range(
 const doors = n => WAYS.flatMap(([a, b, xa, xb]) => a === n ? [xa] : b === n ? [xb] : []);   // where they leap on and off: nobody stands about there
 const edge = (n, x) => { const s = SPOTS[n], [a, b] = s.x, p = b > a ? Math.max(0, Math.min(1, (x - a) / (b - a))) : 0; return s.y[0] + (s.y[1] - s.y[0]) * p; };
 const taken = (n, me) => [...actors.values()].filter(a => a !== me && a.mode !== "leave" && (a.on === n || (a.leap && a.leap.to === n))).length;
-const fits = (me, n) => n === "floor" || (edge(n, SPOTS[n].x[0]) - me.box * (FEET - me.top / U) - 27 > 2 && !(SPOTS[n].corner && (BED.length || S.menus.length)));   // his name still shows, and the corner is free of the pile and the pick menu
+const fits = (me, n) => n === "floor" || (edge(n, SPOTS[n].x[0]) - me.box * (FEET - me.top / U) - TAG > 2 && !(SPOTS[n].corner && (BED.length || S.menus.length)));   // his name still shows, and the corner is free of the pile and the pick menu
 function path(me, from, to) {   // the first leap on the shortest way there
   const w = me.half2(), next = {}, seen = new Set([from]), q = [from];
   while (q.length) { const at = q.shift(); if (at === to) return next[at];
@@ -793,7 +816,7 @@ const hidden = x => covered.some(([a, b]) => x > a - 34 && x < b + 34);
 function spot(me) {
   let best = me.x, score = -1e9; const high = me.on !== "floor", [lo, hi] = high ? range(me.on) : [0, 0], gates = high && wide(me.on) ? doors(me.on) : [];
   for (let i = 0; i < 40; i++) {
-    const x = high ? rnd(lo, hi) : rnd(Math.max(LANE.x1, pile() + 40), LANE.x2); let near = 1e9; actors.forEach(o => { if (o !== me && o.on === me.on && o.mode !== "leave") near = Math.min(near, Math.abs((o.mode === "walk" ? o.to : o.x) - x)); });
+    const x = high ? rnd(lo, hi) : rnd(Math.max(LANE.x1, pile() + 40), LANE.x2); let near = 1e9; actors.forEach(o => { if (o !== me && o.on === me.on && o.mode !== "leave") near = Math.min(near, Math.abs((o.mode === "walk" ? o.to : o.x) - x) * 130 / Math.max(130, me.half + o.half + 10)); });   // room for both names, if there is any
     const s = Math.min(near, 130) - (high ? gates.some(g => Math.abs(g - x) < 100) ? 80 : 0 : hidden(x) ? (inkUp ? 95 : 60) : glass(x) ? 45 : 0) - (Math.abs(x - me.x) < 90 ? 40 : 0) + Math.random() * 12;
     if (s > score) { score = s; best = x; }
   }
@@ -971,12 +994,12 @@ function worker() {
 function hear(a) { const what = a.type === "redeem" && rewards[squash(a.title)]; if (what) redeem(what, a.login || a.name, a.name || a.login, a.message, a.id ? "wk" + a.id : null, "wk"); }
 
 /* ---------- start ---------- */
-let ready = false, lastT = 0; const born = Date.now();
-function frame(t) { const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t; [...actors.values()].forEach(a => a.tick(dt)); requestAnimationFrame(frame); }
+let ready = false, lastT = 0, sorted = 0; const born = Date.now();
+function frame(t) { const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t; [...actors.values()].forEach(a => a.tick(dt)); if ((sorted += dt) >= .25) { sorted = 0; labels(); } requestAnimationFrame(frame); }
 const dressAll = () => actors.forEach(a => a.dress());
 async function start() {
   S = read(); const none = !Object.values(S.who).some(r => !isPlain(r)); Object.values(S.who).forEach(r => { if (!isPlain(r) && !r.m) r.m = r.at || Date.now(); }); store(); const back = backup();   // dressed before there was a copy: they go in it now
-  askInk(); notes(); setInterval(notes, 1000); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { mask(); actors.forEach(a => a.name()); });
+  askInk(); notes(); setInterval(notes, 1000); if (document.fonts && document.fonts.ready) { const again = () => { mask(); actors.forEach(a => a.name()); }; document.fonts.ready.then(again); if (document.fonts.load) document.fonts.load('700 28px "Atkinson Hyperlegible"').then(again, () => {}); }
   const all = []; TYPES.forEach(t => Object.entries(PARTS[t] || {}).forEach(([n, d]) => all.push(loadPart(t, n, d.file)))); Object.entries(GEAR).forEach(([n, d]) => all.push(loadPart("gear", n, d.file)));
   all.push(loadPart("extra", "cloud", GAS.cloud), loadPart("extra", "sleeping face", NAP.face), loadPart("extra", "floating Z", NAP.z)); await Promise.all(all); if (none) await back;   // nobody here: they may all be in the copy, so that comes first (it waits 6 seconds at most)
   change(s => { for (const [k, r] of Object.entries(s.who)) if (isPlain(r) && !r.bye && Date.now() - (r.at || 0) > 60 * 86400000) delete s.who[k]; });   // plain ones nobody has used in two months
@@ -987,7 +1010,7 @@ async function start() {
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker(); setInterval(backup, 5000);
 }
-const api = { EDGE, backup, linked, grid, HUGE, cards, BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE, SPOTS, WAYS, ROAM, HOLE, WORDS, arc, edge, path, taken, fits, cards, leapNow: () => { lastLeap = 0; } };
+const api = { labels, plate, EDGE, backup, linked, grid, HUGE, cards, BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE, SPOTS, WAYS, ROAM, HOLE, WORDS, arc, edge, path, taken, fits, cards, leapNow: () => { lastLeap = 0; } };
 if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=21"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();

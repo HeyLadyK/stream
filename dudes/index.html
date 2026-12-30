@@ -10,7 +10,7 @@
      https://heyladyk.github.io/stream/dudes/?game=1   gaming scene
      https://heyladyk.github.io/stream/dudes/#demo     test page with buttons (its dudes are kept apart from the real ones) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=VT323&family=Reenie+Beanie&family=Fontdiner+Swanky&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@700&family=VT323&family=Reenie+Beanie&family=Fontdiner+Swanky&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; background: transparent; }
@@ -36,15 +36,16 @@
   @keyframes away { to { transform: translate(3%, -22%) rotate(6deg); opacity: 0; } }
   .dude .gone { animation: fade .5s reverse both; }
   .dude.big .fig { z-index: 1; }   /* a part floats past in front of the name, not behind it */
-  .dude.big .tag { font-size: 30px; padding: 2px 10px 4px; }
+  .dude.big .tag { font-size: 35px; padding: 3px 12px 5px; }
   .dude .puff { position: absolute; left: 0; top: 0; opacity: 0; } .dude .puff img { position: absolute; }
-  .dude.loud .tag { font-size: 28px; padding: 1px 9px 3px; }
-  .dude .tag { position: absolute; white-space: nowrap; transform: translateX(-50%); padding: 1px 7px 2px; background: #2a1a0e; color: #efe3c4; font: 20px/1 VT323, monospace; border-radius: 3px; }
+  .dude.loud .tag { font-size: 32px; }
+  .dude .tag { position: absolute; white-space: nowrap; transform: translateX(-50%); padding: 3px 9px 4px; background: #faf3e0; color: #2a1a0e; border: 2px solid #2a1a0e; font: 700 28px/1 "Atkinson Hyperlegible", Tahoma, Verdana, sans-serif; border-radius: 6px; }   /* made to be read on a phone: every letter looks different, l, I and 1 too */
   /* the nap corner. Names go while they sleep, so the pile stays readable, and come back when they wake */
   #bed { position: absolute; left: 0; top: 0; z-index: 0; } .dude .tag { transition: opacity .8s; } .dude.nap .tag { opacity: 0; }
   #zs { position: absolute; left: 0; top: 0; pointer-events: none; } #zs .z { position: absolute; opacity: 0; animation: zz 7s linear both; } #zs .z img { position: absolute; }
   @keyframes zz { 0% { transform: translate(0, 10px) scale(.4) rotate(-6deg); opacity: 0; } 15% { opacity: .95; } 35% { transform: translate(calc(var(--lane) * .5 + 8px), -52px) scale(.68) rotate(5deg); } 65% { transform: translate(calc(var(--lane) - 8px), -112px) scale(.95) rotate(-5deg); opacity: .8; } 100% { transform: translate(calc(var(--lane) + 8px), -185px) scale(1.2) rotate(6deg); opacity: 0; } }
-  .dude .tag b { font-weight: normal; color: #ffd27a; }
+  .dude .tag b { color: #b0432d; }
+  .dude .tag::after { content: ""; position: absolute; left: calc(50% + var(--at, 0px) - 3px); top: 100%; width: 6px; height: var(--stem, 0px); background: linear-gradient(90deg, #2a1a0e 1px, #faf3e0 1px 5px, #2a1a0e 5px); }
   /* what a new viewer's dude says, beside him in the strip he walks on */
   #hint { position: absolute; opacity: 0; transition: opacity .6s; pointer-events: none; white-space: nowrap; padding: 6px 14px 8px; background: #efe3c4; color: #2a1a0e; border: 3px solid #2a1a0e; border-radius: 16px; box-shadow: 3px 4px 0 rgba(0,0,0,.35); font: 28px/1 VT323, monospace; }
   #hint.up { opacity: 1; } #hint b { font-weight: normal; color: #b0432d; }
@@ -125,6 +126,6 @@
 <script src="../config.js?v=83"></script>
 <script src="../shop.js?v=3"></script>
 <script src="dudes-config.js?v=40"></script>
-<script src="dudes.js?v=48"></script>
+<script src="dudes.js?v=49"></script>
 </body>
 </html>
