@@ -297,3 +297,19 @@ html.nochat #chat, html.nochat #taskChat { display: none !important; }
 html.nochat #computer { left: 1342px; top: 468px; width: 455px; transform: none; }
 html.nochat #computer .mon { transform: scale(1.5167); transform-origin: 0 0; margin: 0 155px 159px 0; }
 html.nochat #computer .gamecap { margin-top: 4px; }
+
+/* bigComputer: true in config.js (Lady K, Dec 30): no TV window; the computer fills the right side (650 px wide at x 1250, y 294,
+   300 x 2.1667) and the TV plays on its screen while the TV sound is on (html.tvshown), the game videos otherwise. Her two art frames
+   sit above it (overlay.js). The caption under the monitor is one line: the show while the TV is on, the game while it isn't. */
+html.bigpc #vcr { display: none !important; }
+html.bigpc #computer { left: 1250px; top: 294px; width: 650px; transform: none; }
+html.bigpc #computer .mon { transform: scale(2.1667); transform-origin: 0 0; margin: 0 350px 358px 0; }
+html.bigpc #glass .screen { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; aspect-ratio: auto; }
+html.bigpc #glass .screen video, html.bigpc #glass .screen img { image-rendering: auto; filter: saturate(1.35) contrast(1.12) blur(.4px); }
+html.bigpc #glass .track { display: none; }
+html.bigpc:not(.tvshown) #glass .screen { visibility: hidden; }
+html.bigpc #computer .gamecap { max-width: 640px; margin: 3px auto 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.bigpc #computer .gamecap span, html.bigpc #computer #tapeInfo { display: inline; }
+html.bigpc #computer #gameCredit::before { content: " \00b7  "; }
+html.bigpc #computer #tapeInfo { padding: 0; font: inherit; color: inherit; }
+html.bigpc.tvshown #computer #gameName, html.bigpc.tvshown #computer #gameCredit, html.bigpc:not(.tvshown) #computer #tapeInfo { display: none; }
