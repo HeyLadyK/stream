@@ -387,11 +387,12 @@ window.HLK = {
   commercialSoundInGame: null,
 
   // ---------- THE LOOK ----------
-  // "afterdark" (dark wall in Mondo 2000 colors, drawn for Lady K, with Lady K's own ads), "paint" (a gold and olive
-  // painted wall with rusty red and cream, with Lady K's own ads in those colors) or "paper" (the old look:
-  // the background below and the 1920s print ads). The Starting Soon, Be Right Back and credits screens follow it too.
-  look: "paint",
-  // Lady K's ads in the "paint" colors
+  // "black" (an ink black wall, Lady K's pick on Dec 30, with the same rusty red and cream and her ads below),
+  // "paint" (the gold and olive painted wall used before; put "paint" here to bring it back), "afterdark" (dark wall in
+  // Mondo 2000 colors, drawn for Lady K, with Lady K's own ads) or "paper" (the old look: the background below and the
+  // 1920s print ads). The Starting Soon, Be Right Back and credits screens and the covers follow it too.
+  look: "black",
+  // Lady K's ads in the "paint" colors (the "black" look uses them too)
   paintAds: [
     { file: "art/paint/ad-prints.png", title: "Lady K prints" },
     { file: "art/paint/ad-doodle.png", title: "Request a doodle" },

@@ -11,7 +11,7 @@ The simplest is the web link, https://heyladyk.github.io/stream/ (everything, th
 3. Width **1920**, height **1080**. Tick **Control audio via OBS**.
 4. Drag it **above** your iPad mirror source in the Sources list.
 5. Put the iPad capture under it at x 200, y 223, size 844 × 594, so it shows through the Etch A Sketch's screen. The numbers are in `config.js` under `deskHole`.
-6. The look is set in `config.js` under `look`. `"paint"` (the default, Gold Paint) is a gold and olive painted wall with rusty red and cream window bars and Lady K's own ads in those colors. `"afterdark"` is the dark wall drawn for Lady K in colors from Mondo 2000 issue 14 (1995). The Starting Soon, Be Right Back and credits screens follow whichever is set. `"paper"` brings back the old look: the wall under `background` (`"pasteup"` old newsprint, `"fancyfree"` dark 1956 laminate or `"stars"` 1941 catalog stars) and the 1920s print ads. To try another look without changing anything, add `?look=paint`, `?look=afterdark` or `?look=paper` to any address.
+6. The look is set in `config.js` under `look`. `"black"` (the default, Ink Black) is an ink black wall with small gray and red marks, the same rusty red and cream window bars and the ads from Gold Paint. `"paint"` (Gold Paint) is a gold and olive painted wall with rusty red and cream window bars and Lady K's own ads in those colors. `"afterdark"` is the dark wall drawn for Lady K in colors from Mondo 2000 issue 14 (1995). The Starting Soon, Be Right Back and credits screens follow whichever is set. `"paper"` brings back the old look: the wall under `background` (`"pasteup"` old newsprint, `"fancyfree"` dark 1956 laminate or `"stars"` 1941 catalog stars) and the 1920s print ads. To try another look without changing anything, add `?look=black`, `?look=paint`, `?look=afterdark` or `?look=paper` to any address.
 
 Overlay updates reach OBS with a refresh: right-click the source and choose **Refresh**.
 
@@ -183,6 +183,7 @@ Open https://heyladyk.github.io/stream/#demo in Chrome; the Do it lady button pl
 - **The flying saucer:** a cut-out of an old photo of a family in a bubble-top saucer car, from a picture Lady K supplied; its original source and rights aren't known.
 - **Lady K's art (the two taped frames at the top right):** her own pieces, as small 300 × 375 copies in `art/wall-art`, © Lady K, not free to reuse. One frame changes every 5 minutes (`artMinutes` in `config.js`), taking turns, with a slow cross-fade and no sound, and it waits for any alert to finish. Add a piece by putting a small copy in that folder and adding it to `wallArt`.
 - **Magazine covers (in the rocket, raid and hydrate effects, and round the edges if `wallArt` is empty):** whole Galaxy Science Fiction covers, 1951 to 1952. The publisher didn't renew the copyrights, and Wikimedia Commons lists the covers as public domain.
+- **Ink Black wall (`look: "black"`):** art/black/wall.jpg, a black texture made for Lady K.
 - **Gold Paint wall (`look: "paint"`):** a cropped, recoloured piece of plain painted background from a 1996 magazine painting, art/paint/wall.jpg. It is not public domain; swap the file to change it. The four ads beside it in art/paint were drawn for Lady K.
 - **Walls:** After Dark, drawn for Lady K (colors taken from Mondo 2000 issue 14, 1995; nothing copied from the magazine); newsprint; Westinghouse Micarta "Fancy-Free" laminate, 1956; Garrison-Wagner Christmas catalog stars, 1941. Vintage laminate and catalog scans.
 - **Vintage Horoscope:** *Heavenly Planets and the Future Revealed*, translated by George S. Wolf, Cleveland, 1892 (public domain). The book skips Aries, so that card uses its March paragraph.
@@ -210,7 +211,7 @@ To use your own hand: three PNGs with see-through backgrounds, all on the same s
 
 ## Be Right Back and Starting Soon cover (just the iPad picture)
 
-https://heyladyk.github.io/stream/cover.html covers only the iPad picture in the drawing scene, so the rest of the overlay, chat and the radio or TV keep going while you take a break. It sits exactly over the Etch A Sketch's screen with no positioning needed: Gold Paint, a "Be right back" line and the old commercials playing muted (a Please Stand By card if they won't load).
+https://heyladyk.github.io/stream/cover.html covers only the iPad picture in the drawing scene, so the rest of the overlay, chat and the radio or TV keep going while you take a break. It sits exactly over the Etch A Sketch's screen with no positioning needed: the wall of the look that's set, a "Be right back" line and the old commercials playing muted (a Please Stand By card if they won't load).
 
 - **!brb** puts it up. **!brb 5** puts it up with a 5-minute countdown. **!back** takes it off. Only you and your mods can do this. When a countdown runs out the cover stays up ("Lady K is on her way back") until !back, so your iPad never shows by surprise.
 - The full Be Right Back scene shows the same countdown, and !back clears it there too.

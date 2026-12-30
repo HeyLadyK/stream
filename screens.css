@@ -115,3 +115,9 @@ body.look-paint .wall::after { background: none; }
 body.look-paint #tv header { background: linear-gradient(90deg, #2a1a0e, #b0432d); }
 body.look-paint.credits #stage { background: url("art/paint/wall.jpg") center / cover no-repeat, #2a1a0e; }
 body.look-paint.credits .grain { background: rgba(20,12,6,.55); opacity: 1; mix-blend-mode: normal; }
+/* Ink Black look (config.js look "black") */
+body.look-black .wall, body.look-black .wall.mint { background: url("art/black/wall.jpg") center / cover no-repeat, #191617; }
+body.look-black .wall::after { background: none; }
+body.look-black #tv header { background: linear-gradient(90deg, #2a1a0e, #b0432d); }
+body.look-black.credits #stage { background: url("art/black/wall.jpg") center / cover no-repeat, #191617; }
+body.look-black.credits .grain { background: rgba(0,0,0,.35); opacity: 1; mix-blend-mode: normal; }
