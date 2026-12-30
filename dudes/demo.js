@@ -78,6 +78,8 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "A mod types !dude bye", () => type("mod_mel", "!dude bye @" + who, "moderator/1"));
   btn(d, "Lady K types !dudes off", () => type("LadyK", "!dudes off", "broadcaster/1")); btn(d, "Lady K types !dudes on", () => type("LadyK", "!dudes on", "broadcaster/1"));
   btn(d, "Lady K types !dude", () => type("LadyK", "!dude", "broadcaster/1")); btn(d, "A viewer types !dudes off (ignored)", () => type("vhs_val", "!dudes off"));
+  btn(d, "The cream edge: on or off", () => { api.EDGE.on = !api.EDGE.on; api.dressAll(); tell("The cream edge is " + (api.EDGE.on ? "on" : "off")); });
+  btn(d, "How smooth is it? (counts for ten seconds)", () => { let n = 0, slow = 0, last = 0, t0 = 0; tell("Counting\u2026"); const f = t => { if (!t0) t0 = t; else { n++; if (t - last > 34) slow++; } last = t; if (t - t0 < 10000) requestAnimationFrame(f); else tell(`${(n * 1000 / (t - t0)).toFixed(1)} pictures a second with ${api.actors.size} of them, ${slow} late, the cream edge ${api.EDGE.on ? "on" : "off"}`); }; requestAnimationFrame(f); });
   btn(d, "Start over", () => { localStorage.removeItem(api.KEY); location.reload(); });
   const press = t => { try { const b = [...f.contentDocument.querySelectorAll("#demoPanel button")].find(b => b.textContent === t); if (b) b.click(); tell(b ? `Overlay: ${t}` : "The overlay is still loading"); } catch (e) { tell("The overlay behind isn't reachable here"); } };
   d = row("11. With the overlay's own alerts and notes");

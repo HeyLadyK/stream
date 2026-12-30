@@ -183,6 +183,9 @@ window.HLK_DUDES = {
 
   // ---------- HOW THEY BEHAVE ----------
   size: 170,             // the canvas's height on stream, in pixels (he's about two thirds of it; the rest is hat room)
+  // The thin cream edge around every Doodle Dude, so the black arms, legs and outlines show on the black wall. The drawings themselves don't change.
+  // on: false takes it away. wide: in stream pixels on one of the usual size (bigger ones get a bit more). Nothing else has to change with it
+  edge: { on: true, wide: 1.3, color: "#faf3e0" },
   sizeInGame: 150,       // the same in the gaming layout (?game=1), where there's a little less room
   growth: [1, 1.13, 1.26, 1.38],   // how big he is after each "Grow my dude"
   most: 12,              // Doodle Dudes on screen at once; one more sends off a quiet plain one first

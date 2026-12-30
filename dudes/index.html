@@ -23,6 +23,7 @@
   .dude { position: absolute; left: 0; top: 0; will-change: transform; }
   .dude .fig { position: absolute; transform-origin: 50% 94%; }
   .dude .fig img, .dude .limb { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .dude .edge { z-index: -1; }   /* the cream edge: behind every part of him */
   .dude .drop { animation: drop .9s cubic-bezier(.3,0,.5,1) both; }
   @keyframes drop { from { transform: translateY(-46px); opacity: 0; } 35% { opacity: 1; } to { transform: none; } }
   .dude .float { animation: float var(--float, 2s) both; }
@@ -121,9 +122,9 @@
   <div id="show"></div>
 </div>
 <div id="panel" hidden></div>
-<script src="../config.js?v=76"></script>
+<script src="../config.js?v=83"></script>
 <script src="../shop.js?v=3"></script>
-<script src="dudes-config.js?v=39"></script>
-<script src="dudes.js?v=47"></script>
+<script src="dudes-config.js?v=40"></script>
+<script src="dudes.js?v=48"></script>
 </body>
 </html>

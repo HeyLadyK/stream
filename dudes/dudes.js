@@ -79,6 +79,19 @@ function pixels(src) {   // which of 200 x 200 squares have anything drawn in th
     const n = 200, cv = document.createElement("canvas"); cv.width = cv.height = n; const x = cv.getContext("2d", { willReadFrequently: true }); x.drawImage(i, 0, 0, n, n);
     const a = x.getImageData(0, 0, n, n).data; res((px, py) => px >= 0 && py >= 0 && px < U && py < U && a[(Math.floor(py / 10) * n + Math.floor(px / 10)) * 4 + 3] > 90); } catch (e) { res(null); } }; i.src = src; });
 }
+// The thin cream edge that keeps the black arms, legs and outlines clear of a black wall. Each drawing gets a cream copy, a little fatter, made
+// once here. A Dude is then two of himself: all the cream ones behind, moving exactly the same, and his drawings on top. So the edge runs around
+// the whole of him with no lines where the parts meet, and nothing has to be worked out again while he walks
+const EDGE = { on: false, wide: 1.3, color: "#faf3e0", ...(D.edge || {}) }, RIM = {};   // RIM: a drawing's address -> its cream copy
+function rim(src) {
+  if (!EDGE.on || !src || RIM[src]) return; return new Promise(res => { const i = new Image(); i.onerror = () => res(); i.onload = () => {
+    try {
+      const n = Math.min(600, i.naturalWidth || 600), r = EDGE.wide / (D.size || 170) * n, sheet = () => { const c = document.createElement("canvas"); c.width = c.height = n; return c; };
+      const a = sheet(), x = a.getContext("2d", { willReadFrequently: true }); x.drawImage(i, 0, 0, n, n); const d = x.getImageData(0, 0, n, n); for (let k = 3; k < d.data.length; k += 4) if (d.data[k] < 40) d.data[k] = 0; x.putImageData(d, 0, 0);   // stray faint dots would grow into specks
+      const b = sheet(), y = b.getContext("2d"); [r, r / 2].forEach(q => { for (let k = 0; k < 24; k++) y.drawImage(a, q * Math.cos(k * Math.PI / 12), q * Math.sin(k * Math.PI / 12)); });
+      y.globalCompositeOperation = "source-in"; y.fillStyle = EDGE.color; y.fillRect(0, 0, n, n); RIM[src] = b.toDataURL("image/png"); const p = new Image(); p.onload = p.onerror = () => res(); p.src = RIM[src];
+    } catch (e) { res(); } }; i.src = src; });
+}
 const CLOSE = D.closer || {}, IN = [.64, .77];   // how far the arms and legs are tucked in behind the body, and the way the arm runs (right, down) from the shoulder
 const first = (from, to, step, ok) => { for (let v = from; step > 0 ? v <= to : v >= to; v += step) if (ok(v)) return v; return null; };
 function fitBody(op) {   // so any shape works: legs and arms start at the body's own edge, and a hat sits on its own top
@@ -101,7 +114,8 @@ async function loadPart(type, name, file) {   // a drawing that won't load: trie
   const id = type + "/" + name, own = STANDIN[id] || anyPart[type]; let src = file || svg(ONLY ? "" : own), op = await pixels(src);
   for (let i = 0; ONLY && file && !op && i < 3; i++) { await new Promise(r => setTimeout(r, 1500)); op = await pixels(src); }
   if (!op && file && !ONLY) { src = svg(own); op = await pixels(src); }
-  PIC[id] = src; if (type === "body") { const f = FIT[name] = { ...fitBody(op), ...(((PARTS.body || {})[name] || {}).fit || {}) }; if (FLOATS) f.dy += Math.max(0, 1770 - f.dy - (f.low || 1480)); f.arms = f.arms == null ? CLOSE.arms || 0 : f.arms; f.legs = FLOATS ? 0 : f.legs == null ? CLOSE.legs || 0 : f.legs; f.dy += f.legs; }
+  PIC[id] = src; if (op && !/^extra\/(cloud|floating)/.test(id)) await rim(src);
+  if (type === "body") { const f = FIT[name] = { ...fitBody(op), ...(((PARTS.body || {})[name] || {}).fit || {}) }; if (FLOATS) f.dy += Math.max(0, 1770 - f.dy - (f.low || 1480)); f.arms = f.arms == null ? CLOSE.arms || 0 : f.arms; f.legs = FLOATS ? 0 : f.legs == null ? CLOSE.legs || 0 : f.legs; f.dy += f.legs; }
   if (type === "legs") { const sole = SOLES[name] = []; for (let x = 0; op && x < U; x += 20) { const y = first(1990, HIP[1] + 200, -10, v => op(x, v)); if (y != null) sole.push([x - HIP[0], y - HIP[1]]); } }
   const t = op && first(0, 1990, 10, y => first(0, 1990, 10, x => op(x, y)) != null); TOPS[id] = t == null ? 640 : t;
   if (t == null) { BOX[id] = [500, 500, 1500, 1500]; return; }   // where the drawing is on its canvas, so the menu can show it up close
@@ -526,10 +540,16 @@ class Dude {
     const neck = el("div", "limb"); neck.style.transformOrigin = `50% ${px(1280 * u)}`; neck.style.transform = `translate(${px(f.neck[0] * u)}, ${px(f.neck[1] * u)}) scale(${f.neck[2] || 1})`; neck.append(...on("neck"));
     const other = all.filter(id => !["head", "neck", "eyes", "hand", "feet"].includes(GEAR[id].slot)).map(gear);
     torso.append(this.armFar, this.armNear, img("body/" + L.body, cls("body/" + L.body)), face, neck, ...other, hats);
-    this.fig.replaceChildren(this.legFar, this.legNear, torso);
+    this.fig.replaceChildren(this.legFar, this.legNear, torso); this.edged();
     if (grew && was && !act && this.fig.animate) this.fig.animate([{ scale: String(was / box) }, { scale: "1" }], { duration: 900, easing: "ease-in-out" });
     const top = this.top = Math.min(f.top, ...worn.filter(id => GEAR[id].slot === "head").map(id => TOPS["gear/" + id] + lift)) + f.dy;   // the name sits just above his hat, or his head
     this.tagY = Math.max(1, LANE.floor - LANE.top - box * (FEET - top / U) - 25); this.tag.style.top = this.tagY + "px"; this.name();
+  }
+  edged() {   // the cream copies, put together just as he is. twins: the ones that move with him
+    this.twins = []; if (!EDGE.on) return; const moves = [this.legFar, this.legNear, this.torso, this.armFar, this.armNear], back = el("div", "limb edge");
+    const copy = n => { if (n.tagName === "IMG") { const s = RIM[n.getAttribute("src")]; if (!s) return null; const i = el("img", n.className); i.alt = ""; i.decoding = "sync"; i.src = s; return i; }
+      const c = el("div", n.className); c.style.cssText = n.style.cssText; c.append(...[...n.children].map(copy).filter(Boolean)); if (moves.includes(n)) this.twins.push([n, c]); return c; };
+    back.append(...[...this.fig.children].map(copy).filter(Boolean)); this.fig.prepend(back);
   }
   name(extra, off) {
     const n = this.rec().n || this.k; this.tag.replaceChildren(document.createTextNode(n.length > 18 ? n.slice(0, 17) + "\u2026" : n)); if (extra) this.tag.append(" ", el("b", "", (off ? "" : "+ ") + extra));
@@ -683,13 +703,15 @@ class Dude {
     this.way = FLIP || this.way == null ? this.dir : this.way + Math.max(-2 * dt / TURN, Math.min(2 * dt / TURN, this.dir - this.way)); const turned = (this.way + 1) / 2, side = FLIP ? 1 : soft(turned) * 2 - 1;
     const foot = late => { if (FLIP) return ""; const k = soft(turned * 1.5 - late) * 2 - 1; return ` scaleX(${((k < 0 ? -1 : 1) * Math.max(.5, Math.abs(k))).toFixed(3)})`; };
     this.fig.style.transform = `scale(${((FLIP ? this.dir : 1) * big).toFixed(4)}, ${big.toFixed(4)})`;
-    this.legNear.style.transform = `translate(${px((1000 + f.gap - HIP[0]) * u)}, ${px(-dip(swing, this.sole) * u * (1 - s) + (f.legs || 0) * s * u)})${foot(0)} rotate(${(swing - 84 * s).toFixed(1)}deg)`;
-    this.legFar.style.transform = `translate(${px((1000 - f.gap - HIP[0]) * u)}, ${px(-dip(-swing, this.sole) * u * (1 - s) + (f.legs || 0) * s * u)})${foot(.5)} rotate(${(-swing - 70 * s).toFixed(1)}deg)`;
+    const tuck = f.gap * s;   // asleep, the leg at the back comes in under him, so its top end doesn't stick out behind
+    this.legNear.style.transform = `translate(${px((1000 + f.gap - tuck * Math.max(0, -side) - HIP[0]) * u)}, ${px(-dip(swing, this.sole) * u * (1 - s) + (f.legs || 0) * s * u)})${foot(0)} rotate(${(swing - 84 * s).toFixed(1)}deg)`;
+    this.legFar.style.transform = `translate(${px((1000 - f.gap + tuck * Math.max(0, side) - HIP[0]) * u)}, ${px(-dip(-swing, this.sole) * u * (1 - s) + (f.legs || 0) * s * u)})${foot(.5)} rotate(${(-swing - 70 * s).toFixed(1)}deg)`;
     if (!FLIP) { this.legNear.style.zIndex = side < 0 ? 0 : 1; this.legFar.style.zIndex = side < 0 ? 1 : 0; this.torso.style.zIndex = 2; }   // the front foot is on top
     this.torso.style.transform = `translate(${px(-130 * bend * side * u)}, ${px(f.dy * u)}) rotate(${(lean * side).toFixed(1)}deg)`;
     const ax = (f.arms || 0) * IN[0] * u, ay = (f.arms || 0) * IN[1] * u, still = 1 - s, out = still * (1 - wave), low = (f.legs || 0) * .65 * bend * u;   // the arm he waves with comes all the way out, so the hand is clear of his face. Asleep both do, so no hand shows through a hole. Bent forward they come up a little, off the floor
     this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u - ax * out)}, ${px(-ay * out - low)}) rotate(${((-arms * side - 55 * up + 22 * bend + 95 * s) * (1 - wave) + (sway - 98) * wave).toFixed(1)}deg)`;
     this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u + ax * still)}, ${px(-ay * still - low)}) rotate(${(-arms * side + 55 * up - 22 * bend - 95 * s).toFixed(1)}deg) scaleX(-1)`;
+    this.twins.forEach(([n, c]) => { c.style.transform = n.style.transform; });
     const inn = Math.max(0, Math.min(1, 1 + this.x / (SIZE / 2)));   // the name stays readable at the edges, and slides off with him when he goes
     this.tag.style.left = Math.max(0, this.half + 4 - this.x) * inn + Math.min(0, (this.up() ? 1914 : LANE.right - 6) - this.half - this.x) + "px";
   }
@@ -722,17 +744,19 @@ function zs() {   // one Z at a time drifts up from the pile, each from the next
 // move across (turn, 0 to 1), so nobody passes in front of the drawing or the game. side: the lane beside the drawing it goes up through
 const ROAM = D.roam && D.roam.on !== false && (D.roam.on !== "test" || DEMO) ? { most: 4, chance: .4, gapSeconds: 5, leapSpeed: 240, ...D.roam } : null;
 const HOLE = GAME ? [[318, 168], [1124, 190], [1124, 851], [318, 851]] : [[200, 223], [1044, 223], [1044, 817], [200, 817]], WORDS = GAME ? [1322, 480, 1900, 936] : C.chatBox === false ? null : [1576, 530, 1896, 974];   // the words in the chat window, where there is one
+const BIGPC = !GAME && C.chatBox === false && C.bigComputer === true;   // the big computer on the right, with the art frames above it (../config.js). Without it the older places count
 const SPOTS = GAME ? {
   floor: { x: [LANE.x1, LANE.x2], y: [LANE.floor, LANE.floor] },
   chat: { x: [1385, 1850], y: [444, 444], seats: 2, like: 3 }, lip: { x: [385, 1060], y: [167, 187], seats: 3, like: 4 }, back: { x: [84, 96], y: [259, 259], seats: 1, like: 1, corner: true }
 } : {
   floor: { x: [LANE.x1, LANE.x2], y: [LANE.floor, LANE.floor] },
-  knob: { x: [1132, 1140], y: [866, 867], seats: 1, like: .5 }, monitor: { x: [1415, 1765], y: [472, 486], seats: 3, like: 5 },
+  knob: { x: [1132, 1140], y: [866, 867], seats: 1, like: .5 },
+  ...(BIGPC ? { monitor: { x: [1354, 1854], y: [300, 320], seats: 2, like: 2 }, ticker: { x: [1285, 1865], y: [988, 988], seats: 3, like: 5 } } : { monitor: { x: [1415, 1765], y: [472, 486], seats: 3, like: 5 } }),   // on the big one they stand in front of the art frames, so only two at a time
   lip: { x: [255, 990], y: [217, 215], seats: 3, like: 4 }, knob2: { x: [106, 112], y: [876, 875], seats: 1, like: .5, corner: true }
 };
 if (!GAME && WORDS) delete SPOTS.monitor;   // chatBox: true in ../config.js: the computer is small again and stands elsewhere
 const WAYS = (GAME ? [["floor", "chat", 1232, 1400, .62, 1318 - 1232], ["chat", "lip", 1390, 1050, .42], ["back", "lip", 90, 390, .35], ["floor", "back", 90, 90, 0]]
-  : [["floor", "knob", 1160, 1136, 0, 92], ["knob", "monitor", 1136, 1420, .25], ["monitor", "lip", 1420, 985, .1], ["knob2", "lip", 109, 262, .72, 91], ["floor", "knob2", 128, 109, 0, 72]]).filter(([a, b]) => SPOTS[a] && SPOTS[b]);   // a box that leaves the overlay: take its line out of SPOTS, and nobody goes there
+  : [["floor", "knob", 1160, 1136, 0, 92], ...(BIGPC ? [["knob", "monitor", 1136, 1375, .25], ["monitor", "lip", 1375, 985, .1], ["floor", "ticker", 1158, 1300, 0]] : [["knob", "monitor", 1136, 1420, .25], ["monitor", "lip", 1420, 985, .1]]), ["knob2", "lip", 109, 262, .72, 91], ["floor", "knob2", 128, 109, 0, 72]]).filter(([a, b]) => SPOTS[a] && SPOTS[b]);   // a box that leaves the overlay: take its line out of SPOTS, and nobody goes there
 let lastLeap = 0, pops = [];
 const range = n => SPOTS[n].x, wide = n => n !== "floor" && range(n)[1] - range(n)[0] > 200;
 const doors = n => WAYS.flatMap(([a, b, xa, xb]) => a === n ? [xa] : b === n ? [xb] : []);   // where they leap on and off: nobody stands about there
@@ -963,7 +987,7 @@ async function start() {
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker(); setInterval(backup, 5000);
 }
-const api = { backup, linked, grid, HUGE, cards, BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE, SPOTS, WAYS, ROAM, HOLE, WORDS, arc, edge, path, taken, fits, cards, leapNow: () => { lastLeap = 0; } };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=20"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { EDGE, backup, linked, grid, HUGE, cards, BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE, SPOTS, WAYS, ROAM, HOLE, WORDS, arc, edge, path, taken, fits, cards, leapNow: () => { lastLeap = 0; } };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=21"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();
