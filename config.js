@@ -429,7 +429,8 @@ window.HLK = {
             "art/wall-art/art-08.webp", "art/wall-art/art-09.webp", "art/wall-art/art-10.webp", "art/wall-art/art-11.webp",
             "art/wall-art/art-12.webp", "art/wall-art/art-13.webp", "art/wall-art/art-14.webp",
             "art/wall-art/art-15.webp", "art/wall-art/art-16.webp", "art/wall-art/art-17.webp", "art/wall-art/art-18.webp",
-            "art/wall-art/art-19.webp", "art/wall-art/art-20.webp", "art/wall-art/art-21.webp"],
+            "art/wall-art/art-19.webp", "art/wall-art/art-20.webp", "art/wall-art/art-21.webp",
+            "art/wall-art/art-22.webp", "art/wall-art/art-23.webp"],
   artMinutes: 5,
 
   // ---------- THE THREE SCREENS: starting.html, brb.html and credits.html (one OBS scene each) ----------
