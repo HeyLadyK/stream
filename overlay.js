@@ -90,7 +90,7 @@ if (!DESK && !GAME) {   // on its own page, the overlay brings its own Etch A Sk
 // !back from Lady K and mods), under the Etch A Sketch's frame and every alert. coverInOverlay: false in config.js turns it off.
 if (C.coverInOverlay !== false && !DESK && !PREVIEW) {
   const cf = el("iframe"); cf.id = "coverFrame"; cf.title = "starting, be right back and ending"; cf.setAttribute("scrolling", "no");
-  cf.src = asset("cover.html") + `?embed=1&w=${P.w}&h=${P.h}&v=3`;
+  cf.src = asset("cover.html") + `?embed=1&w=${P.w}&h=${P.h}&v=4`;
   Object.assign(cf.style, { position: "absolute", left: P.x + "px", top: P.y + "px", width: P.w + "px", height: P.h + "px", border: "0", background: "transparent", pointerEvents: "none" });
   stage.insertBefore(cf, GAME ? $("gameFrame") : $("etch"));
 }
@@ -118,6 +118,8 @@ const LOOKS = {
 LOOKS.a = LOOKS.afterdark;
 // "paint": a gold and olive painted wall (a piece of a 1996 magazine painting, not public domain) with rusty red and cream
 LOOKS.paint = { wall: "art/paint/wall.jpg", size: "1920px", color: "#2a1a0e", t1: "#2a1a0e", t2: "#b0432d", paper: "#efe3c4", ads: C.paintAds, name: "Gold Paint" };
+// "black": an ink black wall with small gray and red marks (made for Lady K), the same rusty red and cream, and her gold ads
+LOOKS.black = { wall: "art/black/wall.jpg", size: "1920px", color: "#191617", t1: "#2a1a0e", t2: "#b0432d", paper: "#efe3c4", ads: C.paintAds, name: "Ink Black" };
 const LOOKNAME = (location.search.match(/[?&]look=(\w+)/) || [])[1] || C.look || "paper";
 const LOOK = LOOKS[LOOKNAME];
 stage.style.setProperty("--paper", `url("${asset("art/wall/newsprint.jpg")}")`);
