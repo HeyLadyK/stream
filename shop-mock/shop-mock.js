@@ -68,5 +68,5 @@
       const p = P[1]; d.append(el("div", "hd", "NEW!"), pic(p), el("div", "nm", p.name), el("div", "pr", p.price)); stage.appendChild(d);
     }
   }
-  if (document.readyState === "complete") setTimeout(place, 800); else addEventListener("load", () => setTimeout(place, 800));
+  setTimeout(place, 2500);   // the page's load event can wait on the radio, so do not wait for it
 })();
