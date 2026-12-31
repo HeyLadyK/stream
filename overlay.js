@@ -1359,7 +1359,7 @@ function renderLast() {
   const l = HLKT.lastRead(), n = HLKT.night() || {}, hid = new Set((n.hidden || []).map(HLKT.low)); let any = false;
   box.querySelectorAll(".last").forEach(s => {
     const e = l[s.dataset.k], show = !!(e && e.name && !hid.has(HLKT.low(e.name)) && !HLKT.isBot(HLKT.low(e.name)));
-    s.hidden = !show; if (show) { any = true; s.querySelector("b").textContent = e.name + (e.note === "gift" ? " (gift)" : ""); }
+    s.hidden = !show; if (show) { any = true; s.querySelector("b").textContent = e.name; if (s.dataset.k === "sub") s.querySelector("i").textContent = e.note === "gift" ? "Gifted sub" : "New sub"; }
   });
   box.hidden = !any;
 }
