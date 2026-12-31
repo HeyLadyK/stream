@@ -321,3 +321,13 @@ html.bigpc.tvshown #computer #gameName, html.bigpc.tvshown #computer #gameCredit
   box-shadow: inset 1px 1px 0 var(--winDark), inset -1px -1px 0 #fff; }
 #recent .last i { font: bold 13px/1 Tahoma, sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: .04em; color: #a11a14; white-space: nowrap; }
 #recent .last b { font: bold 24px/1 Tahoma, sans-serif; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* the drawing layout (config.js recentCards): three paper cards on the Etch A Sketch's top edge, above the Dudes' heads on the lip.
+   Each keeps its own place; one with no name yet leaves its place empty */
+#recent.cards { position: absolute; left: 262px; top: 4px; width: 724px; height: 74px; gap: 14px; overflow: visible; z-index: 2; pointer-events: none; }
+#recent.cards .last[hidden] { display: flex; visibility: hidden; }
+#recent.cards .last { flex: 0 0 232px; max-width: none; box-sizing: border-box; height: 70px; flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; padding: 4px 12px 5px;
+  background: #f3ead2; border: 3px solid #1d1a17; box-shadow: 4px 6px 0 rgba(0,0,0,.28); transform: rotate(-1.5deg); }
+#recent.cards .last:nth-child(2) { transform: rotate(1deg); }
+#recent.cards .last:nth-child(3) { transform: rotate(-.5deg); }
+#recent.cards .last i { font: 19px/21px "Fontdiner Swanky", sans-serif; text-transform: none; letter-spacing: .02em; color: #c7251b; }
+#recent.cards .last b { font: bold 29px/34px Tahoma, sans-serif; color: #1d1a17; }

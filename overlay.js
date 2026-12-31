@@ -1352,6 +1352,13 @@ function sbConnect() {
 // Each keeps its name until the next one comes in, across streams and OBS refreshes (kept by tally.js). Hidden viewers
 // (!credits hide) and chat bots never show, and a label with no name yet stays out of the bar.
 const LAST_ON = C.recentLabels !== false && !DESK;
+// The drawing layout (config.js recentCards): the same three as paper cards on the Etch A Sketch's top edge, above the Doodle Dudes' heads
+const LAST_CARDS = LAST_ON && !GAME && C.recentCards !== false && $("etch");
+if (LAST_CARDS) { const r = $("recent"); r.classList.add("cards"); stage.insertBefore(r, $("collage")); }
+function fitName(b) {   // a long name gets smaller until it fits, then is cut short with "..."
+  b.style.fontSize = ""; let px = parseFloat(getComputedStyle(b).fontSize);
+  while (b.scrollWidth > b.clientWidth + 1 && px > 19) { px -= 1; b.style.fontSize = px + "px"; }
+}
 function lastSub(u, note) { if (window.HLKT && u) HLKT.lastSet("sub", u, note); renderLast(); }
 function lastFart(u) { if (window.HLKT && u && !/^someone$/i.test(u)) HLKT.lastSet("fart", u); renderLast(); }
 function renderLast() {
@@ -1361,7 +1368,7 @@ function renderLast() {
     const e = l[s.dataset.k], show = !!(e && e.name && !hid.has(HLKT.low(e.name)) && !HLKT.isBot(HLKT.low(e.name)));
     s.hidden = !show; if (show) { any = true; s.querySelector("b").textContent = e.name; if (s.dataset.k === "sub") s.querySelector("i").textContent = e.note === "gift" ? "Gifted sub" : "New sub"; }
   });
-  box.hidden = !any;
+  box.hidden = !any; if (LAST_CARDS && any) box.querySelectorAll(".last:not([hidden]) b").forEach(fitName);   // measured once it shows
 }
 renderLast(); addEventListener("storage", e => { if (!e.key || /^hlk-(last|night)/.test(e.key)) renderLast(); }); setInterval(renderLast, 30000);
 // !followcheck (Lady K or a mod): when a follow came with no name we could read, this shows the names of its fields (never the values)
@@ -1467,7 +1474,7 @@ function demo() {
         { user: { id: "13", login: "vhs_val", name: "vhs_val" } }, { userName: "cosmic_carl", userId: "14" }, { displayName: "A_Really_Long_Follower_Name_25" },
         { user_id: "11", user_login: "moonbeam_mo", user_name: "Moonbeam_Mo" }, { broadcaster: { name: "HeyLadyK" }, followedAt: "now" }].forEach((d, i) => setTimeout(() => F(d), i * 300));
     },
-    "Long sub name": () => lastSub("TheLongestTwitchName_1234", "gift"), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => { const t = "thanks for the raid!! this ghost is getting a hat"; addLine("LadyK", t, "#e2382c"); if (C.showMyTyping) ladySays(t); }, "!commands": () => showHelp(),
+    "Long sub name": () => lastSub("TheLongestTwitchName_1234", "gift"), "Empty the three labels": () => { try { localStorage.removeItem("hlk-last-demo"); } catch (e) {} renderLast(); }, "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => { const t = "thanks for the raid!! this ghost is getting a hat"; addLine("LadyK", t, "#e2382c"); if (C.showMyTyping) ladySays(t); }, "!commands": () => showHelp(),
     "Shop tip": () => shopTry({ type: "tip", name: pick(people), message: "love watching you draw", amount: 5, currency: "USD" }),
     "Shop tip, no name": () => shopTry({ type: "tip", name: "", message: "", amount: 12.5, currency: "USD" }),
     "Shop order": () => shopTry({ type: "order", name: pick(people), message: "for my sister", product: "Heart Eyes Sticker", qty: 2, more: 1, picture: "" }),

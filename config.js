@@ -126,6 +126,9 @@ window.HLK = {
   // Three labels in the taskbar along the bottom: New follower, New sub (a gifted one shows who got it, as Gifted sub) and Last fart. Each keeps its
   // name until the next one comes in, also after an OBS refresh and into the next stream. false takes them off.
   recentLabels: true,
+  // On the drawing layout those three sit as small paper cards on the Etch A Sketch's top edge instead of in the taskbar (Lady K, Dec 31).
+  // false puts them back in the taskbar. The gaming layout has no Etch A Sketch, so there they stay in the taskbar either way.
+  recentCards: true,
   // The big computer (Lady K, Dec 30): with chatBox false, true makes the drawing layout's computer fill the right side,
   // with no separate TV window. The TV plays on the computer's screen while the TV sound is on, and the game videos show
   // while the radio is on or the sound is off. Lady K's two art frames sit above it. false brings back the TV window.
