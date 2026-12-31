@@ -27,14 +27,14 @@
     .smk-tape { position:absolute; left:50%; top:-12px; width:80px; height:22px; margin-left:-40px; background:rgba(240,230,190,.75); transform:rotate(-3deg); }
     .smk-screen { background:#c0c0c0; padding:4px; box-shadow:inset -2px -2px 0 #3a3a3a, inset 2px 2px 0 #fff; }
     .smk-screen header { height:28px; background:linear-gradient(90deg,#000080,#1084d0); color:#fff; font:bold 18px Tahoma; display:flex; align-items:center; padding:0 6px; }
-    .smk-screen .body { background:#f3ead2; padding:8px 10px; height:calc(100% - 28px); box-sizing:border-box; }
-    .smk-screen .hd { font-size:30px; text-align:center; line-height:1; margin:2px 0 8px; }
+    .smk-screen .body { background:#f3ead2; padding:8px 10px; height:calc(100% - 28px); box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-evenly; }
+    .smk-screen .hd { font-size:32px; text-align:center; line-height:1; margin:0; }
     .smk-screen .row { display:flex; gap:10px; justify-content:center; }
-    .smk-screen .it { width:122px; text-align:center; }
-    .smk-screen img { width:122px; height:122px; border:2px solid #1d1a17; }
+    .smk-screen .it { width:136px; text-align:center; }
+    .smk-screen img { width:136px; height:136px; border:2px solid #1d1a17; }
     .smk-screen .nm { font-size:15px; margin-top:5px; height:34px; overflow:hidden; }
     .smk-screen .pr { font-size:15px; }
-    .smk-screen .ft { text-align:center; font:20px VT323, monospace; margin-top:6px; }
+    .smk-screen .ft { text-align:center; font:22px VT323, monospace; margin:0; }
     .smk-tag { background:#f3ead2; border:3px solid #1d1a17; border-radius:10px 10px 6px 6px; box-shadow:4px 6px 0 rgba(0,0,0,.28); padding:30px 6px 8px; text-align:center; }
     .smk-tag::before { content:""; position:absolute; left:50%; top:9px; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:#000; border:2px solid #1d1a17; }
     .smk-tag::after { content:""; position:absolute; left:50%; top:-60px; width:2px; height:72px; background:#e8dcc0; }
