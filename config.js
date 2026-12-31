@@ -68,14 +68,17 @@ window.HLK = {
     "Launch a Rocket": "rocket", "Hydrate Lady K": "hydrate", "Please Stand By": "static", "Check in": "checkin",
     "Do It, Lady!": "doitlady", "Funny Old Ad": "ad", "Word From Our Sponsor": "ad", "Commercial Break": "commercial", "Flying Saucer": "ufo",
     "Random Magazine Page": "magazine", "Vintage Classified": "classified", "Vintage Recipe": "recipe",
-    "Vintage Horoscope": "horoscope", "Meme Machine": "meme", "TV or Radio": "sound", "TV or Radio Sound": "sound",
+    "Vintage Horoscope": "horoscope", "Meme Machine": "meme", "TV or Radio": "sound", "TV or Radio Sound": "sound", "Game Sound": "gamesound",
     "Rewind the Tape": "rewind", "Vote on the Next Station": "vote",
     "FART": "fart"   // your fart reward's title in Twitch (capitals and spaces don't matter)
   },
   // ---------- SOUND ----------
   // TV on or Radio on: !tv turns the TV sound on and the radio off, !radio the other way round.
   // The "TV or Radio" reward swaps between them. Volumes go from 0 to 1.
-  volumes: { tv: 1, radio: 1, alerts: 1 },   // 0 to 1. You or a mod can nudge these from chat: !vol tv 80, !vol radio 60, !vol alerts 40
+  volumes: { tv: 1, radio: 1, alerts: 1, game: 1 },   // 0 to 1. You or a mod can nudge these from chat: !vol tv 80, !vol radio 60, !vol game 70, !vol alerts 40
+  // The Game Sound reward: the old game on the computer is heard for this many minutes in place of the radio or TV, then that comes back.
+  // Each game is turned down to soundLevel from its measured loudness (games, lufs). In the gaming layout it turns the music off for that time.
+  gameSoundMinutes: 5,
   soundLevel: -24,               // every sound is set to this loudness (LUFS). In OBS, a Gain filter of about +8 dB on each
                                  // Lady K browser source brings it back up (README). Quieter than -24 here means fewer quiet TV shows.
   lofiGirlVolume: 95,
@@ -326,49 +329,50 @@ window.HLK = {
   // The C64 and NES recordings are CC BY-NC-ND (NonCommercial, NoDerivatives) by MontyMole. The early-2000s
   // ones are fan recordings: most give no license, and two carry the uploader's own label (CC BY, public domain
   // mark), which doesn't change who owns the game. The games themselves still belong to their publishers, so this
-  // is the one part of the overlay that isn't clearly free to show. The monitor is always muted, so no game music
-  // reaches the stream. Set games: [] to turn the computer off.
+  // is the one part of the overlay that isn't clearly free to show. The monitor is muted, so no game music reaches
+  // the stream, except while someone has used the Game Sound reward (gameSoundMinutes). lufs is each game's loudness, measured
+  // from four 45-second samples, so the Game Sound reward can set it to soundLevel. Set games: [] to turn the computer off.
   games: [
-    { id: "Longplay-SuperMarioBros_NES", title: "Super Mario Bros.", sys: "NES", year: 1985 },
-    { id: "Longplay-SuperMarioBros2_NES", title: "Super Mario Bros. 2", sys: "NES", year: 1988 },
-    { id: "Longplay-NinjaTurtles_NES", title: "Teenage Mutant Ninja Turtles", sys: "NES", year: 1989 },
-    { id: "Longplay-LastNinjaTrilogy_C64", title: "The Last Ninja Trilogy", sys: "C64", year: 1987 },
-    { id: "C64Gamevideoarchive150-ImpossibleMission", title: "Impossible Mission", sys: "C64", year: 1984 },
-    { id: "C64Gamevideoarchive93-BoulderDash", title: "Boulder Dash", sys: "C64", year: 1984 },
-    { id: "C64Gamevideoarchive91-BruceLee", title: "Bruce Lee", sys: "C64", year: 1984 },
-    { id: "C64Gamevideoarchive09-Pac-man", title: "Pac-Man", sys: "C64", year: 1983 },
-    { id: "C64Gamevideoarchive102-Ghostbusters", title: "Ghostbusters", sys: "C64", year: 1984 },
-    { id: "C64Gamevideoarchive24-Jumpman", title: "Jumpman", sys: "C64", year: 1983 },
-    { id: "C64Gamevideoarchive11-WizardOfWor", title: "Wizard of Wor", sys: "C64", year: 1983 },
-    { id: "C64Gamevideoarchive001-JupiterLander", title: "Jupiter Lander", sys: "C64", year: 1982 },
-    { id: "C64Gamevideoarchive105-SpyVsSpy", title: "Spy vs. Spy", sys: "C64", year: 1984 },
-    { id: "C64Gamevideoarchive160-Pitfall2", title: "Pitfall II", sys: "C64", year: 1984 },
-    { id: "C64Gamevideoarchive108-SpaceTaxi", title: "Space Taxi", sys: "C64", year: 1984 },
-    { id: "C64GVA281-LittleComputerPeople", title: "Little Computer People", sys: "C64", year: 1985 },
-    { id: "C64Gamevideoarchive33-MoonPatrol", title: "Moon Patrol", sys: "C64", year: 1983 },
-    { id: "C64GVA230-Paradroid", title: "Paradroid", sys: "C64", year: 1985 },
-    { id: "C64GVA299-WinterGames", title: "Winter Games", sys: "C64", year: 1985 },
-    { id: "C64Gamevideoarchive41-DonkeyKong", title: "Donkey Kong", sys: "C64", year: 1983 },
-    { id: "C64Gamevideoarchive120-MontezumasRevenge", title: "Montezuma's Revenge", sys: "C64", year: 1984 },
-    { id: "C64Gamevideoarchive37-DigDug", title: "Dig Dug", sys: "C64", year: 1983 },
-    { id: "C64Gamevideoarchive125-BurgerTime", title: "BurgerTime", sys: "C64", year: 1983 },
-    { id: "C64Gamevideoarchive12-Archon", title: "Archon", sys: "C64", year: 1983 },
+    { id: "Longplay-SuperMarioBros_NES", title: "Super Mario Bros.", sys: "NES", year: 1985, lufs: -20.0 },
+    { id: "Longplay-SuperMarioBros2_NES", title: "Super Mario Bros. 2", sys: "NES", year: 1988, lufs: -21.1 },
+    { id: "Longplay-NinjaTurtles_NES", title: "Teenage Mutant Ninja Turtles", sys: "NES", year: 1989, lufs: -21.5 },
+    { id: "Longplay-LastNinjaTrilogy_C64", title: "The Last Ninja Trilogy", sys: "C64", year: 1987, lufs: -17.0 },
+    { id: "C64Gamevideoarchive150-ImpossibleMission", title: "Impossible Mission", sys: "C64", year: 1984, lufs: -30.0 },
+    { id: "C64Gamevideoarchive93-BoulderDash", title: "Boulder Dash", sys: "C64", year: 1984, lufs: -20.0 },
+    { id: "C64Gamevideoarchive91-BruceLee", title: "Bruce Lee", sys: "C64", year: 1984, lufs: -32.8 },
+    { id: "C64Gamevideoarchive09-Pac-man", title: "Pac-Man", sys: "C64", year: 1983, lufs: -20.6 },
+    { id: "C64Gamevideoarchive102-Ghostbusters", title: "Ghostbusters", sys: "C64", year: 1984, lufs: -27.6 },
+    { id: "C64Gamevideoarchive24-Jumpman", title: "Jumpman", sys: "C64", year: 1983, lufs: -22.4 },
+    { id: "C64Gamevideoarchive11-WizardOfWor", title: "Wizard of Wor", sys: "C64", year: 1983, lufs: -16.2 },
+    { id: "C64Gamevideoarchive001-JupiterLander", title: "Jupiter Lander", sys: "C64", year: 1982, lufs: -16.7 },
+    { id: "C64Gamevideoarchive105-SpyVsSpy", title: "Spy vs. Spy", sys: "C64", year: 1984, lufs: -23.0 },
+    { id: "C64Gamevideoarchive160-Pitfall2", title: "Pitfall II", sys: "C64", year: 1984, lufs: -18.6 },
+    { id: "C64Gamevideoarchive108-SpaceTaxi", title: "Space Taxi", sys: "C64", year: 1984, lufs: -21.5 },
+    { id: "C64GVA281-LittleComputerPeople", title: "Little Computer People", sys: "C64", year: 1985, lufs: -20.1 },
+    { id: "C64Gamevideoarchive33-MoonPatrol", title: "Moon Patrol", sys: "C64", year: 1983, lufs: -18.0 },
+    { id: "C64GVA230-Paradroid", title: "Paradroid", sys: "C64", year: 1985, lufs: -23.5 },
+    { id: "C64GVA299-WinterGames", title: "Winter Games", sys: "C64", year: 1985, lufs: -19.3 },
+    { id: "C64Gamevideoarchive41-DonkeyKong", title: "Donkey Kong", sys: "C64", year: 1983, lufs: -17.3 },
+    { id: "C64Gamevideoarchive120-MontezumasRevenge", title: "Montezuma's Revenge", sys: "C64", year: 1984, lufs: -20.1 },
+    { id: "C64Gamevideoarchive37-DigDug", title: "Dig Dug", sys: "C64", year: 1983, lufs: -17.3 },
+    { id: "C64Gamevideoarchive125-BurgerTime", title: "BurgerTime", sys: "C64", year: 1983, lufs: -23.8 },
+    { id: "C64Gamevideoarchive12-Archon", title: "Archon", sys: "C64", year: 1983, lufs: -23.1 },
     // early 2000s (src picks the exact file; credit replaces gameCredit under the monitor)
-    { id: "animal-crossing-nintendo-game-cube-pal-gameplay-full-game-longplay-with-traning-mode-part-01_202310", title: "Animal Crossing", sys: "GameCube", year: 2002, src: "https://archive.org/download/animal-crossing-nintendo-game-cube-pal-gameplay-full-game-longplay-with-traning-mode-part-01_202310/Animal%20Crossing%20Nintendo%20GameCube%20PAL%20Gameplay%20%28Full%20Game%20Longplay%20With%20Traning%20Mode%20Part%2001%29.ia.mp4", credit: "Longplay from archive.org \u00b7 CC BY 4.0" },
-    { id: "luigis-mansion-nintendo-game-cube-pal-60-gameplay-full-game-longplay", title: "Luigi's Mansion", sys: "GameCube", year: 2001, src: "https://archive.org/download/luigis-mansion-nintendo-game-cube-pal-60-gameplay-full-game-longplay/Luigi%27s%20Mansion%20Nintendo%20GameCube%20PAL%2060%20Gameplay%20%28Full%20Game%20Longplay%29.ia.mp4", credit: "Longplay from archive.org" },
-    { id: "Gamecube_Longplay_-_Pikmin_-_US", title: "Pikmin", sys: "GameCube", year: 2001, src: "https://archive.org/download/Gamecube_Longplay_-_Pikmin_-_US/Gamecube_Longplay_-_Pikmin_-_US.mp4", credit: "Longplay by DiggerandIndy" },
-    { id: "GameCube_Longplay-006-The_Legend_of_Zelda-The_Wind_Waker", title: "The Wind Waker", sys: "GameCube", year: 2003, src: "https://archive.org/download/GameCube_Longplay-006-The_Legend_of_Zelda-The_Wind_Waker/GameCube_Longplay-006-The_Legend_of_Zelda-The_Wind_Waker-Part8_512kb.mp4", credit: "Longplay by Longplays.net" },
-    { id: "Gamecube_Longplay_020_Viewtiful_Joe", title: "Viewtiful Joe", sys: "GameCube", year: 2003, src: "https://archive.org/download/Gamecube_Longplay_020_Viewtiful_Joe/Gamecube_Longplay_020_Viewtiful_Joe.mp4", credit: "Longplay by ScHlAuChi" },
-    { id: "DreamcastLongplay002JetSetRadio", title: "Jet Set Radio", sys: "Dreamcast", year: 2000, src: "https://archive.org/download/DreamcastLongplay002JetSetRadio/Dreamcast%20Longplay%20%5B002%5D%20Jet%20Set%20Radio.mp4", credit: "Longplay by RickyC" },
-    { id: "DreamcastLongplay029SpaceChannel5", title: "Space Channel 5", sys: "Dreamcast", year: 2000, src: "https://archive.org/download/DreamcastLongplay029SpaceChannel5/Dreamcast%20Longplay%20%5B029%5D%20Space%20Channel%205.mp4", credit: "Longplay by RickyC" },
-    { id: "DreamcastLongplay022SonicAdventure2", title: "Sonic Adventure 2", sys: "Dreamcast", year: 2001, src: "https://archive.org/download/DreamcastLongplay022SonicAdventure2/Dreamcast%20Longplay%20%5B022%5D%20Sonic%20Adventure%202.mp4", credit: "Longplay by RickyC" },
-    { id: "ps-2-longplay-fantavision-us", title: "FantaVision", sys: "PS2", year: 2000, src: "https://archive.org/download/ps-2-longplay-fantavision-us/PS2_Longplay_-_Fantavision_-_US.mp4", credit: "Longplay by MadMatty" },
-    { id: "PS2_Longplay_015_Okami", title: "Okami", sys: "PS2", year: 2006, src: "https://archive.org/download/PS2_Longplay_015_Okami/PS2_Longplay_015_Okami_Part_07_of_14.mp4", credit: "Longplay by PillsOfDeath" },
-    { id: "PS2_Longplay_081_Sly_Cooper_and_the_Thievius_Raccoonus", title: "Sly Cooper", sys: "PS2", year: 2002, src: "https://archive.org/download/PS2_Longplay_081_Sly_Cooper_and_the_Thievius_Raccoonus/PS2_Longplay_082_Sly_Cooper_and_the_Thievius_Raccoonus.mp4", credit: "Longplay by Johtto" },
-    { id: "Gameboy-Advance-Longplay-017-Chu-Chu-Rocket", title: "ChuChu Rocket!", sys: "GBA", year: 2001, src: "https://archive.org/download/Gameboy-Advance-Longplay-017-Chu-Chu-Rocket/Gameboy-Advance-Longplay-017-Chu-Chu-Rocket_512kb.mp4", credit: "Longplay by ScHlAuChi" },
-    { id: "Game_Boy_Advance_Longplay_032_Kirby_Nightmare_in_Dream_Land", title: "Kirby Nightmare in Dreamland", sys: "GBA", year: 2002, src: "https://archive.org/download/Game_Boy_Advance_Longplay_032_Kirby_Nightmare_in_Dream_Land/GBALongplay032_KirbyNightmareInDreamLand.mp4", credit: "Longplay by Tsunao" },
-    { id: "gameboyadvancelongplayharvestmoonfriendsofmineraltownus", title: "Harvest Moon: Mineral Town", sys: "GBA", year: 2003, src: "https://archive.org/download/gameboyadvancelongplayharvestmoonfriendsofmineraltownus/Game_Boy_Advance_Longplay_Harvest_Moon_-_Friends_of_Mineral_Town_-_US_-_03-04.mp4", credit: "Longplay by DiggerandIndy" },
-    { id: "Game_Boy_Advance_Longplay_008_Metroid_Fusion", title: "Metroid Fusion", sys: "GBA", year: 2002, src: "https://archive.org/download/Game_Boy_Advance_Longplay_008_Metroid_Fusion/Game_Boy_Advance_Longplay_008_Metroid_Fusion_512kb.mp4", credit: "Longplay by Tarosan" }
+    { id: "animal-crossing-nintendo-game-cube-pal-gameplay-full-game-longplay-with-traning-mode-part-01_202310", title: "Animal Crossing", sys: "GameCube", year: 2002, src: "https://archive.org/download/animal-crossing-nintendo-game-cube-pal-gameplay-full-game-longplay-with-traning-mode-part-01_202310/Animal%20Crossing%20Nintendo%20GameCube%20PAL%20Gameplay%20%28Full%20Game%20Longplay%20With%20Traning%20Mode%20Part%2001%29.ia.mp4", credit: "Longplay from archive.org \u00b7 CC BY 4.0", lufs: -24.0 },
+    { id: "luigis-mansion-nintendo-game-cube-pal-60-gameplay-full-game-longplay", title: "Luigi's Mansion", sys: "GameCube", year: 2001, src: "https://archive.org/download/luigis-mansion-nintendo-game-cube-pal-60-gameplay-full-game-longplay/Luigi%27s%20Mansion%20Nintendo%20GameCube%20PAL%2060%20Gameplay%20%28Full%20Game%20Longplay%29.ia.mp4", credit: "Longplay from archive.org", lufs: -21.4 },
+    { id: "Gamecube_Longplay_-_Pikmin_-_US", title: "Pikmin", sys: "GameCube", year: 2001, src: "https://archive.org/download/Gamecube_Longplay_-_Pikmin_-_US/Gamecube_Longplay_-_Pikmin_-_US.mp4", credit: "Longplay by DiggerandIndy", lufs: -21.9 },
+    { id: "GameCube_Longplay-006-The_Legend_of_Zelda-The_Wind_Waker", title: "The Wind Waker", sys: "GameCube", year: 2003, src: "https://archive.org/download/GameCube_Longplay-006-The_Legend_of_Zelda-The_Wind_Waker/GameCube_Longplay-006-The_Legend_of_Zelda-The_Wind_Waker-Part8_512kb.mp4", credit: "Longplay by Longplays.net", lufs: -20.9 },
+    { id: "Gamecube_Longplay_020_Viewtiful_Joe", title: "Viewtiful Joe", sys: "GameCube", year: 2003, src: "https://archive.org/download/Gamecube_Longplay_020_Viewtiful_Joe/Gamecube_Longplay_020_Viewtiful_Joe.mp4", credit: "Longplay by ScHlAuChi", lufs: -9.6 },
+    { id: "DreamcastLongplay002JetSetRadio", title: "Jet Set Radio", sys: "Dreamcast", year: 2000, src: "https://archive.org/download/DreamcastLongplay002JetSetRadio/Dreamcast%20Longplay%20%5B002%5D%20Jet%20Set%20Radio.mp4", credit: "Longplay by RickyC", lufs: -11.9 },
+    { id: "DreamcastLongplay029SpaceChannel5", title: "Space Channel 5", sys: "Dreamcast", year: 2000, src: "https://archive.org/download/DreamcastLongplay029SpaceChannel5/Dreamcast%20Longplay%20%5B029%5D%20Space%20Channel%205.mp4", credit: "Longplay by RickyC", lufs: -10.2 },
+    { id: "DreamcastLongplay022SonicAdventure2", title: "Sonic Adventure 2", sys: "Dreamcast", year: 2001, src: "https://archive.org/download/DreamcastLongplay022SonicAdventure2/Dreamcast%20Longplay%20%5B022%5D%20Sonic%20Adventure%202.mp4", credit: "Longplay by RickyC", lufs: -10.1 },
+    { id: "ps-2-longplay-fantavision-us", title: "FantaVision", sys: "PS2", year: 2000, src: "https://archive.org/download/ps-2-longplay-fantavision-us/PS2_Longplay_-_Fantavision_-_US.mp4", credit: "Longplay by MadMatty", lufs: -13.5 },
+    { id: "PS2_Longplay_015_Okami", title: "Okami", sys: "PS2", year: 2006, src: "https://archive.org/download/PS2_Longplay_015_Okami/PS2_Longplay_015_Okami_Part_07_of_14.mp4", credit: "Longplay by PillsOfDeath", lufs: -16.8 },
+    { id: "PS2_Longplay_081_Sly_Cooper_and_the_Thievius_Raccoonus", title: "Sly Cooper", sys: "PS2", year: 2002, src: "https://archive.org/download/PS2_Longplay_081_Sly_Cooper_and_the_Thievius_Raccoonus/PS2_Longplay_082_Sly_Cooper_and_the_Thievius_Raccoonus.mp4", credit: "Longplay by Johtto", lufs: -26.8 },
+    { id: "Gameboy-Advance-Longplay-017-Chu-Chu-Rocket", title: "ChuChu Rocket!", sys: "GBA", year: 2001, src: "https://archive.org/download/Gameboy-Advance-Longplay-017-Chu-Chu-Rocket/Gameboy-Advance-Longplay-017-Chu-Chu-Rocket_512kb.mp4", credit: "Longplay by ScHlAuChi", lufs: -16.9 },
+    { id: "Game_Boy_Advance_Longplay_032_Kirby_Nightmare_in_Dream_Land", title: "Kirby Nightmare in Dreamland", sys: "GBA", year: 2002, src: "https://archive.org/download/Game_Boy_Advance_Longplay_032_Kirby_Nightmare_in_Dream_Land/GBALongplay032_KirbyNightmareInDreamLand.mp4", credit: "Longplay by Tsunao", lufs: -18.5 },
+    { id: "gameboyadvancelongplayharvestmoonfriendsofmineraltownus", title: "Harvest Moon: Mineral Town", sys: "GBA", year: 2003, src: "https://archive.org/download/gameboyadvancelongplayharvestmoonfriendsofmineraltownus/Game_Boy_Advance_Longplay_Harvest_Moon_-_Friends_of_Mineral_Town_-_US_-_03-04.mp4", credit: "Longplay by DiggerandIndy", lufs: -23.8 },
+    { id: "Game_Boy_Advance_Longplay_008_Metroid_Fusion", title: "Metroid Fusion", sys: "GBA", year: 2002, src: "https://archive.org/download/Game_Boy_Advance_Longplay_008_Metroid_Fusion/Game_Boy_Advance_Longplay_008_Metroid_Fusion_512kb.mp4", credit: "Longplay by Tarosan", lufs: -10.7 }
   ],
   gameCredit: "Longplay by MontyMole · CC BY-NC-ND",   // shown for games without their own credit
 

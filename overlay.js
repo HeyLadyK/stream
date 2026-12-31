@@ -396,10 +396,13 @@ function nextGame() {
   }
   store("hlk-games", { order: r.order, i: r.i + 1 }); return games[r.order[r.i]];
 }
+// a game too quiet to hear well (config.js games, lufs, more than 4 dB under soundLevel) is passed over while the game sound is on
+const quietGame = g => !!(g && g.lufs != null && g.lufs < (C.soundLevel ?? -24) - 4);
+function nextLoud() { let g = nextGame(); for (let i = 0; i < games.length && quietGame(g); i++) g = nextGame(); return g; }
 function autoGame() {   // the next game on the timer; waits while an alert or redeem is on screen, so nothing jumps under it
   clearTimeout(gameTimer); if (GAME || !games.length) return;
   if (popups.children.length || busyUntil > Date.now()) { gameTimer = setTimeout(autoGame, 10000); return; }
-  playGame(nextGame());
+  playGame(soundMode === "game" ? nextLoud() : nextGame());
 }
 function swapGame(user, q) {   // !game from you and your mods (there's no viewer reward for it)
   if (GAME || !games.length) return; const g = findGame(q) || nextGame();
@@ -419,18 +422,20 @@ async function playGame(g) {
     game.onloadedmetadata = () => { game.currentTime = (game.duration || 600) * Math.random() * .8; game.play().catch(() => {}); };
     game.onended = skip; game.onerror = () => setTimeout(skip, 2000);
   } catch (e) { game.removeAttribute("src"); gameStill.src = (window.HLK_STILLS || {}).game || ""; if (!PREVIEW) gameWatch = setTimeout(skip, 3000); }
+  if (soundMode === "game") applyLevels();   // the next game's own loudness
   ticker();
 }
 
 /* ---------- sound: TV on or Radio on, one turns the other off ---------- */
 // Volumes (config.js "volumes"), the radio stations and Lofi Girl. On the desk page this overlay stays silent apart from
 // its alert sounds: the desk plays the TV and the radio itself.
-const VOL = Object.assign({ tv: 1, radio: 1, alerts: 1 }, C.volumes || {});
+const VOL = Object.assign({ tv: 1, radio: 1, alerts: 1, game: 1 }, C.volumes || {});
 try { Object.assign(VOL, JSON.parse(localStorage.getItem("hlk-volumes") || "{}")); } catch (e) {}   // !vol from you or a mod
 const radios = (C.radio || []).filter(ok).filter(r => r.type !== "off");
 let nowRadio = radios.find(r => r.name === C.radioStart) || radios[0];
 // the gaming layout starts on config.js gameSound ("radio", "tv" or "off") at gameSoundLevel, a little under the game's own sound
 const GL = GAME ? Math.max(0, Math.min(1, C.gameSoundLevel ?? 0.7)) : 1;
+const GS_MS = Math.max(1, +C.gameSoundMinutes || 5) * 60000; let gsBack = null, gsTimer = null;   // the Game Sound reward (gameSound, further down)
 let soundMode = GAME ? (["radio", "tv", "off"].includes(C.gameSound) ? C.gameSound : "radio") : "radio", hushed = false, ducked = 0, duckTimer = null;
 const radioA = new Audio(), radioB = new Audio(); radioA.crossOrigin = "anonymous";   // the same two-player idea as the TV
 let radioAudio = radioA;
@@ -512,6 +517,9 @@ function applyLevels() {
   if (tvOn) tape.play().catch(() => { tape.muted = true; tape.play().catch(() => {}); });
   document.documentElement.classList.toggle("tvdark", soundMode === "radio" && C.tvPictureWhenRadio === "dark");
   document.documentElement.classList.toggle("tvshown", BIG && soundMode === "tv");   // the big computer: the TV while its sound is on, the games otherwise
+  // the game on the computer (the Game Sound reward): heard only in "game" mode, turned down to the level from its measured loudness
+  // (config.js games, lufs). Archive's video servers don't allow the leveller, so a quiet game stays a little quiet, like the TV.
+  if (!DESK && !GAME) { const gOn = soundMode === "game"; game.muted = !gOn; if (gOn) fadeEl(game, clamp01(VOL.game * k * plainGain(nowGame && nowGame.lufs != null ? nowGame.lufs : C.gameLufs ?? -16))); else game.volume = 0; }
 }
 function duck(ms) {   // music dips a little under an alert sound
   if (DESK) { try { parent.postMessage({ hlk: "duck", ms }, "*"); } catch (e) {} return; }
@@ -520,7 +528,7 @@ function duck(ms) {   // music dips a little under an alert sound
 function label() {
   const t = $("taskRadio"); if (!t) return;
   const song = soundMode === "radio" && nowRadio && nowRadio.type === "decades" && decNow ? decNow : null;
-  t.textContent = soundMode === "tv" ? "📺 TV on" : soundMode === "off" ? (GAME ? "🎮 Game sound only" : "🔇 Sound off")
+  t.textContent = soundMode === "tv" ? "📺 TV on" : soundMode === "game" ? "🎮 Game sound on" : soundMode === "off" ? (GAME ? "🎮 Game sound only" : "🔇 Sound off")
     : nowRadio && nowRadio.type === "decades" ? "📻 " + nowRadio.name + (song ? ": " + songLine(song) : "") : "📻 Radio on: " + (nowRadio ? nowRadio.name : "");
   t.title = song ? songLine(song) + (song.c ? ` (${song.c}, from archive.org)` : " (from archive.org)") : soundMode === "radio" && nowRadio ? nowRadio.credit || "" : "";
   try { ticker(); } catch (e) {}   // the radio part of the bottom line follows the song
@@ -675,13 +683,31 @@ addEventListener("message", e => {
   if (d.hlk === "sb" && e.source === parent && Bridge.cur) Bridge.cur.got(d);
 });
 let clipWait = null;
-function setSound(mode, user) {
-  if (mode !== "tv" && mode !== "radio" && mode !== "off") mode = soundMode === "radio" ? "tv" : "radio";   // a swap; from quiet it starts the radio
-  if (DESK) return mode === "off" ? null : toDesk(user || "chat", mode === "tv" ? "!tv" : "!radio");
+function setSound(mode, user, fromGameSound) {
+  if (mode !== "tv" && mode !== "radio" && mode !== "off" && mode !== "game") mode = soundMode === "radio" ? "tv" : "radio";   // a swap; from quiet it starts the radio
+  if (DESK) return mode === "off" || mode === "game" ? null : toDesk(user || "chat", mode === "tv" ? "!tv" : "!radio");
+  if (!fromGameSound) { clearTimeout(gsTimer); gsBack = null; }   // TV or Radio, !tv, !radio or !quiet: the game sound's time is over
   soundMode = mode;
   if (mode === "radio") { tuneRadio(nowRadio); if (user) addLine("", `${user} turned the radio on`, null, null, true); }
   else { radioA.pause(); radioB.pause(); $("radioFrame").removeAttribute("src"); if (user) addLine("", mode === "tv" ? `${user} turned the TV on` : `${user} turned the TV and radio off`, null, null, true); }
   label(); applyLevels(); ticker();
+}
+// The Game Sound reward (config.js gameSoundMinutes): the old game on the computer is heard for a few minutes in place of the
+// radio or the TV, then whatever was on before comes back by itself. Another redeem while it's on starts the minutes again;
+// it never turns someone else's off. TV or Radio, !tv, !radio and !quiet end it early. It stays on when the game changes.
+// In the gaming layout there's no old game, so it turns the radio or TV off for the same time and Lady K's own game is heard alone.
+// !gamesound (you and your mods) does the same, and !gamesound off ends it.
+function gameSound(user, on = true) {
+  if (DESK) return;
+  const want = GAME ? "off" : "game", mins = Math.round(GS_MS / 60000);
+  if (!on) { if (soundMode !== want) return; const back = gsBack || (GAME ? (["radio", "tv"].includes(C.gameSound) ? C.gameSound : "radio") : "radio"); clearTimeout(gsTimer); gsBack = null; setSound(back, null, true);
+    if (user) addLine("", `${user} turned the game sound off`, null, null, true); return; }
+  if (!GAME && !games.length) return;
+  if (soundMode !== want) { gsBack = soundMode; setSound(want, null, true); }
+  if (!GAME && quietGame(nowGame)) playGame(nextLoud());   // a game you'd barely hear: on to one with sound
+  else if (!gsBack) gsBack = GAME ? (["radio", "tv"].includes(C.gameSound) ? C.gameSound : "radio") : "radio";   // already quiet by !quiet: the music comes back after
+  clearTimeout(gsTimer); gsTimer = setTimeout(() => gameSound(null, false), GS_MS);
+  if (user) addLine("", GAME ? `${user} turned the music off for ${mins} minutes, so only the game is heard` : `${user} turned the game sound on for ${mins} minutes`, null, null, true);
 }
 // everything goes quiet (the Do It, Lady! clip), and alerts wait their turn until it's over
 const sounds = new Set();
@@ -1091,7 +1117,8 @@ const REDEEMS = {
   sound: (u, t) => {
     const r = radioNamed(t); if (r) { nowRadio = r; setSound("radio", u); return addLine("", `${u} tuned the radio to ${r.name}`, null, null, true); }
     setSound(/radio|music/i.test(t || "") ? "radio" : /tv|vcr/i.test(t || "") ? "tv" : "", u); },
-  rewind: u => { if (!DESK) FX.rewind(u); }   // (Swap the Game is gone: the games change by themselves)
+  rewind: u => { if (!DESK) FX.rewind(u); },   // (Swap the Game is gone: the games change by themselves)
+  gamesound: u => gameSound(u, true)   // "Game Sound": the old game on the computer is heard for a few minutes
 };
 function radioNamed(t) {   // a radio station from what someone typed, or null
   const a = clean(t || "").toLowerCase().trim(); if (!a || /^(radio|music|tv|vcr)$/.test(a)) return null; const q = a.replace(/^lofi girl\s*/, "");
@@ -1159,10 +1186,11 @@ function handle(m) {
   if (c === "game" && boss && games.length) return swapGame(user, arg);
   // !quiet (you and your mods): TV and radio off, for a game with its own music; !radio or !tv brings one back
   if (boss && (c === "quiet" || c === "mute")) return setSound("off", user);
+  if (boss && c === "gamesound") return gameSound(user, !/^off$/i.test(arg.trim()));
   if (c === "radio") { if (arg === "list") return showRadio(); if (!cool("radio", user, boss)) return; const r = radioNamed(arg); if (r) nowRadio = r; setSound("radio", user); if (r) addLine("", `${user} tuned the radio to ${r.name}`, null, null, true); return; }
   if (c === "song") return songCard();
   if (boss && c === "nextsong") { if (nowRadio && nowRadio.type === "decades" && soundMode === "radio") { addLine("", `${user} skipped to the next song`, null, null, true); decNext(nowRadio, false); } return; }
-  if (c === "whatson" || c === "nowplaying") return popup({ title: "WHATSON.TXT", w: 560, x: 1200, y: 40, ms: 9000, html: [line("div", `TV: ${nowSt ? nowSt.name + (nowEp ? ", " + epName(nowEp) : "") : "-"}`, "big"), line("div", `Computer: ${nowGame ? nowGame.title : "-"}`, "big"), line("div", soundMode === "tv" ? "Sound: the TV" : `Radio: ${nowRadio ? nowRadio.name : ""}${nowRadio && nowRadio.type === "decades" && decNow ? " · " + songLine(decNow) : ""}`, "big")] });
+  if (c === "whatson" || c === "nowplaying") return popup({ title: "WHATSON.TXT", w: 560, x: 1200, y: 40, ms: 9000, html: [line("div", `TV: ${nowSt ? nowSt.name + (nowEp ? ", " + epName(nowEp) : "") : "-"}`, "big"), line("div", `Computer: ${nowGame ? nowGame.title : "-"}`, "big"), line("div", soundMode === "tv" ? "Sound: the TV" : soundMode === "game" ? "Sound: the game" : `Radio: ${nowRadio ? nowRadio.name : ""}${nowRadio && nowRadio.type === "decades" && decNow ? " · " + songLine(decNow) : ""}`, "big")] });
   if (c === "ufo" && cool("ufo", user, boss)) return FX.ufo(user);
   if (c === "rocket" && cool("rocket", user, boss)) return FX.rocket(user, "");
   if (c === "static" && cool("static", user, boss)) return FX.static(user);
@@ -1172,7 +1200,7 @@ function handle(m) {
   if (boss && c === "unbind") { for (const k in binds) delete binds[k]; try { localStorage.setItem("hlk-binds", "{}"); } catch (e) {} return addLine("", "All redeem links cleared", null, null, true); }
   if ((c === "poll" || c === "vote") && !DESK && (boss || cool("vote", user, boss))) return startPoll();
   // !vol tv 80 · !vol radio 60 · !vol alerts 40 (you and your mods): nudges a level and remembers it
-  if (boss && (c === "vol" || c === "volume")) { const v = arg.toLowerCase().match(/^(tv|radio|alerts?)\s+(\d{1,3})$/); if (v) { VOL[v[1].startsWith("alert") ? "alerts" : v[1]] = Math.min(100, +v[2]) / 100; try { localStorage.setItem("hlk-volumes", JSON.stringify({ tv: VOL.tv, radio: VOL.radio, alerts: VOL.alerts })); } catch (e) {} applyLevels(); } return addLine("", `Volumes: TV ${Math.round(VOL.tv * 100)} · radio ${Math.round(VOL.radio * 100)} · alerts ${Math.round(VOL.alerts * 100)}`, null, null, true); }
+  if (boss && (c === "vol" || c === "volume")) { const v = arg.toLowerCase().match(/^(tv|radio|alerts?|game)\s+(\d{1,3})$/); if (v) { VOL[v[1].startsWith("alert") ? "alerts" : v[1]] = Math.min(100, +v[2]) / 100; try { localStorage.setItem("hlk-volumes", JSON.stringify({ tv: VOL.tv, radio: VOL.radio, alerts: VOL.alerts, game: VOL.game })); } catch (e) {} applyLevels(); } return addLine("", `Volumes: TV ${Math.round(VOL.tv * 100)} · radio ${Math.round(VOL.radio * 100)} · game ${Math.round(VOL.game * 100)} · alerts ${Math.round(VOL.alerts * 100)}`, null, null, true); }
   if (boss && c === "fx" && REDEEMS[arg.split(" ")[0]]) return REDEEMS[arg.split(" ")[0]](user, arg.split(" ").slice(1).join(" "));
 }
 function showHelp() {
@@ -1180,6 +1208,7 @@ function showHelp() {
     const ol = el("ol"); [
       "Change the Channel: the next TV station, or the next radio station while the radio is on",
       "TV or Radio: swaps the sound (type a radio station to tune it)",
+      DESK ? "" : GAME ? "Game Sound: the music goes off for a few minutes, so only the game is heard" : "Game Sound: hear the old game on the computer for a few minutes",
       DESK ? "" : "Rewind the Tape",
       "Flying Saucer · Launch a Rocket · Please Stand By", DESK ? "" : "Vote on the Next Station, then type 1, 2 or 3",
       `Request a doodle: ${DOODLE_HOW} (a sketch of ${DOODLE_MIN} minutes at most)`,
@@ -1460,7 +1489,7 @@ function demo() {
     "Ad break": () => FX.printad(pick(people)), "Commercial": () => FX.commercial(pick(people)), "Magazine page": () => FX.page(pick(people), "", "magazine"), "Classified": () => FX.classified(pick(people)),
     "Recipe": () => FX.page(pick(people), "", "recipe"), "Horoscope": () => FX.horoscope(pick(people), pick(["", "", "I'm a Leo", "gemini", "born in march"])),
     "Space": () => FX.channel(pick(people), "space"), "Spooky": () => FX.channel(pick(people), "spooky"), "Cozy": () => FX.channel(pick(people), "cozy"),
-    "Computing": () => FX.channel(pick(people), "computing"), "!stations": () => showStations(), "Mod types !game": () => swapGame("you", ""), "Mod types !quiet": () => handle({ user: "you", text: "!quiet", boss: true }), "TV or Radio": () => REDEEMS.sound(pick(people), ""),
+    "Computing": () => FX.channel(pick(people), "computing"), "!stations": () => showStations(), "Mod types !game": () => swapGame("you", ""), "Mod types !quiet": () => handle({ user: "you", text: "!quiet", boss: true }), "TV or Radio": () => REDEEMS.sound(pick(people), ""), "Game Sound": () => REDEEMS.gamesound(pick(people), ""), "Mod types !gamesound off": () => handle({ user: "you", text: "!gamesound off", boss: true }),
     "Radio dial": () => { if (soundMode !== "radio") setSound("radio", null); FX.channel(pick(people), ""); },
     "Broken song": () => { if (nowRadio && nowRadio.type === "decades" && soundMode === "radio") decPlay(nowRadio, { id: "hlk-no-such-item-0000", f: "nothing.mp3", t: "A song that isn't there", a: "test", s: 60 }, 0, false); else addLine("", "Tune to a decade station first (Radio dial)", null, null, true); },
     "Mod types !nextsong": () => handle({ user: "you", text: "!nextsong", boss: true }), "!song": () => songCard(),
