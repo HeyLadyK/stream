@@ -180,14 +180,24 @@ test("!perks: quiet for viewers until it's on, always answered for her and mods,
   await press("on"); await chat("!perks"); assert.equal(w.said.length, 1); past("last_answer", 31000); await chat("!perks please"); await chat("what perks"); await chat("[Bot] !perks", ["broadcaster"], ME); assert.equal(w.said.length, 2);
 });
 const heard = e => e.DB.raw.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('last_chat', ?)").run(String(Date.now()));
-test("the bot's messages: only when on, live, 10 minutes in, 15 minutes apart, and only if someone has chatted", async t => {
+test("the bot's messages: only when on, live, 10 minutes in, 15 minutes apart; a quiet chat gets one an hour", async t => {
   const { w, e, press, past } = await set(t); const run = () => tick(e);
   w.live = { id: "s1", started: Date.now() - 5 * 60000 }; assert.equal(await run(), "messages are off", "the sub perks being on doesn't start them"); await press("bot-on");
   w.live = null; assert.equal(await run(), "not live"); w.live = { id: "s1", started: Date.now() - 5 * 60000 }; assert.equal(await run(), "just started");
-  w.live.started -= 20 * 60000; assert.equal(await run(), "nobody has chatted since");
-  heard(e); assert.equal(await run(), "posted"); assert.equal(await run(), "too soon"); past("last_post", 10 * 60000); heard(e); assert.equal(await run(), "too soon");
-  past("last_post", 15 * 60000); past("last_chat", 20 * 60000); assert.equal(await run(), "nobody has chatted since"); heard(e); assert.equal(await run(), "posted"); assert.equal(w.said.length, 2);
+  w.down = true; w.live.started -= 20 * 60000; assert.equal(await run(), "no answer from Twitch"); w.down = false;
+  assert.equal(await run(), "posted into a quiet chat", "nobody has said a word yet: the first one still goes out 10 minutes in");
+  assert.equal(await run(), "too soon"); past("last_post", 16 * 60000); assert.equal(await run(), "quiet chat", "still nobody: it waits for the hour");
+  heard(e); assert.equal(await run(), "posted", "somebody chatted: back to every 15 minutes");
+  past("last_post", 15 * 60000); past("last_chat", 20 * 60000); assert.equal(await run(), "quiet chat"); past("last_post", 60 * 60000); past("last_chat", 70 * 60000); assert.equal(await run(), "posted into a quiet chat");
+  assert.equal(w.said.length, 3); past("last_post", 30 * 60000); assert.equal(await run(), "quiet chat", "never two quiet ones within the hour");
   await press("bot-off"); past("last_post", 60 * 60000); heard(e); assert.equal(await run(), "messages are off");
+});
+test("each look is saved, and /perks says it in plain words", async t => {
+  const { w, e, press, past } = await set(t); w.live = { id: "s1", started: Date.now() - 30 * 60000 }; await tick(e);
+  const perks = async () => (await (await worker.fetch(new Request(BASE + "/perks?key=" + KEY), e, { waitUntil() {} })).text()).replace(/&#39;|&apos;/g, "'");
+  assert.match(await perks(), /Last look \(.+ Pacific\): the bot.s messages are off/); assert.match(await perks(), /hasn.t posted a message yet/);
+  await press("bot-on"); await tick(e); assert.match(await perks(), /it posted a message \(nobody had chatted/); assert.match(await perks(), /last message went out/);
+  past("last_post", 16 * 60000); await tick(e); assert.match(await perks(), /nobody had chatted since its last message, so it waits 60 minutes/);
 });
 test("the bot's messages take turns, skip what's off, and each has its own button", async t => {
   const { w, e, press, past } = await set(t, { on: false }); w.live = { id: "s1", started: Date.now() - HOUR }; const line = id => TALK.messages.find(m => m.id === id);

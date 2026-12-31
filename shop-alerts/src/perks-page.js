@@ -5,7 +5,7 @@ import { put, helix } from "./tokens.js";
 import { NEEDS, rewardIds, makeRewards, switchRewards, wanted } from "./perks.js";
 import { BOT } from "./bot-messages.js";
 import { canAsk } from "./dudes.js";
-import { page, perksOn, botOn, messages } from "./bot.js";
+import { page, perksOn, botOn, messages, lastLook } from "./bot.js";
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export async function perksPage(req, url, env, sameKey, f = fetch) {
@@ -39,7 +39,8 @@ export async function perksPage(req, url, env, sameKey, f = fetch) {
     me && !missing.length ? (made ? btn("dudes-on", "Turn the two Doodle Dude rewards on") + btn("dudes-off", "Turn the two Doodle Dude rewards off") + btn("make", "Update the rewards (wording and text box only)") : btn("make", "Make these rewards on Twitch, switched off")) : "Connect your channel to make them.",
     `<h2>Sub perks: ${on ? "on" : "off"}</h2>`, "On means the two sub rewards show in your channel points menu, and the bot answers this when someone types !perks:", `<p><i>${esc(PERKS.perksLine)}</i></p>`,
     btn(on ? "off" : "on", on ? "Turn the sub perks off" : "Turn the sub perks on"),
-    `<h2>The bot's messages: ${talk ? "on" : "off"}</h2>`, `While you're live, the bot posts one of these about every ${BOT.everyMinutes} minutes, taking turns. It skips the ones that are off.`,
+    `<h2>The bot's messages: ${talk ? "on" : "off"}</h2>`, `While you're live, the bot posts one of these about every ${BOT.everyMinutes} minutes, taking turns, starting ${BOT.firstAfterMinutes} minutes in. It skips the ones that are off. When nobody has chatted since its last message, it waits ${BOT.quietMinutes} minutes instead.`,
+    esc(await lastLook(env)),
     ...lines.map(m => `<p><b>${esc(m.name)}: ${m.on ? "on" : "off"}</b><br><i>${esc(m.text)}</i></p>` + btn(`msg-${m.on ? "off" : "on"}-${m.id}`, `Turn ${esc(m.name)} ${m.on ? "off" : "on"}`)),
     btn(talk ? "bot-off" : "bot-on", talk ? "Turn the bot's messages off" : "Turn the bot's messages on")]);
 }

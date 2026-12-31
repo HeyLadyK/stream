@@ -4,6 +4,7 @@
 export const BOT = {
   everyMinutes: 15,       // one message this often while she's live (Cloudflare looks every 5 minutes)
   firstAfterMinutes: 10,  // not in the first minutes of a stream
+  quietMinutes: 60,       // when nobody has chatted since its last message, it waits this long before the next one, so a quiet chat doesn't fill up with bot lines
   messages: [
     { id: "socials", name: "Socials", on: true, text: "Lady K posts finished doodles on Instagram: instagram.com/ladyk_art" },
     { id: "shop", name: "Shop", on: true, text: "Stickers and shirts with Lady K's drawings are in the shop. https://heyladyk-shop.fourthwall.com" },

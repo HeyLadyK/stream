@@ -27,7 +27,7 @@ my dude brings up a pick menu on stream, and the viewer types numbers from it in
 go back. Sub perks: subs change their Doodle Dude for free and can pick a gold crown, Tier 2 gets one free doodle a calendar month, Tier 3 one a stream
 (three free doodles a stream in all), and the point comes back. The bot posts from your own account, and every message it
 writes starts with [Bot] so people know you didn't type it. It answers !perks and, only once you turn it on, posts one
-message about every 15 minutes while you're live, taking turns, and only if someone has chatted since the last one.
+message about every 15 minutes while you're live, taking turns. When nobody has chatted since its last one, it still posts, but only once an hour. /perks shows what its last look found (every 5 minutes) and when its last message went out.
 Nothing posts in chat and no reward is made until you press its button in steps 6 and 7.
 
 1. **Twitch:** go to https://dev.twitch.tv/console, choose Log in with Twitch, then Applications > Register Your Application.

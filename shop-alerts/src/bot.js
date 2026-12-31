@@ -1,6 +1,7 @@
 /* Lady K's chat bot. It writes from her own Twitch account, and every message starts with [Bot] so viewers know she didn't type it.
    It does two things:
-     - while she's live, posts one message about every 15 minutes, taking turns (bot-messages.js), and only if somebody has chatted since the last one.
+     - while she's live, posts one message about every 15 minutes, taking turns (bot-messages.js). When nobody has chatted since its last one,
+       it still posts, but only once an hour (quietMinutes), so a quiet stream hears from it without the chat filling up with bot lines.
        Off until she presses "Turn the bot's messages on" on /perks.
      - answers !perks. Until she presses "Turn the sub perks on" there, only she and her mods get an answer.
    Her one sign-in at /twitch/connect covers it (user:bot, user:read:chat, user:write:chat, channel:bot); there is no second account.
@@ -58,18 +59,47 @@ export async function onChat(env, ev, f = fetch) {
 }
 
 /* ---------- every 5 minutes (Cloudflare's timer) ---------- */
+// Each look is saved (bot_tick) with its time, and /perks shows it in plain words, so "why didn't it post?" can be read there.
 export async function tick(env, f = fetch) {
+  let why; try { why = await look(env, f); } catch (e) { why = "error"; }
+  if (env.DB) { try { await put(env.DB, "bot_tick", JSON.stringify({ at: Date.now(), why })); } catch (e) {} }
+  return why;
+}
+async function look(env, f) {
   if (!env.TWITCH_CLIENT_ID || !env.TWITCH_CLIENT_SECRET || !(await getSetting(env.DB, "twitch_channel"))) return "not connected";
   if ((await getSetting(env.DB, "bot_hears")) !== "yes") await listen(env, f);
   if (!(await botOn(env))) return "messages are off";
-  const live = await liveNow(env, f); if (!live) return "not live";
+  const live = await liveNow(env, f); if (live === undefined) return "no answer from Twitch"; if (!live) return "not live";
   const now = Date.now(), last = Number(await getSetting(env.DB, "last_post") || 0), chat = Number(await getSetting(env.DB, "last_chat") || 0);
   if (now - live.started < BOT.firstAfterMinutes * 60000) return "just started";
   if (now - last < (BOT.everyMinutes - 1) * 60000) return "too soon";
-  if (chat < Math.max(last, live.started)) return "nobody has chatted since";
+  const quiet = chat < Math.max(last, live.started);   // nobody has chatted since its last message (or since going live)
+  if (quiet && now - last < (BOT.quietMinutes - 1) * 60000) return "quiet chat";
   const m = await nextMessage(env); if (!m) return "every message is off";
   await put(env.DB, "last_post", now); await put(env.DB, "last_msg", m.id);
-  return (await say(env, m.text, null, f)) ? "posted" : "not sent";
+  return (await say(env, m.text, null, f)) ? (quiet ? "posted into a quiet chat" : "posted") : "not sent";
+}
+// what the last look found, in plain words for /perks
+const WHY = {
+  "not connected": "your channel isn't connected, so it can't post.",
+  "messages are off": "the bot's messages are off (the button at the bottom of this page).",
+  "no answer from Twitch": "Twitch didn't answer whether you're live, so it waited. It tries again in 5 minutes.",
+  "not live": "you weren't live, so it waited.",
+  "just started": `you had just gone live. It waits ${BOT.firstAfterMinutes} minutes before the first message.`,
+  "too soon": `its last message was under ${BOT.everyMinutes} minutes ago.`,
+  "quiet chat": `nobody had chatted since its last message, so it waits ${BOT.quietMinutes} minutes before the next one.`,
+  "every message is off": "every message is switched off, so it had nothing to say.",
+  "posted": "it posted a message.",
+  "posted into a quiet chat": "it posted a message (nobody had chatted since the one before).",
+  "not sent": "it tried to post, but Twitch didn't send it. The reason is just above.",
+  "error": "something went wrong while it looked. It tries again in 5 minutes."
+};
+export async function lastLook(env) {
+  let t = null; try { t = JSON.parse(await getSetting(env.DB, "bot_tick")); } catch (e) {}
+  if (!t || !t.at) return "It hasn't looked yet. Cloudflare's timer runs every 5 minutes.";
+  const when = new Date(t.at).toLocaleString("en-US", { timeZone: "America/Los_Angeles", weekday: "short", hour: "numeric", minute: "2-digit" });
+  const post = Number(await getSetting(env.DB, "last_post") || 0), posted = post ? new Date(post).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  return `Last look (${when} Pacific): ${WHY[t.why] || t.why}${posted ? ` Its last message went out ${posted} Pacific.` : " It hasn't posted a message yet."}`;
 }
 // ask Twitch to send chat here again (connecting asks the first time; this is the fallback)
 export async function listen(env, f = fetch) {
