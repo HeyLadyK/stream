@@ -1366,9 +1366,9 @@ function renderLast() {
   const l = HLKT.lastRead(), n = HLKT.night() || {}, hid = new Set((n.hidden || []).map(HLKT.low)); let any = false;
   box.querySelectorAll(".last").forEach(s => {
     const e = l[s.dataset.k], show = !!(e && e.name && !hid.has(HLKT.low(e.name)) && !HLKT.isBot(HLKT.low(e.name)));
-    s.hidden = !show; if (show) { any = true; s.querySelector("b").textContent = e.name; if (s.dataset.k === "sub") s.querySelector("i").textContent = e.note === "gift" ? "Gifted sub" : "New sub"; if (LAST_CARDS) fitName(s.querySelector("b")); }
+    s.hidden = !show; if (show) { any = true; s.querySelector("b").textContent = e.name; if (s.dataset.k === "sub") s.querySelector("i").textContent = e.note === "gift" ? "Gifted sub" : "New sub"; }
   });
-  box.hidden = !any;
+  box.hidden = !any; if (LAST_CARDS && any) box.querySelectorAll(".last:not([hidden]) b").forEach(fitName);   // measured once it shows
 }
 renderLast(); addEventListener("storage", e => { if (!e.key || /^hlk-(last|night)/.test(e.key)) renderLast(); }); setInterval(renderLast, 30000);
 // !followcheck (Lady K or a mod): when a follow came with no name we could read, this shows the names of its fields (never the values)
