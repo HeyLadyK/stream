@@ -78,7 +78,7 @@ window.HLK = {
   volumes: { tv: 1, radio: 1, alerts: 1, game: 1 },   // 0 to 1. You or a mod can nudge these from chat: !vol tv 80, !vol radio 60, !vol game 70, !vol alerts 40
   // The Game Sound reward: the old game on the computer is heard for this many minutes in place of the radio or TV, then that comes back.
   // Each game is turned down to soundLevel from its measured loudness (games, lufs). In the gaming layout it turns the music off for that time.
-  gameSoundMinutes: 5,
+  gameSoundMinutes: 1,
   soundLevel: -24,               // every sound is set to this loudness (LUFS). In OBS, a Gain filter of about +8 dB on each
                                  // Lady K browser source brings it back up (README). Quieter than -24 here means fewer quiet TV shows.
   lofiGirlVolume: 95,
