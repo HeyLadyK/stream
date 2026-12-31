@@ -93,7 +93,7 @@ if (!DESK && !GAME) {   // on its own page, the overlay brings its own Etch A Sk
 // !back from Lady K and mods), under the Etch A Sketch's frame and every alert. coverInOverlay: false in config.js turns it off.
 if (C.coverInOverlay !== false && !DESK && !PREVIEW) {
   const cf = el("iframe"); cf.id = "coverFrame"; cf.title = "starting, be right back and ending"; cf.setAttribute("scrolling", "no");
-  cf.src = asset("cover.html") + `?embed=1&w=${P.w}&h=${P.h}&v=4`;
+  cf.src = asset("cover.html") + `?embed=1&w=${P.w}&h=${P.h}&v=5`;
   Object.assign(cf.style, { position: "absolute", left: P.x + "px", top: P.y + "px", width: P.w + "px", height: P.h + "px", border: "0", background: "transparent", pointerEvents: "none" });
   stage.insertBefore(cf, GAME ? $("gameFrame") : $("etch"));
 }
@@ -1086,7 +1086,7 @@ const REDEEMS = {
   transmission: FX.transmission, channel: FX.channel, rocket: FX.rocket, hydrate: FX.hydrate,
   static: FX.static, doitlady: FX.doitlady, meme: FX.meme, ad: FX.printad, commercial: FX.commercial, magazine: (u, t) => FX.page(u, t, "magazine"),
   classified: FX.classified, recipe: (u, t) => FX.page(u, t, "recipe"), horoscope: FX.horoscope,
-  checkin: u => checkIn(u), surf: FX.channel, ufo: FX.ufo, fart: FX.fart, vote: () => { if (!DESK) startPoll(); },
+  checkin: u => checkIn(u), surf: FX.channel, ufo: FX.ufo, fart: u => { lastFart(u); return FX.fart(u); }, vote: () => { if (!DESK) startPoll(); },
   // "TV or Radio": one press swaps to the other; typing tv or radio picks one, and a radio station's name tunes to it
   sound: (u, t) => {
     const r = radioNamed(t); if (r) { nowRadio = r; setSound("radio", u); return addLine("", `${u} tuned the radio to ${r.name}`, null, null, true); }
@@ -1138,6 +1138,7 @@ function handle(m) {
   if (c === "commands" || c === "help") return showHelp();
   if (c === "doodles" || c === "doodle") return addLine("", doodles.length ? `Doodle line: ${doodles.map((d, i) => `${i + 1}. ${d.text.slice(0, 30)} (${d.user})`).join(" · ").slice(0, 300)}` : `No doodle requests yet. ${DOODLE_PU ? `Use the ${DOODLE_TITLE} Power-up` : `Cheer ${DOODLE_BITS} bits`} with your idea`, null, null, true);
   if (boss && c === "done") return doodleDone(0, user);
+  if (boss && c === "followcheck") return followCheck();
   if (boss && c === "skip") { const d = doodles.shift(); if (d) { doodles.push(d); saveDoodles(); renderDoodles(); addLine("", `${d.user}'s doodle moved to the back of the line`, null, null, true); } return; }
   if (boss && c === "remove") { const i = (parseInt(arg, 10) || 1) - 1; return doodleRemove(i, user); }
   // Channel points run the show: viewers keep the commands that only list things; the rest are for you and your mods.
@@ -1232,8 +1233,8 @@ function onIrc(msg) {
   }
   if (msg.cmd === "USERNOTICE") {
     const id = t["msg-id"], login = t["msg-param-login"] || "";
-    if (id === "sub" || id === "resub") FX.sub(user, id === "resub" ? `${t["msg-param-cumulative-months"] || ""} months aboard` : "just subscribed");
-    else if (id === "subgift") FX.sub(t["msg-param-recipient-display-name"] || "someone", `gift from ${user}`, true);
+    if (id === "sub" || id === "resub") { lastSub(user, ""); FX.sub(user, id === "resub" ? `${t["msg-param-cumulative-months"] || ""} months aboard` : "just subscribed"); }
+    else if (id === "subgift") { const to = t["msg-param-recipient-display-name"] || t["msg-param-recipient-user-name"] || ""; if (to) lastSub(to, "gift"); FX.sub(to || "A new crew member", `gift from ${user}`, true); }
     else if (id === "submysterygift") gift(user, t["msg-param-mass-gift-count"]);
     else if (id === "raid") FX.raid(t["msg-param-displayName"] || login || user, +t["msg-param-viewerCount"] || 0);
     if (msg.text) addLine(user, msg.text, t.color, t.emotes);
@@ -1312,6 +1313,22 @@ class Bridge {
   close() { try { parent.postMessage({ hlk: "sb-close" }, "*"); } catch (e) {} }
   got(d) { if (d.type === "open") { this.readyState = 1; this.onopen && this.onopen(); } if (d.type === "message") this.onmessage && this.onmessage({ data: d.data }); if (d.type === "close") { this.readyState = 3; Bridge.cur = null; this.onclose && this.onclose(); } }
 }
+// one Streamer.bot event (Twitch follows and channel-point rewards). The name is read by tally.js, from any shape Streamer.bot sends
+function sbEvent(m) {
+    const ev = m.event; if (!ev || ev.source !== "Twitch") return; const d = m.data || {};
+    const who = window.HLKT ? HLKT.sbUser(d) : { name: d.user_name || d.userName || d.displayName || "", id: d.user_id || d.userId || "" }, user = who.name || "someone";
+    if (ev.type === "Follow" && !d.isTest && !who.name) { try { localStorage.setItem("hlk-sb-shape", JSON.stringify({ at: Date.now(), keys: window.HLKT ? HLKT.sbShape(d) : Object.keys(d) })); } catch (x) {} }
+    if (window.HLKT) { HLKT.sbUp = true; if (ev.type === "Follow" && !d.isTest) { HLKT.follow(who.name, who.id); if (who.name) HLKT.lastSet("follow", who.name); }
+      if (ev.type === "RewardRedemption") HLKT.redeem(user, (d.reward && d.reward.title) || d.rewardTitle || d.title || "", (d.reward && d.reward.id) || d.rewardId, d.id || d.redemptionId); }
+    if (!ONAIR) return;
+    if (ev.type === "Follow") { renderLast(); return followed(who.name); }
+    if (ev.type === "RewardRedemption") {
+      const title = (d.reward && d.reward.title) || d.rewardTitle || d.title || ""; const id = (d.reward && d.reward.id) || d.rewardId;
+      const name = titleMap[title.toLowerCase().replace(/[^a-z0-9]/g, "")] || (C.redeems || {})[id] || binds[id];
+      if (name === "checkin") return checkIn(user, who.id);
+      if (name && REDEEMS[name]) REDEEMS[name](user, d.user_input || d.userInput || d.input || "");
+    }
+}
 function sbConnect() {
   let tries = 0, direct = true, fails = 0;
   const go = () => {
@@ -1324,26 +1341,37 @@ function sbConnect() {
       let m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.request === "Hello") { hello = true; if (m.authentication) { sbWs.send(JSON.stringify({ request: "Authenticate", id: "hlk-auth", authentication: await sbAuth(m.authentication) })); } sub(); sbUp = true; tries = 0; addLine("", "Streamer.bot connected", null, null, true); return; }
       if (m.id && sbWait[m.id]) { const f = sbWait[m.id]; delete sbWait[m.id]; return f(m); }
-      const ev = m.event; if (!ev || ev.source !== "Twitch") return; const d = m.data || {};
-      const user = d.user_name || d.userName || (d.user && (d.user.name || d.user.display_name)) || d.displayName || "someone";
-      if (window.HLKT) { HLKT.sbUp = true; if (ev.type === "Follow") HLKT.follow(user);
-        if (ev.type === "RewardRedemption") HLKT.redeem(user, (d.reward && d.reward.title) || d.rewardTitle || d.title || "", (d.reward && d.reward.id) || d.rewardId, d.id || d.redemptionId); }
-      if (!ONAIR) return;
-      if (ev.type === "Follow") return followed(user);
-      if (ev.type === "RewardRedemption") {
-        const title = (d.reward && d.reward.title) || d.rewardTitle || d.title || ""; const id = (d.reward && d.reward.id) || d.rewardId;
-        const name = titleMap[title.toLowerCase().replace(/[^a-z0-9]/g, "")] || (C.redeems || {})[id] || binds[id];
-        if (name === "checkin") return checkIn(user, d.user_id || d.userId || (d.user && (d.user.id || d.user.user_id)));
-        if (name && REDEEMS[name]) REDEEMS[name](user, d.user_input || d.userInput || d.input || "");
-      }
+      sbEvent(m);
     };
     sbWs.onclose = () => { sbUp = false; if (window.HLKT) HLKT.sbUp = false; if (WRAP && direct && !opened && ++fails >= 2) direct = false; again(); };
   };
   const again = () => setTimeout(go, Math.min(60000, 3000 * ++tries));
   go();
 }
+/* ---------- the taskbar labels: the last follower, sub and fart (config.js recentLabels) ---------- */
+// Each keeps its name until the next one comes in, across streams and OBS refreshes (kept by tally.js). Hidden viewers
+// (!credits hide) and chat bots never show, and a label with no name yet stays out of the bar.
+const LAST_ON = C.recentLabels !== false && !DESK;
+function lastSub(u, note) { if (window.HLKT && u) HLKT.lastSet("sub", u, note); renderLast(); }
+function lastFart(u) { if (window.HLKT && u && !/^someone$/i.test(u)) HLKT.lastSet("fart", u); renderLast(); }
+function renderLast() {
+  const box = $("recent"); if (!box) return; if (!LAST_ON || !window.HLKT) { box.hidden = true; return; }
+  const l = HLKT.lastRead(), n = HLKT.night() || {}, hid = new Set((n.hidden || []).map(HLKT.low)); let any = false;
+  box.querySelectorAll(".last").forEach(s => {
+    const e = l[s.dataset.k], show = !!(e && e.name && !hid.has(HLKT.low(e.name)) && !HLKT.isBot(HLKT.low(e.name)));
+    s.hidden = !show; if (show) { any = true; s.querySelector("b").textContent = e.name; if (s.dataset.k === "sub") s.querySelector("i").textContent = e.note === "gift" ? "Gifted sub" : "New sub"; }
+  });
+  box.hidden = !any;
+}
+renderLast(); addEventListener("storage", e => { if (!e.key || /^hlk-(last|night)/.test(e.key)) renderLast(); }); setInterval(renderLast, 30000);
+// !followcheck (Lady K or a mod): when a follow came with no name we could read, this shows the names of its fields (never the values)
+function followCheck() {
+  let s = null; try { s = JSON.parse(localStorage.getItem("hlk-sb-shape")); } catch (e) {}
+  const txt = s ? `Last nameless follow, ${new Date(s.at).toLocaleString()}: ${(s.keys || []).join(", ")}` : "Every follow so far came with a name.";
+  popup({ title: "FOLLOWCHECK.TXT", w: 640, x: 1200, y: 40, ms: 30000, html: [line("h3", "Follow check"), line("div", txt)] });
+}
 function gift(user, count) { jobs.push(() => { sfx("gift"); popup({ title: "GIFT DROP", w: 480, y: 160, ms: 8000, html: withPic("gift", [line("h3", `${user} is gifting`), line("div", `${count} subs to the crew`, "big")]) }); }); pump(); }
-function followed(user) { jobs.push(() => { sfx("follow"); const v = nextClip("hlk-crew", C.crewClips), t = [line("h3", "New follower"), line("div", `${user} tuned in. Thank you!`, "big")];
+function followed(user) { jobs.push(() => { sfx("follow"); const v = nextClip("hlk-crew", C.crewClips), t = [line("h3", "New follower"), line("div", user ? `${user} tuned in. Thank you!` : "A new follower tuned in. Thank you!", "big")];
   return popup({ title: "NEW SIGNAL", w: v ? 480 : 440, y: 160, ms: 7000, html: v ? [v, ...t] : withPic("follow", t) }); }); pump(); }
 if (SB.on && !PREVIEW && !DEMO) sbConnect();
 
@@ -1431,8 +1459,15 @@ function demo() {
     "Mod types !nextsong": () => handle({ user: "you", text: "!nextsong", boss: true }), "!song": () => songCard(),
     "Viewer types !ufo": () => { addLine("vhs_val", "!ufo"); handle({ user: "vhs_val", text: "!ufo", boss: false }); },
     "Mod types !ufo": () => { addLine("mod_mel", "!ufo"); handle({ user: "mod_mel", text: "!ufo", boss: true }); },
-    "Vote": () => startPoll(), "New sub": () => FX.sub(pick(people), "just subscribed"), "Follow": () => followed(pick(people)), "Gifted sub": () => FX.sub(pick(people), "gift from SpaceAgeSally", true),
-    "Raid": () => FX.raid("SpaceAgeSally", 23), "Check in": () => checkIn(pick(people)), "Bits": () => FX.bits(pick(people), 500), "Fart": () => FX.fart(pick(people)), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => { const t = "thanks for the raid!! this ghost is getting a hat"; addLine("LadyK", t, "#e2382c"); if (C.showMyTyping) ladySays(t); }, "!commands": () => showHelp(),
+    "Vote": () => startPoll(), "New sub": () => { const u = pick(people); lastSub(u, ""); FX.sub(u, "just subscribed"); }, "Follow": () => { const u = pick(people); HLKT.lastSet("follow", u); renderLast(); followed(u); }, "Gifted sub": () => { const u = pick(people); lastSub(u, "gift"); FX.sub(u, "gift from SpaceAgeSally", true); },
+    "Raid": () => FX.raid("SpaceAgeSally", 23), "Check in": () => checkIn(pick(people)), "Bits": () => FX.bits(pick(people), 500), "Fart": () => REDEEMS.fart(pick(people)),
+    "Streamer.bot follows": () => {   // the same follows in each shape Streamer.bot has sent, a repeat and one with no name, through the real handler
+      const F = d => sbEvent({ event: { source: "Twitch", type: "Follow" }, data: d });
+      [{ user_id: "11", user_login: "moonbeam_mo", user_name: "Moonbeam_Mo" }, { broadcaster: { name: "HeyLadyK" }, targetUser: { id: "12", login: "tapehead88", name: "TapeHead88" }, followedAt: "now" },
+        { user: { id: "13", login: "vhs_val", name: "vhs_val" } }, { userName: "cosmic_carl", userId: "14" }, { displayName: "A_Really_Long_Follower_Name_25" },
+        { user_id: "11", user_login: "moonbeam_mo", user_name: "Moonbeam_Mo" }, { broadcaster: { name: "HeyLadyK" }, followedAt: "now" }].forEach((d, i) => setTimeout(() => F(d), i * 300));
+    },
+    "Long sub name": () => lastSub("TheLongestTwitchName_1234", "gift"), "Reactor": () => FX.meltdown(), "Welcome back": () => { seen["regular_rita"] = { visits: 4, last: "Mon Jan 01 2001" }; greet("regular_rita"); }, "TV on": () => setSound("tv", "you"), "Radio on": () => setSound("radio", "you"), "Lady K types": () => { const t = "thanks for the raid!! this ghost is getting a hat"; addLine("LadyK", t, "#e2382c"); if (C.showMyTyping) ladySays(t); }, "!commands": () => showHelp(),
     "Shop tip": () => shopTry({ type: "tip", name: pick(people), message: "love watching you draw", amount: 5, currency: "USD" }),
     "Shop tip, no name": () => shopTry({ type: "tip", name: "", message: "", amount: 12.5, currency: "USD" }),
     "Shop order": () => shopTry({ type: "order", name: pick(people), message: "for my sister", product: "Heart Eyes Sticker", qty: 2, more: 1, picture: "" }),

@@ -313,3 +313,11 @@ html.bigpc #computer .gamecap span, html.bigpc #computer #tapeInfo { display: in
 html.bigpc #computer #gameCredit::before { content: " \00b7  "; }
 html.bigpc #computer #tapeInfo { padding: 0; font: inherit; color: inherit; }
 html.bigpc.tvshown #computer #gameName, html.bigpc.tvshown #computer #gameCredit, html.bigpc:not(.tvshown) #computer #tapeInfo { display: none; }
+
+/* the taskbar labels: the last follower, sub and fart (config.js recentLabels). Each name is cut short with "..." past its width */
+#recent { flex: 1 1 auto; min-width: 0; display: flex; gap: 6px; height: 34px; overflow: hidden; }
+#recent[hidden], #recent .last[hidden] { display: none; }
+#recent .last { flex: 0 1 auto; min-width: 0; max-width: 45%; display: flex; align-items: center; gap: 9px; padding: 0 12px; background: #fff8e4;
+  box-shadow: inset 1px 1px 0 var(--winDark), inset -1px -1px 0 #fff; }
+#recent .last i { font: bold 13px/1 Tahoma, sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: .04em; color: #a11a14; white-space: nowrap; }
+#recent .last b { font: bold 24px/1 Tahoma, sans-serif; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

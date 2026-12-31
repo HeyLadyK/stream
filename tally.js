@@ -55,6 +55,35 @@
   const low = s => String(s || "").toLowerCase().replace(/^@/, "").trim();
   const isBot = l => BOTS.has(l);
 
+  // Who a Streamer.bot event is about. Streamer.bot has sent this in several shapes over its versions: flat (user_name,
+  // user_login), camelCase (userName, displayName), or an object (user, targetUser, follower) with name, display_name or login.
+  // The broadcaster object is never read. Returns { name, id } with name "" when none of these is there.
+  const pickStr = (...v) => { for (const x of v) if (typeof x === "string" && x.trim()) return x.trim(); else if (typeof x === "number") return String(x); return ""; };
+  function sbUser(d) {
+    d = d || {}; const objs = [d, d.user, d.targetUser, d.target_user, d.follower, d.from, d.from_user, d.data, d.event].filter(o => o && typeof o === "object");
+    let name = "", id = "";
+    for (const o of objs) {
+      name = name || pickStr(o.user_name, o.userName, o.displayName, o.display_name, o === d ? null : o.name, o.user_login, o.userLogin, o.username, o.login);
+      id = id || pickStr(o.user_id, o.userId, o === d ? null : o.id);
+      if (o.user && typeof o.user === "object" && o !== d) { name = name || pickStr(o.user.display_name, o.user.name, o.user.login); id = id || pickStr(o.user.id); }
+    }
+    return { name, id };
+  }
+  // the field names of an event (never the values), kept when no name could be read, for Lady K to read out with !followcheck
+  function sbShape(d, depth = 0) {
+    if (!d || typeof d !== "object" || depth > 2) return [];
+    return Object.keys(d).slice(0, 40).flatMap(k => d[k] && typeof d[k] === "object" && !Array.isArray(d[k]) ? [k + " {" + sbShape(d[k], depth + 1).join(", ") + "}"] : [k]);
+  }
+
+  // The last follower, sub and fart, for the labels in the taskbar. Kept apart from the stream's tally, so they carry over
+  // between streams and survive an OBS refresh. The #demo page keeps its own copy, so made-up names never reach the stream.
+  const LKEY = DEMO ? "hlk-last-demo" : "hlk-last";
+  const lastRead = () => read(LKEY) || {};
+  function lastSet(kind, name, note) {
+    name = String(name || "").trim(); if (!name || isBot(low(name))) return;
+    const l = lastRead(); l[kind] = { name, note: note || "", at: Date.now() }; try { localStorage.setItem(LKEY, JSON.stringify(l)); } catch (e) {}
+  }
+
   // effect names that count in the credits (from config.js redeemTitles, redeems and !bind links)
   const titleMap = {}; for (const [k, v] of Object.entries(C.redeemTitles || {})) titleMap[k.toLowerCase().replace(/[^a-z0-9]/g, "")] = v;
   const binds = () => read("hlk-binds") || {};
@@ -120,7 +149,12 @@
       }
     },
     // Streamer.bot events (follows, and channel-point rewards that ask for no text)
-    follow(user) { const l = low(user); change(n => { if (!n.follows.some(f => low(f) === l)) n.follows.push(user); }, "f" + l); },
+    // a follow; with no readable name it's still counted ("and 2 more new followers"), once per follower id when there is one
+    follow(user, id) {
+      if (user) { const l = low(user); return change(n => { if (!n.follows.some(f => low(f) === l)) n.follows.push(user); }, "f" + l); }
+      change(n => { n.followsAnon = (n.followsAnon || 0) + 1; }, id ? "fid" + id : null);
+    },
+    sbUser, sbShape, lastSet, lastRead,
     redeem(user, title, rid, redemptionId) {
       const e = titleMap[String(title || "").toLowerCase().replace(/[^a-z0-9]/g, "")] || (C.redeems || {})[rid] || binds()[rid]; if (!e) return;
       change(n => effect(n, user, e), redemptionId ? "r" + redemptionId : null);
@@ -161,8 +195,8 @@
           let m; try { m = JSON.parse(e.data); } catch (x) { return; }
           if (m.request === "Hello") { if (m.authentication) sb.send(JSON.stringify({ request: "Authenticate", id: "hlkt-auth", authentication: await auth(m.authentication) })); sub(); T.sbUp = true; sbTries = 0; return; }
           const ev = m.event; if (!ev || ev.source !== "Twitch") return; const d = m.data || {};
-          const user = d.user_name || d.userName || (d.user && (d.user.name || d.user.display_name)) || d.displayName || "someone";
-          if (ev.type === "Follow") T.follow(user);
+          const who = sbUser(d), user = who.name || "someone";
+          if (ev.type === "Follow" && !d.isTest) T.follow(who.name, who.id);
           if (ev.type === "RewardRedemption") T.redeem(user, (d.reward && d.reward.title) || d.rewardTitle || d.title || "", (d.reward && d.reward.id) || d.rewardId, d.id || d.redemptionId);
         };
         sb.onclose = () => { T.sbUp = false; sbAgain(); };
