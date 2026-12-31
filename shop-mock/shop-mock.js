@@ -63,7 +63,7 @@
       body.append(el("div", "hd", "New in the shop"), row, el("div", "ft", "heyladyk-shop.fourthwall.com"));
       const h = el("header"); h.textContent = "SHOP.EXE"; d.append(h, body); stage.appendChild(d);
     } else if (spot === "tag") {
-      const w = 104, x = 1228;   // the black gap between the Etch A Sketch and the first art frame
+      const w = 98, x = 1222;   // the black gap between the Etch A Sketch and the first art frame
       const d = el("div", "smk smk-tag"); d.style.cssText = `left:${x}px;top:46px;width:${w}px;transform:rotate(-3deg);transform-origin:50% -60px`;
       const p = P[1]; d.append(el("div", "hd", "NEW!"), pic(p), el("div", "nm", p.name), el("div", "pr", p.price)); stage.appendChild(d);
     }
