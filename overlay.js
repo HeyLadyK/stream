@@ -1352,6 +1352,13 @@ function sbConnect() {
 // Each keeps its name until the next one comes in, across streams and OBS refreshes (kept by tally.js). Hidden viewers
 // (!credits hide) and chat bots never show, and a label with no name yet stays out of the bar.
 const LAST_ON = C.recentLabels !== false && !DESK;
+// The drawing layout (config.js recentCards): the same three as paper cards on the Etch A Sketch's top edge, above the Doodle Dudes' heads
+const LAST_CARDS = LAST_ON && !GAME && C.recentCards !== false && $("etch");
+if (LAST_CARDS) { const r = $("recent"); r.classList.add("cards"); stage.insertBefore(r, $("collage")); }
+function fitName(b) {   // a long name gets smaller until it fits, then is cut short with "..."
+  b.style.fontSize = ""; let px = parseFloat(getComputedStyle(b).fontSize);
+  while (b.scrollWidth > b.clientWidth + 1 && px > 19) { px -= 1; b.style.fontSize = px + "px"; }
+}
 function lastSub(u, note) { if (window.HLKT && u) HLKT.lastSet("sub", u, note); renderLast(); }
 function lastFart(u) { if (window.HLKT && u && !/^someone$/i.test(u)) HLKT.lastSet("fart", u); renderLast(); }
 function renderLast() {
@@ -1359,7 +1366,7 @@ function renderLast() {
   const l = HLKT.lastRead(), n = HLKT.night() || {}, hid = new Set((n.hidden || []).map(HLKT.low)); let any = false;
   box.querySelectorAll(".last").forEach(s => {
     const e = l[s.dataset.k], show = !!(e && e.name && !hid.has(HLKT.low(e.name)) && !HLKT.isBot(HLKT.low(e.name)));
-    s.hidden = !show; if (show) { any = true; s.querySelector("b").textContent = e.name; if (s.dataset.k === "sub") s.querySelector("i").textContent = e.note === "gift" ? "Gifted sub" : "New sub"; }
+    s.hidden = !show; if (show) { any = true; s.querySelector("b").textContent = e.name; if (s.dataset.k === "sub") s.querySelector("i").textContent = e.note === "gift" ? "Gifted sub" : "New sub"; if (LAST_CARDS) fitName(s.querySelector("b")); }
   });
   box.hidden = !any;
 }
