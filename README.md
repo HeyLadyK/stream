@@ -79,6 +79,7 @@ Channel points run the show: viewers use these rewards, and chat commands are a 
 | Vintage Recipe | a page from A Jell-O Year (1924) or the USDA's Family Fare (1950), kept on this site, shown the same way |
 | Vintage Horoscope | a real reading from an 1892 fortune book, as a newspaper clipping. Tick "Require viewer to enter text" so they can type their sign or birth month |
 | TV or Radio | one press swaps between the TV sound and the radio; they can type tv, radio or a radio station's name (the old title "TV or Radio Sound" works too) |
+| Game Sound | the old game on the computer is heard for 5 minutes (`gameSoundMinutes`) in place of the radio or TV, then that comes back by itself. Another redeem while it's on starts the 5 minutes again. A game too quiet to hear well is swapped for one with sound. TV or Radio, !tv, !radio or !quiet end it early; !gamesound and !gamesound off (you and mods) do it by hand. In the gaming layout it turns the music off for the same time, so only your game is heard. Each game is turned down to the same level as the radio from its measured loudness (`lufs` on each game in `config.js`) |
 | Rewind the Tape | the TV replays the last 20 seconds |
 | Vote on the Next Station | chat votes 1, 2 or 3 on the next TV station (the old title "Vote on the Next Tape" works too) |
 | Fart | your Streamer.bot sound plays as now; the overlay adds the face picture and "name did it" (rename "Fart" in `config.js` to your reward's exact title) |
