@@ -29,9 +29,9 @@
     .smk-screen header { height:28px; background:linear-gradient(90deg,#000080,#1084d0); color:#fff; font:bold 18px Tahoma; display:flex; align-items:center; padding:0 6px; }
     .smk-screen .body { background:#f3ead2; padding:8px 10px; height:calc(100% - 28px); box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-evenly; }
     .smk-screen .hd { font-size:32px; text-align:center; line-height:1; margin:0; }
-    .smk-screen .row { display:flex; gap:10px; justify-content:center; }
-    .smk-screen .it { width:136px; text-align:center; }
-    .smk-screen img { width:136px; height:136px; border:2px solid #1d1a17; }
+    .smk-screen .row { display:flex; gap:8px; justify-content:center; }
+    .smk-screen .it { width:126px; text-align:center; }
+    .smk-screen img { width:126px; height:126px; border:2px solid #1d1a17; }
     .smk-screen .nm { font-size:15px; margin-top:5px; height:34px; overflow:hidden; }
     .smk-screen .pr { font-size:15px; }
     .smk-screen .ft { text-align:center; font:22px VT323, monospace; margin:0; }
