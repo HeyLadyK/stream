@@ -160,7 +160,7 @@ window.HLK_DUDES = {
   // for the pick menu and a FART. There is nothing under the pixels: it's just his body, and their colors come from the drawing of it.
   // !streaker off and !streaker on in chat (Lady K and her mods) stop it and bring it back during a stream.
   streak: {
-    on: "test",         // "test": only on the test page. true: on stream too. false: off
+    on: true,           // true: on stream too. "test": only on the test page. false: off
     cover: "pixels",    // "pixels": the pixel patch. "boxers": Lady K's drawing of a pair of boxers instead
     boxers: "",         // that drawing, "art/boxers.png". One fits every body. Without it "boxers" never shows on stream
     foot: "",           // her drawing of a leg with a bare foot, if she makes one. Without it he runs in his white shoes
