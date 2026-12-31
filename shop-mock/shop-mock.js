@@ -19,9 +19,9 @@
     .smk .nm { font-weight:bold; line-height:1.1; }
     .smk .pr { color:#c7251b; font-weight:bold; }
     .smk-frame { background:#f3ead2; border:3px solid #1d1a17; box-shadow:4px 6px 0 rgba(0,0,0,.28); padding:8px 10px; text-align:center; }
-    .smk-frame .hd { font-size:30px; line-height:1; margin:2px 0 6px; }
-    .smk-frame img { width:184px; height:184px; margin:0 auto; border:2px solid #1d1a17; }
-    .smk-frame .nm { font-size:17px; margin-top:6px; height:38px; display:flex; align-items:center; justify-content:center; }
+    .smk-frame .hd { font-size:27px; line-height:1; margin:1px 0 5px; }
+    .smk-frame img { width:156px; height:156px; margin:0 auto; border:2px solid #1d1a17; }
+    .smk-frame .nm { font-size:17px; margin-top:5px; height:38px; display:flex; align-items:center; justify-content:center; }
     .smk-frame .pr { font-size:17px; }
     .smk-frame .dots { margin-top:3px; font-size:10px; letter-spacing:3px; color:#1d1a17; }
     .smk-tape { position:absolute; left:50%; top:-12px; width:80px; height:22px; margin-left:-40px; background:rgba(240,230,190,.75); transform:rotate(-3deg); }
@@ -53,7 +53,7 @@
     if (spot === "frame") {
       const fr = document.querySelectorAll("#collage .art")[1]; if (!fr) return;
       const d = el("div", "smk smk-frame"); d.style.cssText = `left:1620px;top:12px;width:222px;height:274px;transform:rotate(2deg)`;
-      const p = P[0]; d.append(el("div", "smk-tape"), el("div", "hd", "NEW!"), pic(p), el("div", "nm", p.name), el("div", "pr", p.price), el("div", "dots", "● ○ ○ ○ ○ ○"));
+      const p = P[0]; d.append(el("div", "smk-tape"), el("div", "hd", "NEW!"), pic(p), el("div", "nm", p.name), el("div", "pr", p.price));
       fr.style.visibility = "hidden"; stage.appendChild(d);
     } else if (spot === "screen") {
       const g = loc(R("#glass")); const d = el("div", "smk smk-screen");
