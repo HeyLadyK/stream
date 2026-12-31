@@ -39,7 +39,7 @@
     .smk-tag::before { content:""; position:absolute; left:50%; top:9px; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:#000; border:2px solid #1d1a17; }
     .smk-tag::after { content:""; position:absolute; left:50%; top:-60px; width:2px; height:72px; background:#e8dcc0; }
     .smk-tag .hd { font-size:22px; line-height:1; margin-bottom:5px; }
-    .smk-tag img { width:84px; height:84px; margin:0 auto; border:2px solid #1d1a17; }
+    .smk-tag img { width:80px; height:80px; margin:0 auto; border:2px solid #1d1a17; }
     .smk-tag .nm { font-size:14px; margin-top:5px; }
     .smk-tag .pr { font-size:15px; margin-top:3px; }
   `; document.head.appendChild(css);
@@ -63,9 +63,8 @@
       body.append(el("div", "hd", "New in the shop"), row, el("div", "ft", "heyladyk-shop.fourthwall.com"));
       const h = el("header"); h.textContent = "SHOP.EXE"; d.append(h, body); stage.appendChild(d);
     } else if (spot === "tag") {
-      const b = loc(R("#bezel")), f = loc(R("#collage .art"));
-      const w = 112, x = (b.x + b.w + f.x) / 2 - w / 2;
-      const d = el("div", "smk smk-tag"); d.style.cssText = `left:${x}px;top:70px;width:${w}px;transform:rotate(-3deg);transform-origin:50% -60px`;
+      const w = 104, x = 1228;   // the black gap between the Etch A Sketch and the first art frame
+      const d = el("div", "smk smk-tag"); d.style.cssText = `left:${x}px;top:46px;width:${w}px;transform:rotate(-3deg);transform-origin:50% -60px`;
       const p = P[1]; d.append(el("div", "hd", "NEW!"), pic(p), el("div", "nm", p.name), el("div", "pr", p.price)); stage.appendChild(d);
     }
   }
