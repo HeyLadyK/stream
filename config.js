@@ -123,6 +123,9 @@ window.HLK = {
   // Twitch shows chat beside the video. Everything that listens to chat keeps working either way. true brings the box back.
   // The gaming layout (?game=1) keeps its chat box whatever this says.
   chatBox: false,
+  // Three labels in the taskbar along the bottom: New follower, New sub (gifted ones show who got it) and Last fart. Each keeps its
+  // name until the next one comes in, also after an OBS refresh and into the next stream. false takes them off.
+  recentLabels: true,
   // The big computer (Lady K, Dec 30): with chatBox false, true makes the drawing layout's computer fill the right side,
   // with no separate TV window. The TV plays on the computer's screen while the TV sound is on, and the game videos show
   // while the radio is on or the sound is off. Lady K's two art frames sit above it. false brings back the TV window.

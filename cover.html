@@ -85,8 +85,8 @@
   <button data-m="!ending" data-b="broadcaster/1">Lady K types !ending</button><button data-m="!starting 10" data-b="broadcaster/1">Lady K types !starting 10 (no timer)</button><button data-m="!starting" data-b="">Viewer types !starting (ignored)</button><br>
   <button data-m="!brb" data-b="">Viewer types !brb (ignored)</button><button data-m="!back" data-b="subscriber/1">Viewer types !back (ignored)</button>
   <div id="log"></div></div>
-<script src="config.js?v=83"></script>
-<script src="tally.js?v=53"></script>
+<script src="config.js?v=84"></script>
+<script src="tally.js?v=54"></script>
 <script>
 /* The cover sits exactly over the iPad opening (config.js deskHole). Its state is kept in this browser's storage, which all of
    OBS's browser sources share, so it stays up if the source reloads, and the overlay's chat and this page's chat both work it. */
@@ -171,7 +171,8 @@ function endNames() {   // short lists, newest stream only; Lady K, bots and hid
   const out = [], add = (title, list) => { list = list.filter(Boolean); if (list.length) out.push([title, list]); };
   const seen = new Set(); add("New subscribers", (n.subs || []).filter(x => ok(x.u) && !seen.has(T.low(x.u)) && seen.add(T.low(x.u))).map(x => x.u));
   add("Gifted subs", Object.entries(n.gifts || {}).filter(([l]) => ok(l)).map(([l]) => nm(l)));
-  add("New followers", (n.follows || []).filter(ok).slice(0, 20));
+  const fol = (n.follows || []).filter(u => ok(u) && !/^someone$/i.test(u)), more = Math.max(0, fol.length - 20) + (+n.followsAnon || 0);   // nameless follows are only counted
+  add("New followers", fol.slice(0, 20).concat(more ? [fol.length ? `and ${more} more` : `${more} new follower${more === 1 ? "" : "s"}`] : []));
   add("Raids", (n.raids || []).filter(r => ok(r.u)).map(r => r.u));
   add("Bits", Object.entries(n.bits || {}).filter(([l]) => ok(l)).sort((a, b) => b[1] - a[1]).map(([l]) => nm(l)));
   add("In chat", Object.entries(n.chat || {}).filter(([l, c]) => c > 0 && ok(l)).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([l]) => nm(l)));

@@ -237,11 +237,12 @@
     sec(GAME ? "PLAYED BY" : "DRAWN AND HOSTED BY", [el("div", "cr-name", "Lady K")]);
     const subs = [], seenSub = new Set(); (n.subs || []).forEach(s => { const l = T.low(s.u); if (ok(s.u) && !seenSub.has(l)) { seenSub.add(l); subs.push(s.m > 1 ? `${s.u} (${s.m} months)` : s.u); } });
     const gifts = Object.entries(n.gifts || {}).filter(([l]) => ok(l)).sort((a, b) => b[1] - a[1]).map(([l, c]) => pair(nm(l), `${c} gift sub${c === 1 ? "" : "s"}`));
-    const follows = (n.follows || []).filter(ok);
+    const follows = (n.follows || []).filter(u => ok(u) && !/^someone$/i.test(u)), anon = +n.followsAnon || 0;   // follows whose name couldn't be read are only counted
     const chatters = Object.entries(n.chat || {}).filter(([l, c]) => c > 0 && ok(l)).sort((a, b) => b[1] - a[1]);
     const topN = chatters.slice(0, CR.topChatters || 5).map(([l]) => nm(l)), rest = chatters.length - topN.length;
     const starring = [group("New subscribers", subs), group("Gifted subs", gifts), group("New followers", follows.slice(0, 30)),
-      follows.length > 30 ? el("div", "cr-small", `and ${follows.length - 30} more new followers`) : null,
+      follows.length > 30 || anon ? (follows.length ? el("div", "cr-small", `and ${Math.max(0, follows.length - 30) + anon} more new follower${Math.max(0, follows.length - 30) + anon === 1 ? "" : "s"}`)
+        : group("New followers", [`${anon} new follower${anon === 1 ? "" : "s"}`])) : null,
       group("Top chatters", topN), rest > 0 ? el("div", "cr-small", `and ${rest} more in chat`) : null];
     if (!starring.some(Boolean)) starring.push(el("div", "cr-name", "You, for stopping by"));
     sec("STARRING", starring);
