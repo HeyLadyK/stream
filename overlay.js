@@ -699,7 +699,7 @@ function setSound(mode, user, fromGameSound) {
 // !gamesound (you and your mods) does the same, and !gamesound off ends it.
 function gameSound(user, on = true) {
   if (DESK) return;
-  const want = GAME ? "off" : "game", mins = Math.round(GS_MS / 60000);
+  const want = GAME ? "off" : "game", n = Math.round(GS_MS / 60000), mins = n + (n === 1 ? " minute" : " minutes");
   if (!on) { if (soundMode !== want) return; const back = gsBack || (GAME ? (["radio", "tv"].includes(C.gameSound) ? C.gameSound : "radio") : "radio"); clearTimeout(gsTimer); gsBack = null; setSound(back, null, true);
     if (user) addLine("", `${user} turned the game sound off`, null, null, true); return; }
   if (!GAME && !games.length) return;
@@ -707,7 +707,7 @@ function gameSound(user, on = true) {
   if (!GAME && quietGame(nowGame)) playGame(nextLoud());   // a game you'd barely hear: on to one with sound
   else if (!gsBack) gsBack = GAME ? (["radio", "tv"].includes(C.gameSound) ? C.gameSound : "radio") : "radio";   // already quiet by !quiet: the music comes back after
   clearTimeout(gsTimer); gsTimer = setTimeout(() => gameSound(null, false), GS_MS);
-  if (user) addLine("", GAME ? `${user} turned the music off for ${mins} minutes, so only the game is heard` : `${user} turned the game sound on for ${mins} minutes`, null, null, true);
+  if (user) addLine("", GAME ? `${user} turned the music off for ${mins}, so only the game is heard` : `${user} turned the game sound on for ${mins}`, null, null, true);
 }
 // everything goes quiet (the Do It, Lady! clip), and alerts wait their turn until it's over
 const sounds = new Set();
