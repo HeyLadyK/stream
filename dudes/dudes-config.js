@@ -41,15 +41,15 @@ window.HLK_DUDES = {
   closer: { arms: 130, legs: 115 },
 
   // The face finds its own spot on each body. face: [right, down, size] on a body sets it by hand (canvas pixels, 1 = full size).
-  // fit does the same for the rest: left and right are where the arms start, gap is how far each leg is from the middle, dy moves him down, neck: [right, down, size] is where a bow tie sits.
+  // fit does the same for the rest: left and right are where the arms start, gap is how far each leg is from the middle, dy moves him down, neck: [right, down, size] is where a bow tie sits, boxers the same for the streaker's.
   onlyDrawn: true,            // false shows the gray stand-ins on stream too
   choose: ["body", "face", "legs"],   // what viewers pick, besides the accessories below. Shoes (legs) show up on the menu once there are two pairs. The arms are the same on everyone
   parts: {
     body: {           // just the shape, with no face, arms or legs
-      "heart":   { file: "art/heart.png", words: ["love"], face: [0, 50, .96], fit: { gap: 78, dy: 58, neck: [0, 118, .88] } },   // the legs close together, so both start behind the point
+      "heart":   { file: "art/heart.png", words: ["love"], face: [0, 50, .96], fit: { gap: 78, dy: 58, neck: [0, 118, .88], boxers: [0, 20, .88] } },   // the legs close together, so both start behind the point
       "banana":  { file: "", words: ["fruit"] },
-      "sun":     { file: "art/sun.png", words: ["sunshine", "sunny"], face: [10, 55, 1.05], fit: { left: 690, right: 1310, arms: 75, gap: 140, dy: 0, neck: [0, 150, .88] } },
-      "donut":   { file: "art/donut.png?v=2", words: ["doughnut"], face: [0, -312, .56], fit: { gap: 115, dy: -40, neck: [5, 45, 1] } }   // the face sits at the top, on the icing above the hole. The sprinkles behind the faces are left out of this copy
+      "sun":     { file: "art/sun.png", words: ["sunshine", "sunny"], face: [10, 55, 1.05], fit: { left: 690, right: 1310, arms: 75, gap: 140, dy: 0, neck: [0, 150, .88], boxers: [0, 0, 1] } },
+      "donut":   { file: "art/donut.png?v=2", words: ["doughnut"], face: [0, -312, .56], fit: { gap: 115, dy: -40, neck: [5, 45, 1], boxers: [0, 0, 1] } }   // the face sits at the top, on the icing above the hole. The sprinkles behind the faces are left out of this copy
     },
     face: {
       "sad":     { file: "art/sad.png", words: ["crying", "tears"] },
@@ -152,6 +152,21 @@ window.HLK_DUDES = {
     cloud: "art/cloud.png",   // Lady K's drawing of the cloud. Empty quotes for none
     size: 1.6,         // how much bigger he gets, at most (a tall one with a hat gets a little less, to stay below the drawing)
     puffAfter: 0.6     // seconds from the sound's cue to the puff: the time he gets to grow and bend
+  },
+
+  // ---------- THE STREAKER ----------
+  // When a viewer shares their watch streak (Twitch then puts a notice in chat), their own one swaps his shoes and bow tie for heart boxers and runs one
+  // lap of the whole stream with his arms up. Then he has his own things back. Several take turns, and they wait for the pick menu and a FART.
+  // He's always in his underwear: Twitch doesn't allow drawn nudity, and says a blur or a censor bar doesn't make it all right.
+  streak: {
+    on: "test",         // "test": only on the test page. true: on stream too, once the boxers are drawn. false: off
+    boxers: "",         // Lady K's drawing of them, "art/boxers.png". One fits every body
+    foot: "",           // her drawing of a leg with a bare foot, if she makes one. Without it he runs in his white shoes
+    least: 3,           // from this many streams in a row
+    says: "{n} in a row!",   // beside his name while he runs. {n} is how many streams
+    size: 1.2,          // how much bigger he is while he runs
+    speed: 330,         // pixels a second
+    standSeconds: 1.6   // how long he stands there first, so people look
   },
 
   // ---------- WALKING ALL OVER ----------

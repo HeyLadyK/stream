@@ -64,6 +64,10 @@ window.HLK_DUDES_DEMO = api => {
   btn(d, "Quiet for ten minutes", () => all([who], () => tell(who + " has been quiet, so theirs walks over to the corner")));
   btn(d, "Six asleep already (skips the walk)", () => all(people.slice(0, 6), () => { people.slice(0, 6).forEach(p => { const a = api.actors.get(p.toLowerCase()); if (a && !a.bed && !a.act && api.BED.length < 6) a.nod(true); }); tell("Six quiet viewers, asleep in the corner"); }));
   btn(d, "They chat again (he wakes up)", () => type(who, "I'm back!"));
+  if (api.RUNS) { d = row("A watch streak: one lap in his boxers (gray until Lady K has drawn them)");
+    const streak = (name, n) => { api.irc({ cmd: "USERNOTICE", prefix: "tmi.twitch.tv", text: "", tags: { "msg-id": "viewermilestone", "msg-param-category": "watch-streak", "msg-param-value": String(n), "msg-param-id": "demo" + Math.random(), login: name.toLowerCase(), "display-name": name } }); tell(`${name} shares a watch streak: ${n} streams in a row`); };
+    btn(d, "They share a streak of 5", () => streak(who, 5)); btn(d, "Three share at once (they take turns)", () => people.slice(1, 4).forEach((p, i) => streak(p, [3, 10, 25][i])));
+    btn(d, "Someone who isn't on screen yet", () => streak(fresh(), 7)); }
   d = row("9. They walk all over: up on the edges of things, never over the drawing or the chat");
   // the waits are skipped here: they set off for that place now
   const up = (n, place) => { api.S(); let c = 0; for (const a of api.actors.values()) { if (c >= n) break; if (a.act || a.gas || a.bed || a.leap || a.up() || a.x < 62) continue; const can = Object.keys(api.SPOTS).filter(x => api.SPOTS[x].like && api.path(a, "floor", x)); if (!can.length) continue; a.quiet(); a.hello = null; a.goal = place && can.includes(place) ? place : can[c % can.length]; a.x = Math.max(a.x, 1100); api.leapNow(); a.go(); c++; } return c; };

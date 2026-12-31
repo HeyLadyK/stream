@@ -66,6 +66,7 @@ const STANDIN = {   // simple test shapes, not art
   "gear/bow tie": `<path d="M830 1210L1000 1280L830 1350Z M1170 1210L1000 1280L1170 1350Z" ${BLUE}/>`,
   "gear/glasses": `<circle cx="890" cy="950" r="112" fill="none" stroke="#3c5876" stroke-width="40"/><circle cx="1130" cy="950" r="112" fill="none" stroke="#3c5876" stroke-width="40"/><path d="M1002 930H1018" fill="none" stroke="#3c5876" stroke-width="40"/>`,
   "extra/sleeping face": `<path d="M850 940Q910 1010 970 940M1050 940Q1110 1010 1170 940M965 1110Q1010 1140 1055 1110" ${LINE}/>`,
+  "extra/boxers": `<path d="M650 1470H1350L1375 1745H1045L1000 1640L955 1745H625Z" ${GRAY}/><path d="M645 1535H1355" ${LINE}/>`,
   "extra/floating Z": `<path d="M680 600H1320V790L960 1210H1320V1400H680V1210L1040 790H680Z" ${GRAY}/>`,
   "extra/cloud": `<path d="M720 1190A150 150 0 0 1 730 890A210 210 0 0 1 1110 800A180 180 0 0 1 1330 960A130 130 0 0 1 1290 1190Z" ${GRAY}/>`,
   "gear/balloon": `<path d="M1590 1270L1700 830" fill="none" stroke="#3c5876" stroke-width="22"/><circle cx="1700" cy="640" r="200" ${BLUE}/>`,
@@ -105,7 +106,7 @@ function fitBody(op) {   // so any shape works: legs and arms start at the body'
   const any = y => first(0, 1990, 10, x => op(x, y)) != null, y1 = first(0, 1990, 10, any), y2 = first(1990, 0, -10, any); if (y1 == null) return f;
   const at = (part, y0, slack) => { const y = y1 + (y2 - y1) * part, ls = [], rs = []; [-40, 0, 40].forEach(d => { const a = first(0, 1990, 10, x => op(x, y + d)), b = first(1990, 0, -10, x => op(x, y + d)); if (a != null) { ls.push(a); rs.push(b); } });
     if (!ls.length) return [0, 0, 1]; const l = Math.min(...ls), r = Math.max(...rs), dx = (l + r) / 2 - 1000, dy = y - y0; return [Math.abs(dx) > 60 ? dx : 0, Math.abs(dy) > slack ? dy : 0, Math.min(1, (r - l) / 380)]; };
-  f.face = at(.43, 1010, 110); f.neck = at(.76, 1280, 110); f.low = y2;
+  f.face = at(.43, 1010, 110); f.neck = at(.76, 1280, 110); f.low = y2; f.across = y => { const a = first(0, 1990, 10, x => op(x, y)), b = first(1990, 0, -10, x => op(x, y)); return a == null ? null : [a, b]; };
   return f;
 }
 // The bottom of the shoe, measured from the hip. A long shoe on a swinging leg would dip its toe into the taskbar, so that leg is pulled up by as much as it dips
@@ -115,7 +116,8 @@ async function loadPart(type, name, file) {   // a drawing that won't load: trie
   for (let i = 0; ONLY && file && !op && i < 3; i++) { await new Promise(r => setTimeout(r, 1500)); op = await pixels(src); }
   if (!op && file && !ONLY) { src = svg(own); op = await pixels(src); }
   PIC[id] = src; if (op && !/^extra\/(cloud|floating)/.test(id)) await rim(src);
-  if (type === "body") { const f = FIT[name] = { ...fitBody(op), ...(((PARTS.body || {})[name] || {}).fit || {}) }; if (FLOATS) f.dy += Math.max(0, 1770 - f.dy - (f.low || 1480)); f.arms = f.arms == null ? CLOSE.arms || 0 : f.arms; f.legs = FLOATS ? 0 : f.legs == null ? CLOSE.legs || 0 : f.legs; f.dy += f.legs; }
+  if (type === "body") { const f = FIT[name] = { ...fitBody(op), ...(((PARTS.body || {})[name] || {}).fit || {}) }; if (FLOATS) f.dy += Math.max(0, 1770 - f.dy - (f.low || 1480)); f.arms = f.arms == null ? CLOSE.arms || 0 : f.arms; f.legs = FLOATS ? 0 : f.legs == null ? CLOSE.legs || 0 : f.legs; f.dy += f.legs;
+    if (!f.boxers) { const w = f.across && f.across(Math.round((1500 - f.dy) / 10) * 10); f.boxers = w ? [(w[0] + w[1]) / 2 - 1000, 0, Math.max(.7, Math.min(1.15, (w[1] - w[0] + 40) / 700))] : [0, 0, 1]; } }
   if (type === "legs") { const sole = SOLES[name] = []; for (let x = 0; op && x < U; x += 20) { const y = first(1990, HIP[1] + 200, -10, v => op(x, v)); if (y != null) sole.push([x - HIP[0], y - HIP[1]]); } }
   const t = op && first(0, 1990, 10, y => first(0, 1990, 10, x => op(x, y)) != null); TOPS[id] = t == null ? 640 : t;
   if (t == null) { BOX[id] = [500, 500, 1500, 1500]; return; }   // where the drawing is on its canvas, so the menu can show it up close
@@ -414,6 +416,7 @@ function shows() {   // whatever has been redeemed and not shown on this page ye
 }
 function onTheSpot(k, fresh, note) { const had = actors.has(k), a = show(k); if (!a) return; a.dress(had ? fresh : null); a.name(note); if (had) setTimeout(() => a.hop(1, true), 900); }
 function next() {
+  if ([...actors.values()].some(a => a.bolt)) return;   // somebody is on a streak lap: his turn comes right after
   while (!onNow && line.length) {
     const q = line.shift(), late = Date.now() - q.at > 120000, here = actors.has(q.k), a = !late && show(q.k, BX);
     if (!a) { VIEW.delete(q.k); if (late) { const b = show(q.k); if (b) b.dress(); } continue; }   // the page was asleep (another scene was up): he just has his things on
@@ -487,6 +490,33 @@ function called() {
   toot(k); const a = actors.get(k); if (a && a.gas) try { localStorage.setItem("hlk-fart-ans", JSON.stringify({ id: q.id, wait: Math.round(Math.max(0, PUFF - a.gas.t) * 1000) })); } catch (e) {}
 }
 
+/* ---------- a watch streak: one lap of the stream in heart boxers ---------- */
+// Twitch puts a notice in chat when a viewer shares that they've watched a few streams in a row (at most once each stream). Theirs then stops, swaps his
+// shoes and bow tie for the boxers, and runs once around the whole stream with his arms up. Always in his underwear, drawn as underwear.
+// on in dudes-config.js: true, "test" (the test page only) or false. Without a drawing of the boxers it never shows on stream
+const STREAK = { on: false, boxers: "", foot: "", least: 3, size: 1.2, speed: 330, standSeconds: 1.6, says: "{n} in a row!", ...(D.streak || {}) };
+const RUNS = (STREAK.on === true || (STREAK.on === "test" && DEMO)) && (!ONLY || !!STREAK.boxers), laps = [], shared = new Set(); let lapped = 0;
+function streaking(m) {
+  const t = m.tags, login = t.login || "", name = t["display-name"] || login, n = parseInt(t["msg-param-value"], 10) || 0, id = t["msg-param-id"] || t.id || login + n;
+  if (!RUNS || S.off || !login || n < STREAK.least || shared.has(id) || SKIP.has(low(login))) return; shared.add(id); const marks = t.badges || "", sub = /(^|,)(subscriber|founder|moderator|broadcaster)\//.test(marks);
+  chatted(login, name, /broadcaster/.test(marks), t["user-id"], sub); if (laps.length < 12) laps.push({ login, name, n, at: Date.now() });   // nobody of theirs out yet: he comes on, if they get one, and runs
+}
+function runs() {   // twice a second. One at a time, and never while someone is picking, being dressed or doing a FART
+  const q = laps[0], now = Date.now(), all = [...actors.values()]; if (!q) return; if (S.off || now - q.at > 600000) { laps.shift(); return; }
+  const a = actors.get(find(q.login, q.name)); if (!a || a.mode === "leave") { if (now - q.at > 8000) laps.shift(); return; }
+  if (now - lapped < 3000 || onNow || line.length || S.menus.length || $("menu").classList.contains("up") || gas.length || all.some(o => o.bolt || o.gas) || telling === a || a.leap || a.act) return;
+  if (a.bed || a.sit || a.lift) return a.wake(); laps.shift(); a.streak(q.n);
+}
+function lap(a) {   // the way round: up over the computer, along the top of the drawing screen, down the left side, and back to where he was
+  const ring = ROAM ? GAME ? ["floor", "chat", "lip", "back"] : ["floor", "knob", "monitor", "lip", "knob2"] : ["floor"], out = [], way = (p, q) => { for (const [f, t, x0, x1, turn] of WAYS) { if (f === p && t === q) return { x0, x1, turn }; if (f === q && t === p) return { x0: x1, x1: x0, turn }; } };
+  const home = Math.max(LANE.x1 + 60, Math.min(LANE.x2, a.x)), good = ring.length > 1 && ring.every((p, i) => SPOTS[p] && way(p, ring[(i + 1) % ring.length])); let at = a.on;
+  if (!good) return [{ x: LANE.x2 }, { x: LANE.x1 + 30 }, { x: home }];
+  if (!ring.includes(at)) { const w = path(a, at, "floor"); if (w) { out.push({ x: w.x0 }, { to: w.to, x1: w.x1, turn: w.turn }); at = w.to; } }
+  const i0 = Math.max(0, ring.indexOf(at)); for (let i = 0; i < ring.length; i++) { const p = ring[(i0 + i) % ring.length], q = ring[(i0 + i + 1) % ring.length], w = way(p, q), [lo, hi] = SPOTS[p].x;
+    if (/monitor|chat/.test(p)) out.push({ x: lo + (hi - lo) * .72 }); out.push({ x: w.x0 }, { to: q, x1: w.x1, turn: w.turn }); }   // on the computer he runs out along it and back
+  out.push({ x: at === "floor" ? home : Math.max(SPOTS[at].x[0], Math.min(SPOTS[at].x[1], a.x)) }); return out;
+}
+
 /* ---------- what they say in chat, in a small bubble by their own dude ---------- */
 // Plain text only. It comes up a moment after it's typed, so a chat bot that deletes messages gets there first, and it goes at once when the
 // message is deleted or its viewer is timed out or banned. He stands still while it's up. It never covers a doodle note, another bubble or the drawing.
@@ -525,7 +555,7 @@ class Dude {
   sign() { const r = this.rec(); return JSON.stringify([looks(r), this.worn(), r.big || 0, r.n]); }
   usual() { return SIZE * (GROW[Math.min(this.rec().big || 0, GROW.length - 1)] || 1); }
   dress(fresh, grew, fly, off = []) {
-    const { L, worn } = VIEW.get(this.k) || outfit(this.rec()), was = this.box, act = this.act, body = fly && PART(fly) === "body"; this._w = this.sign();
+    const { L, worn } = this.undressed(VIEW.get(this.k) || outfit(this.rec())), was = this.box, act = this.act, body = fly && PART(fly) === "body"; this._w = this.sign();
     const box = this.box = act ? BIG : this.usual(), u = this.u = box / U, f = this.f = FIT[L.body] || fitBody(null);
     this.glide = worn.some(id => GEAR[id].glide);
     Object.assign(this.fig.style, { width: box + "px", height: box + "px", left: -box / 2 + "px", top: LANE.floor - LANE.top - box * FEET + "px" });
@@ -541,7 +571,7 @@ class Dude {
     const hats = el("div", "limb"), lift = f.top + 25 - BRIM; hats.style.transform = `translate(${px((f.hat - 1000) * u)}, ${px(lift * u)})`; hats.append(...on("head"));
     const neck = el("div", "limb"); neck.style.transformOrigin = `50% ${px(1280 * u)}`; neck.style.transform = `translate(${px(f.neck[0] * u)}, ${px(f.neck[1] * u)}) scale(${f.neck[2] || 1})`; neck.append(...on("neck"));
     const other = all.filter(id => !["head", "neck", "eyes", "hand", "feet"].includes(GEAR[id].slot)).map(gear);
-    torso.append(this.armFar, this.armNear, img("body/" + L.body, cls("body/" + L.body)), face, neck, ...other, hats);
+    torso.append(this.armFar, this.armNear, img("body/" + L.body, cls("body/" + L.body)), ...this.boxers(f, u, img, off.length), face, neck, ...other, hats);
     this.fig.replaceChildren(this.legFar, this.legNear, torso); this.edged();
     if (grew && was && !act && this.fig.animate) this.fig.animate([{ scale: String(was / box) }, { scale: "1" }], { duration: 900, easing: "ease-in-out" });
     const top = this.top = Math.min(f.top, ...worn.filter(id => GEAR[id].slot === "head").map(id => TOPS["gear/" + id] + lift)) + f.dy;   // the name sits just above his hat, or his head
@@ -553,11 +583,16 @@ class Dude {
       const c = el("div", n.className); c.style.cssText = n.style.cssText; c.append(...[...n.children].map(copy).filter(Boolean)); if (moves.includes(n)) this.twins.push([n, c]); return c; };
     back.append(...[...this.fig.children].map(copy).filter(Boolean)); this.fig.prepend(back);
   }
+  // on a watch streak lap: heart boxers on, shoes and everything but a hat or glasses off. His own look isn't touched, so it comes back as it was
+  undressed(o) { return !this.bolt || this.bolt.over ? o : { L: { ...o.L, legs: PIC["legs/bare foot"] ? "bare foot" : PLAIN.legs || o.L.legs }, worn: o.worn.filter(id => /^(head|eyes)$/.test(GEAR[id].slot)) }; }
+  boxers(f, u, img, fresh) {
+    if (!this.bolt || this.bolt.over) return []; const d = el("div", "limb"), [x, y, z] = f.boxers; d.style.transformOrigin = `50% ${px(1480 * u)}`; d.style.transform = `translate(${px(x * u)}, ${px((y - f.dy) * u)}) scale(${z || 1})`; d.append(img("extra/boxers", fresh ? "drop" : "")); return [d]; }
   name(extra, off) {
+    const run = this.bolt; if (run && run.n) { extra = String(STREAK.says).replace("{n}", run.n); off = true; }
     const n = this.rec().n || this.k, room = Math.max(16, 34 - Math.min(18, n.length)); if (extra && extra.length > room) extra = extra.slice(0, room - 1).replace(/[\s,:]+\S*$/, "") + "\u2026";   // a surprise with everything in it would be wider than the stream has room for
     this.tag.replaceChildren(document.createTextNode(n.length > 18 ? n.slice(0, 17) + "\u2026" : n)); if (extra) this.tag.append(" ", el("b", "", (off ? "" : "+ ") + extra));
-    const [most, size, least] = this.act ? [330, 35, 26] : this.gas ? [300, 32, 24] : [extra ? 300 : 212, 28, 22]; this.tag.style.fontSize = ""; const wide = this.tag.offsetWidth; if (wide > most) this.tag.style.fontSize = Math.max(least, size * most / wide).toFixed(1) + "px";   // a very long one gets a little smaller, on one line, so the big one covers less of the drawing too
-    this.half = this.tag.offsetWidth / 2; clearTimeout(this.nt); if (extra) this.nt = setTimeout(() => this.name(), 6000);
+    const [most, size, least] = this.act ? [330, 35, 26] : this.gas ? [300, 32, 24] : run ? [360, 32, 22] : [extra ? 300 : 212, 28, 22]; this.tag.style.fontSize = ""; const wide = this.tag.offsetWidth; if (wide > most) this.tag.style.fontSize = Math.max(least, size * most / wide).toFixed(1) + "px";   // a very long one gets a little smaller, on one line, so the big one covers less of the drawing too
+    this.half = this.tag.offsetWidth / 2; clearTimeout(this.nt); if (extra && !run) this.nt = setTimeout(() => this.name(), 6000);
   }
   dozing() { return !!this.bed && this.bed.phase === "asleep"; }
   // nobody has heard from his viewer for a while: over to the corner, up onto the pile, down on his bottom, eyes shut. now: he's there already (after a reload)
@@ -578,21 +613,21 @@ class Dude {
     if (b.phase === "climb" || b.slide) { const long = b.slide ? 2.2 : 1.6, p = e(b.t / long); this.x = b.x0 + (x - b.x0) * p; this.lift = b.h0 + (h - b.h0) * p + (h > b.h0 ? 10 * Math.sin(Math.PI * p) : 0); if (b.t >= long) { this.dir = dir; b.t = 0; if (b.slide) b.slide = false; else b.phase = "sit"; } }
     else if (b.phase === "sit") { this.sit = Math.min(1, this.sit + dt / 1.8); if (this.sit >= 1 && b.t > 2.6) { this.blink = "face/" + looks(this.rec()).face; b.phase = "asleep"; this.node.classList.add("nap"); this.dress(); } }
   }
-  hop(n, now) { if (this.act || this.gas || this.leap || this.mode === "leave" || (!now && Date.now() - this.lastHop < 4000)) return; this.lastHop = Date.now(); this.hops = Math.max(this.hops, n); }
+  hop(n, now) { if (this.act || this.gas || this.bolt || this.leap || this.mode === "leave" || (!now && Date.now() - this.lastHop < 4000)) return; this.lastHop = Date.now(); this.hops = Math.max(this.hops, n); }
   go() { if (this.trip()) return; this.to = spot(this); this.mode = "walk"; if (Math.abs(this.to - this.x) > 2) this.dir = this.to > this.x ? 1 : -1; }
   say(text, id) { if (!SAY || !text || this.mode === "leave") return; this.quiet(); const now = Date.now(); this.words = { text, id, from: now + SAYWAIT, next: 0, coming: this.x < 85 }; }
   quiet() { const w = this.words; if (!w) return; this.words = null; if (w.el) { w.el.classList.remove("up"); setTimeout(() => w.el.remove(), 500); } }
   chat() {
     const w = this.words, now = Date.now(); if (w.el) { if (now > w.until) this.quiet(); return; }
     if (now < w.from || now < w.next) return; if (now - w.from > (w.coming ? 15000 : 7000)) return this.quiet();   // no free spot in time: old words are worse than none
-    if (this.act || this.gas || this.leap || this.mode === "leave" || (this.x < 85 && !this.up()) || (telling === this && this.mode !== "rest")) return; w.next = now + 500;
+    if (this.act || this.gas || this.bolt || this.leap || this.mode === "leave" || (this.x < 85 && !this.up()) || (telling === this && this.mode !== "rest")) return; w.next = now + 500;
     const b = el("div", "say"); b.append(el("span", "", w.text)); talk.append(b); if (!place(this, b)) { b.remove(); return; }
     w.el = b; w.until = now + SAY; void b.offsetWidth; b.classList.add("up"); if (telling !== this) this.mode = "rest"; this.via = null; this.t = Math.max(this.mode === "rest" ? this.t : 0, SAY / 1000 + .5);
   }
   // he stops, gets bigger so everyone sees whose he is, bends forward, and a small cloud puffs out behind. Then back to his own size and on he walks
   toot() {
     this.wake();
-    if (this.act || this.gas || this.mode === "leave") return; hush(this); this.quiet(); this.hops = 0; this.hopT = 0;
+    if (this.act || this.gas || this.bolt || this.mode === "leave") return; hush(this); this.quiet(); this.hops = 0; this.hopT = 0;
     const tall = this.box * (FEET - this.top / U), high = this.up(), big = Math.max(1, Math.min(GAS.size || 1.6, ((high ? LANE.floor - this.alt : LANE.floor - LANE.top) - 32) / tall)), R = LANE.right, x = this.x;
     if (high) this.dir = x > 1700 || (this.on === "lip" && x > 700) ? 1 : x < 300 || this.on === "knob" ? -1 : this.dir;   // the cloud goes where there's room for it
     else if (x < 200) this.dir = -1; else if (x > R - 200) this.dir = 1;   // near an edge he turns, so the cloud has room
@@ -605,7 +640,29 @@ class Dude {
     if (!this.gas) return; this.gas = null; this.puff.remove(); this.node.classList.remove("loud"); this.tag.style.top = this.tagY + "px"; if (!on) return;
     this.home(); this.name(); if (!this.leap) { if (this.up()) { this.mode = "rest"; this.t = 2; } else this.go(); }
   }
-  leave() { this.wake(); hush(this); this.quiet(); this.calm(true); if (this.act) { this.act.steps = []; this.act.bye = true; return; } this.mode = "leave"; this.via = this.goal = null; if (this.up()) { this.gone = 0; return; } this.to = -SIZE * 1.4; this.dir = -1; this.hops = 0; }
+  // ---- a watch streak: one lap of the whole stream in his boxers, arms up ----
+  streak(n) {
+    this.wake(); hush(this); this.quiet(); this.hops = 0; this.hopT = 0; this.hello = null; this.goal = this.via = null; const away = this.x < LANE.x1, r = this.rec(), was = outfit(r);
+    const tall = this.box * (FEET - this.top / U + (this.f.legs || 0) / U); this.bolt = { n, t: 0, k: 0, x0: this.x, late: away, steps: lap(this), big: 1 }; const high = Math.min(LANE.floor - LANE.top, ...this.bolt.steps.filter(q => q.to).map(q => Math.min(...SPOTS[q.to].y) - 26));
+    this.bolt.big = Math.max(.75, Math.min(STREAK.size || 1.2, (high - TAGLOUD - 12) / tall));   // his name stays in the picture all the way round
+    if (away) { this.bolt.t = 9; this.dir = 1; } this.mode = "bolt"; this.node.classList.add("loud"); if (this.up()) this.home(); else front.appendChild(this.node);   // in front of the doodle notes for these few seconds, as on FART
+    const now = this.undressed(was); this.dress(null, false, null, away ? [] : [...was.worn.filter(g => !now.worn.includes(g)).map(g => "gear/" + g), ...(now.L.legs !== was.L.legs ? ["legs/" + was.L.legs] : [])]);
+  }
+  lap(dt) {   // one moment of it: how far he's into it (0 to 1), and how high he is in a leap
+    const b = this.bolt, e = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }; b.t += dt; let air = 0;
+    if (b.over) { b.k = 1 - e(b.t / .5); if (b.t > .5) this.dressed(); return [b.k, 0, 0]; }
+    b.k = e((b.t - .5) / .5); if (b.t < STREAK.standSeconds) return [b.k, 0, 0];
+    const s = b.steps[0]; if (!s) { b.over = true; b.t = 0; this.dress(); return [1, 0, 0]; }
+    if (s.to == null) { const v = (STREAK.speed || 330) * dt, d = s.x - this.x; if (Math.abs(d) > 1) this.dir = d < 0 ? -1 : 1; if (Math.abs(d) <= v) { this.x = s.x; b.steps.shift(); } else this.x += Math.sign(d) * v; }
+    else {
+      if (!this.leap) { const y0 = edge(this.on, this.x), y1 = edge(s.to, s.x1); this.leap = { ...s, x0: this.x, y0, y1, t: 0, long: .4 + (Math.abs(y1 - y0) + .4 * Math.abs(s.x1 - this.x)) / 620 }; this.on = s.to; this.home(); lastLeap = Date.now(); }
+      const l = this.leap; l.t += dt; const p = Math.min(1, l.t / l.long), rise = l.y1 < l.y0, [x, y] = arc(l, rise ? p : 1 - p, rise); this.x = x; this.alt = LANE.floor - y; if (Math.abs(l.x1 - l.x0) > 8) this.dir = l.x1 > l.x0 ? 1 : -1; air = Math.sin(Math.PI * p);
+      if (p >= 1) { this.leap = null; this.x = l.x1; this.alt = this.on === "floor" ? 0 : LANE.floor - l.y1; this.home(); b.steps.shift(); }
+    }
+    return [1, 1, air];
+  }
+  dressed(quick) { if (!this.bolt) return; this.bolt = null; this.node.classList.remove("loud"); this.tag.style.top = this.tagY + "px"; this.home(); if (quick) this.dress(); this.name(); if (this.mode === "bolt") { this.mode = "rest"; this.t = 3; } lapped = Date.now(); setTimeout(next, 800); }
+  leave() { this.wake(); hush(this); this.quiet(); this.dressed(true); this.calm(true); if (this.act) { this.act.steps = []; this.act.bye = true; return; } this.mode = "leave"; this.via = this.goal = null; if (this.up()) { this.gone = 0; return; } this.to = -SIZE * 1.4; this.dir = -1; this.hops = 0; }
   // his turn: up from the bottom (or out of nowhere), dressed one thing at a time, then down again
   star(q, here) {
     this.wake(); hush(this); this.quiet(); this.calm(); if (this.up()) { here = false; this.down(); this.x = BX; }   // from up on an edge he fades in at the spot, so he never crosses the drawing
@@ -635,7 +692,7 @@ class Dude {
   // ---- up on the edges of things ----
   up() { return this.on !== "floor" || !!this.leap; }
   home() {   // the layer he belongs in. Moving there would play old fades and drops once more, so those are cleared first
-    const to = this.up() ? upper : yard; if (this.node.parentNode === to) return;
+    const to = this.up() ? upper : this.bolt ? front : yard; if (this.node.parentNode === to) return;
     [...this.fig.querySelectorAll("img")].forEach(i => { if (i.classList.contains("gone") || i.classList.contains("away")) i.remove(); else i.classList.remove("drop", "float", "late", "fade"); }); to.appendChild(this.node);
   }
   down() { if (this.up()) { this.on = "floor"; this.alt = 0; this.leap = this.goal = this.via = null; this.node.style.opacity = ""; this.gone = null; this.home(); } this.goal = this.via = null; }
@@ -665,7 +722,7 @@ class Dude {
   }
   tick(dt) {
     if (this.up() && this.mode === "leave" && !this.act) { this.gone = (this.gone || 0) + dt; this.node.style.opacity = Math.max(0, 1 - this.gone).toFixed(2); if (this.gone >= 1) { this.remove(); return; } }   // sent off from up there: he fades
-    let air = 0; if (this.leap && !this.gas && !this.act && this.mode !== "leave") air = this.fly(dt);
+    let air = 0; if (this.leap && !this.gas && !this.act && !this.bolt && this.mode !== "leave") air = this.fly(dt);
     if (this.words) this.chat(); if (this.mode === "nap") this.nap(dt); else if (this.sit || this.lift) { this.sit = Math.max(0, this.sit - dt / .9); this.lift = Math.max(0, this.lift - dt * 110); }
     let y = 0, swing = 0, arms = 0, lean = 0, big = 1, steps = false;
     if (this.act) { const [h, s] = this.turn(dt); y = -h; big = s; this.step += dt * 1.6; if (this.act) { arms = 5 * Math.sin(this.step); lean = .8 * Math.sin(this.step * .7); this.tag.style.top = LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - TAGBIG + "px"; } } const u = this.u, f = this.f, g = this.gas; let bend = 0;
@@ -680,13 +737,18 @@ class Dude {
         this.tag.style.top = Math.max(1, LANE.floor - LANE.top - this.box * big * (FEET - this.top / U) - TAGLOUD) + "px"; if (t > g.end + .6) this.calm(true);
       }
     }
+    let both = 0, flap = 0;   // both hands up in the air
+    if (this.bolt) {
+      const n = this.bolt.big, [k, run, high] = this.lap(dt), w = Math.sin(this.step += dt * (run ? 17 : 5)); both = k; flap = 13 * Math.sin(this.step * .9); big = 1 + (n - 1) * k; swing = run ? 34 * w * (1 - high) + 30 * high : 0; lean = run * 8 * (1 - high) + 2.5 * w * k; y = -7 * run * (1 - high) * Math.abs(Math.cos(this.step));
+      this.tag.style.top = Math.max(1, LANE.floor - LANE.top - this.box * big * (FEET - (this.top - (f.legs || 0) * k) / U) - TAGLOUD) + "px";
+    }
     if (!this.act && !g && !this.leap && this.mode === "rest") { this.t -= dt; if (this.t <= 0) { hush(this); this.go(); } }
-    if (!this.act && !g && !this.leap && this.mode !== "rest" && this.mode !== "nap" && !this.sit && !(this.up() && this.mode === "leave")) {
+    if (!this.act && !g && !this.leap && this.mode !== "rest" && this.mode !== "nap" && this.mode !== "bolt" && !this.sit && !(this.up() && this.mode === "leave")) {
       const v = SPEED * (this.glide ? 1.35 : 1) * dt * (FLIP ? 1 : Math.max(.2, this.pace)), d = this.to - this.x; this.dir = d < 0 ? -1 : 1;
       if (Math.abs(d) <= v) { this.x = this.to; if (this.via) this.jump(); else if (this.mode === "leave") { this.remove(); return; } if (this.bed) { this.mode = "nap"; this.tuck(); this.bed.phase = "climb"; } else { this.mode = "rest"; if (telling === this) { this.dir = 1; this.t = HINT; bubble(this); } else this.t = hidden(this.x) || glass(this.x) ? 5 : rnd(REST[0], REST[1]); } }
       else { this.x += Math.sign(d) * v; if (this.glide) lean = 3; else if (FLOATS) lean = 4; else { this.step += dt * 4.6; steps = true; const w = Math.sin(this.step); swing = 18 * w; arms = 13 * w; y = -2.5 * Math.abs(Math.cos(this.step)); lean = 1.6 * w; } }
     }
-    if (!FLIP && !this.act && !g) {   // he starts and stops softly, and leans a little into the way he walks
+    if (!FLIP && !this.act && !g && this.mode !== "bolt") {   // he starts and stops softly, and leans a little into the way he walks
       this.pace = Math.max(0, Math.min(1, this.pace + (steps ? dt : -dt) / .35)); const k = this.pace;
       if (steps) { swing *= k; arms *= k; y *= k; lean = (lean + 2.5) * k; } else if (k && this.mode === "rest" && !this.sit) { const w = Math.sin(this.step); swing = 18 * w * k; arms = 13 * w * k; y = -2.5 * Math.abs(Math.cos(this.step)) * k; lean = (1.6 * w + 2.5) * k; }
     }
@@ -711,13 +773,13 @@ class Dude {
     this.legNear.style.transform = `translate(${px((1000 + f.gap - tuck * Math.max(0, -side) - HIP[0]) * u)}, ${px(-dip(swing, this.sole) * u * (1 - s) + (f.legs || 0) * s * u)})${foot(0)} rotate(${(swing - 84 * s).toFixed(1)}deg)`;
     this.legFar.style.transform = `translate(${px((1000 - f.gap + tuck * Math.max(0, side) - HIP[0]) * u)}, ${px(-dip(-swing, this.sole) * u * (1 - s) + (f.legs || 0) * s * u)})${foot(.5)} rotate(${(-swing - 70 * s).toFixed(1)}deg)`;
     if (!FLIP) { this.legNear.style.zIndex = side < 0 ? 0 : 1; this.legFar.style.zIndex = side < 0 ? 1 : 0; this.torso.style.zIndex = 2; }   // the front foot is on top
-    this.torso.style.transform = `translate(${px(-130 * bend * side * u)}, ${px(f.dy * u)}) rotate(${(lean * side).toFixed(1)}deg)`;
-    const ax = (f.arms || 0) * IN[0] * u, ay = (f.arms || 0) * IN[1] * u, still = 1 - s, out = still * (1 - wave), low = (f.legs || 0) * .65 * bend * u;   // the arm he waves with comes all the way out, so the hand is clear of his face. Asleep both do, so no hand shows through a hole. Bent forward they come up a little, off the floor
-    this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u - ax * out)}, ${px(-ay * out - low)}) rotate(${((-arms * side - 55 * up + 22 * bend + 95 * s) * (1 - wave) + (sway - 98) * wave).toFixed(1)}deg)`;
-    this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u + ax * still)}, ${px(-ay * still - low)}) rotate(${(-arms * side + 55 * up - 22 * bend - 95 * s).toFixed(1)}deg) scaleX(-1)`;
+    this.torso.style.transform = `translate(${px(-130 * bend * side * u)}, ${px((f.dy - (f.legs || 0) * both) * u)}) rotate(${(lean * side).toFixed(1)}deg)`;
+    const ax = (f.arms || 0) * IN[0] * u, ay = (f.arms || 0) * IN[1] * u, still = 1 - s, out = still * (1 - wave) * (1 - both), low = (f.legs || 0) * .65 * bend * u;   // the arm he waves with comes all the way out, so the hand is clear of his face. Asleep both do, so no hand shows through a hole. Bent forward they come up a little, off the floor
+    this.armNear.style.transform = `translate(${px((f.right - SHOULDER[0]) * u - ax * out)}, ${px(-ay * out - low)}) rotate(${((-arms * side - 55 * up + 22 * bend + 95 * s) * (1 - wave) * (1 - both) + (sway - 98) * wave + (flap - 98) * both).toFixed(1)}deg)`;
+    this.armFar.style.transform = `translate(${px((f.left - SHOULDER[0]) * u + ax * still * (1 - both))}, ${px(-ay * still * (1 - both) - low)}) rotate(${((-arms * side + 55 * up - 22 * bend - 95 * s) * (1 - both) + (98 + flap) * both).toFixed(1)}deg) scaleX(-1)`;
     this.twins.forEach(([n, c]) => { c.style.transform = n.style.transform; });
     const inn = Math.max(0, Math.min(1, 1 + this.x / (SIZE / 2)));   // the name stays readable at the edges, and slides off with him when he goes
-    const [nx, ny] = this.act || g || s ? [0, 0] : this.want, glide = (v, to, fast) => v + Math.max(-fast * dt, Math.min(fast * dt, (to - v) * Math.min(1, dt * 6))); this.nudge = glide(this.nudge, nx, 120); this.rise = glide(this.rise, ny, 110); const at = this.x + this.nudge;
+    const [nx, ny] = this.act || g || s || this.bolt ? [0, 0] : this.want, glide = (v, to, fast) => v + Math.max(-fast * dt, Math.min(fast * dt, (to - v) * Math.min(1, dt * 6))); this.nudge = glide(this.nudge, nx, 120); this.rise = glide(this.rise, ny, 110); const at = this.x + this.nudge;
     const off = this.nudge + Math.max(0, this.half + 4 - at) * inn + Math.min(0, (this.up() ? 1914 : LANE.right - 6) - this.half - at), tall = this.rise > 12 ? Math.round(this.rise) : 0; this.tag.style.left = off.toFixed(1) + "px";
     if (tall || this.stem) { this.stem = tall; this.tag.style.setProperty("--stem", tall + "px"); this.tag.style.setProperty("--at", (-off).toFixed(1) + "px"); }   // a name that's up higher gets a little post down to its Dude
     this.tag.style.transform = `translate(-50%, ${(-this.rise).toFixed(1)}px)`;
@@ -728,8 +790,8 @@ class Dude {
 // up over the one beside it. Four times a second everyone's gets the best free place, and it glides there
 const plate = (a, [dx, up] = a.want) => { const R = a.up() ? 1914 : LANE.right - 6, x = Math.min(R - a.half, Math.max(a.half + 4, a.x + dx)), y = LANE.top + a.tagY - a.alt - up; return [x - a.half - 3, y, x + a.half + 3, y + TAG - 1]; };
 function labels() {
-  const all = [...actors.values()], on = all.filter(a => a.half && !a.act && !a.gas && !a.sit && a.mode !== "nap").sort((a, b) => a.x - b.x), put = [], lap = (p, q) => { const w = Math.min(p[2], q[2]) - Math.max(p[0], q[0]), h = Math.min(p[3], q[3]) - Math.max(p[1], q[1]); return w > 0 && h > 3 ? w : 0; };
-  const heads = all.filter(a => !a.act).map(a => { const y = LANE.floor - a.alt - a.lift; return [a, [a.x - a.box * .19, y - a.box * (FEET - a.top / U), a.x + a.box * .19, y - a.box * .2]]; }), said = all.filter(a => a.words && a.words.rect && a.words.el).map(a => { const [l, t, r, b] = a.words.rect; return [l, t + LANE.top, r, b + LANE.top]; });
+  const all = [...actors.values()], on = all.filter(a => a.half && !a.act && !a.gas && !a.bolt && !a.sit && a.mode !== "nap").sort((a, b) => a.x - b.x), put = [], lap = (p, q) => { const w = Math.min(p[2], q[2]) - Math.max(p[0], q[0]), h = Math.min(p[3], q[3]) - Math.max(p[1], q[1]); return w > 0 && h > 3 ? w : 0; };
+  const heads = all.filter(a => !a.act && !a.bolt).map(a => { const y = LANE.floor - a.alt - a.lift; return [a, [a.x - a.box * .19, y - a.box * (FEET - a.top / U), a.x + a.box * .19, y - a.box * .2]]; }), said = all.filter(a => a.words && a.words.rect && a.words.el).map(a => { const [l, t, r, b] = a.words.rect; return [l, t + LANE.top, r, b + LANE.top]; });
   // twice through: first each next to the ones left of it, then everyone once more, knowing where all the others went
   for (const again of [false, true]) on.forEach((a, i) => {
     const far = Math.max(0, a.half - 14), most = Math.min(82, a.up() ? LANE.top + a.tagY - a.alt - 4 : a.tagY - 1), rest = put.filter((q, j) => j !== i && (again || j < i)), y0 = plate(a, [0, 0])[1]; let best = [0, 0], low = 1e9;
@@ -753,7 +815,7 @@ function naps() {   // once a second
   const tired = [...actors.values()].filter(a => !a.bed && !a.up() && a.mode === "rest" && mayNap(a) && quiet(a) > NAPMS).sort((p, q) => quiet(q) - quiet(p))[0]; if (tired) tired.nod();
 }
 const dreamy = L => !ONLY || NAP.face ? "extra/sleeping face" : (n => n && "face/" + n)(((PARTS.face || {})[NAP.until] || {}).file ? NAP.until : L.face);   // what's on their face asleep. Until the sleeping one is drawn: nap.until, or the face they picked
-const mayNap = a => (NAP.mine || a.k !== low(C.channel)) && !a.act && !a.gas && !a.words && telling !== a && !VIEW.has(a.k) && !S.menus.some(m => m.k === a.k);
+const mayNap = a => (NAP.mine || a.k !== low(C.channel)) && !a.act && !a.bolt && !a.gas && !a.words && telling !== a && !VIEW.has(a.k) && !S.menus.some(m => m.k === a.k);
 let lastZ = 0, whoseZ = 0;
 function zs() {   // one Z at a time drifts up from the pile, each from the next one asleep
   const up = BED.filter(a => a.dozing() && !a.bed.slide), now = Date.now(); if (!up.length || now - lastZ < (NAP.zSeconds || 2) * 1000) return; lastZ = now; const a = up[whoseZ++ % up.length];
@@ -828,7 +890,7 @@ function show(k, at) {   // bring him on, from the left edge (or already standin
   if (a && a.mode !== "leave") { a.wake(); return a; }
   if (a) { a.mode = "walk"; a.gone = null; a.node.style.opacity = ""; if (a.leap) a.mode = "rest"; else a.go(); return a; }
   const here = [...actors.values()].filter(o => o.mode !== "leave");
-  if (here.length >= MOST) here.filter(o => !VIEW.has(o.k)).sort((p, q) => (!!q.bed - !!p.bed) || (isPlain(q.rec()) - isPlain(p.rec())) || (p.rec().at || 0) - (q.rec().at || 0)).slice(0, here.length - MOST + 1).forEach(o => { o.leave(); });
+  if (here.length >= MOST) here.filter(o => !VIEW.has(o.k) && !o.bolt).sort((p, q) => (!!q.bed - !!p.bed) || (isPlain(q.rec()) - isPlain(p.rec())) || (p.rec().at || 0) - (q.rec().at || 0)).slice(0, here.length - MOST + 1).forEach(o => { o.leave(); });
   const line = Math.min(...[...actors.values()].filter(o => o.x < 0 && o.mode !== "leave").map(o => o.x - 95), -SIZE / 2);   // several at once come on in single file
   a = new Dude(k, at == null ? line : at); a.hello = at == null && WAVE ? 0 : null; actors.set(k, a); return a;
 }
@@ -939,6 +1001,7 @@ function parse(raw) {
 function irc(m) {
   if (m.cmd === "CLEARMSG") return unsay(w => w.id && w.id === m.tags["target-msg-id"]);   // one message deleted
   if (m.cmd === "CLEARCHAT") return unsay((w, a) => !m.text || a.k === low(m.text));   // a timeout or a ban, or the whole chat cleared
+  if (m.cmd === "USERNOTICE" && m.tags["msg-id"] === "viewermilestone" && m.tags["msg-param-category"] === "watch-streak") return streaking(m);
   if (m.cmd !== "PRIVMSG") return; const login = (m.prefix || "").split("!")[0], name = m.tags["display-name"] || login;
   const marks = m.tags.badges || "", mine = /broadcaster/.test(marks), rid = m.tags["custom-reward-id"];
   if (mine && /^\s*\[bot\]/i.test(m.text)) return;   // the chat bot posts from Lady K's own account: those lines aren't her talking
@@ -1002,16 +1065,16 @@ async function start() {
   S = read(); const none = !Object.values(S.who).some(r => !isPlain(r)); Object.values(S.who).forEach(r => { if (!isPlain(r) && !r.m) r.m = r.at || Date.now(); }); store(); const back = backup();   // dressed before there was a copy: they go in it now
   askInk(); notes(); setInterval(notes, 1000); if (document.fonts && document.fonts.ready) { const again = () => { mask(); actors.forEach(a => a.name()); }; document.fonts.ready.then(again); if (document.fonts.load) document.fonts.load('700 28px "Atkinson Hyperlegible"').then(again, () => {}); }
   const all = []; TYPES.forEach(t => Object.entries(PARTS[t] || {}).forEach(([n, d]) => all.push(loadPart(t, n, d.file)))); Object.entries(GEAR).forEach(([n, d]) => all.push(loadPart("gear", n, d.file)));
-  all.push(loadPart("extra", "cloud", GAS.cloud), loadPart("extra", "sleeping face", NAP.face), loadPart("extra", "floating Z", NAP.z)); await Promise.all(all); if (none) await back;   // nobody here: they may all be in the copy, so that comes first (it waits 6 seconds at most)
+  all.push(loadPart("extra", "cloud", GAS.cloud), loadPart("extra", "sleeping face", NAP.face), loadPart("extra", "floating Z", NAP.z)); if (RUNS) { all.push(loadPart("extra", "boxers", STREAK.boxers)); if (STREAK.foot) all.push(loadPart("legs", "bare foot", STREAK.foot)); } await Promise.all(all); if (none) await back;   // nobody here: they may all be in the copy, so that comes first (it waits 6 seconds at most)
   change(s => { for (const [k, r] of Object.entries(s.who)) if (isPlain(r) && !r.bye && Date.now() - (r.at || 0) > 60 * 86400000) delete s.who[k]; });   // plain ones nobody has used in two months
   change(s => { s.menus = s.menus.filter(m => Date.now() - Math.max(m.at, m.until) < 1800000); });
-  ready = true; sync(); requestAnimationFrame(frame); setInterval(menus, 500); setInterval(naps, 1000); setInterval(zs, 250); if (ROAM || HUGE) { cards(); setInterval(cards, 200); }
+  ready = true; sync(); requestAnimationFrame(frame); setInterval(menus, 500); setInterval(naps, 1000); if (RUNS) setInterval(runs, 500); setInterval(zs, 250); if (ROAM || HUGE) { cards(); setInterval(cards, 200); }
   setInterval(() => actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); }), 30000);   // quiet for a long while: he strolls off
   addEventListener("storage", e => { if (e.key === KEY) sync(); if (e.key === "hlk-pops" && (ROAM || HUGE)) cards(); if (e.key === "hlk-fart-cue") called(); if (e.key === "hlk-fart") sniff(); }); setInterval(() => { called(); sniff(); }, 120);
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker(); setInterval(backup, 5000);
 }
-const api = { labels, plate, EDGE, backup, linked, grid, HUGE, cards, BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE, SPOTS, WAYS, ROAM, HOLE, WORDS, arc, edge, path, taken, fits, cards, leapNow: () => { lastLeap = 0; } };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=21"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { RUNS, laps, runs, lap, labels, plate, EDGE, backup, linked, grid, HUGE, cards, BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE, SPOTS, WAYS, ROAM, HOLE, WORDS, arc, edge, path, taken, fits, cards, leapNow: () => { lastLeap = 0; } };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=22"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();
