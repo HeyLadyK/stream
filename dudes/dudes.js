@@ -554,8 +554,9 @@ class Dude {
     back.append(...[...this.fig.children].map(copy).filter(Boolean)); this.fig.prepend(back);
   }
   name(extra, off) {
-    const n = this.rec().n || this.k; this.tag.replaceChildren(document.createTextNode(n.length > 18 ? n.slice(0, 17) + "\u2026" : n)); if (extra) this.tag.append(" ", el("b", "", (off ? "" : "+ ") + extra));
-    this.tag.style.fontSize = ""; if (!extra && !this.act && !this.gas && this.tag.offsetWidth > 212) this.tag.style.fontSize = Math.max(22, 28 * 212 / this.tag.offsetWidth).toFixed(1) + "px";   // a very long one gets a little smaller, on one line
+    const n = this.rec().n || this.k, room = Math.max(16, 34 - Math.min(18, n.length)); if (extra && extra.length > room) extra = extra.slice(0, room - 1).replace(/[\s,:]+\S*$/, "") + "\u2026";   // a surprise with everything in it would be wider than the stream has room for
+    this.tag.replaceChildren(document.createTextNode(n.length > 18 ? n.slice(0, 17) + "\u2026" : n)); if (extra) this.tag.append(" ", el("b", "", (off ? "" : "+ ") + extra));
+    const [most, size, least] = this.act ? [330, 35, 26] : this.gas ? [300, 32, 24] : [extra ? 300 : 212, 28, 22]; this.tag.style.fontSize = ""; const wide = this.tag.offsetWidth; if (wide > most) this.tag.style.fontSize = Math.max(least, size * most / wide).toFixed(1) + "px";   // a very long one gets a little smaller, on one line, so the big one covers less of the drawing too
     this.half = this.tag.offsetWidth / 2; clearTimeout(this.nt); if (extra) this.nt = setTimeout(() => this.name(), 6000);
   }
   dozing() { return !!this.bed && this.bed.phase === "asleep"; }
