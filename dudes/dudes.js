@@ -78,7 +78,7 @@ const PIC = {}, FIT = {}, TOPS = {}, BOX = {};   // id -> the picture; for a bod
 function pixels(src) {   // which of 200 x 200 squares have anything drawn in them; null if the picture won't load
   return new Promise(res => { const i = new Image(); i.onerror = () => res(null); i.onload = () => { try {
     const n = 200, cv = document.createElement("canvas"); cv.width = cv.height = n; const x = cv.getContext("2d", { willReadFrequently: true }); x.drawImage(i, 0, 0, n, n);
-    const a = x.getImageData(0, 0, n, n).data; res((px, py) => px >= 0 && py >= 0 && px < U && py < U && a[(Math.floor(py / 10) * n + Math.floor(px / 10)) * 4 + 3] > 90); } catch (e) { res(null); } }; i.src = src; });
+    const a = x.getImageData(0, 0, n, n).data, op = (px, py) => px >= 0 && py >= 0 && px < U && py < U && a[(Math.floor(py / 10) * n + Math.floor(px / 10)) * 4 + 3] > 90; op.dots = a; res(op); } catch (e) { res(null); } }; i.src = src; });
 }
 // The thin cream edge that keeps the black arms, legs and outlines clear of a black wall. Each drawing gets a cream copy, a little fatter, made
 // once here. A Dude is then two of himself: all the cream ones behind, moving exactly the same, and his drawings on top. So the edge runs around
@@ -92,6 +92,17 @@ function rim(src) {
       const b = sheet(), y = b.getContext("2d"); [r, r / 2].forEach(q => { for (let k = 0; k < 24; k++) y.drawImage(a, q * Math.cos(k * Math.PI / 12), q * Math.sin(k * Math.PI / 12)); });
       y.globalCompositeOperation = "source-in"; y.fillStyle = EDGE.color; y.fillRect(0, 0, n, n); RIM[src] = b.toDataURL("image/png"); const p = new Image(); p.onload = p.onerror = () => res(); p.src = RIM[src];
     } catch (e) { res(); } }; i.src = src; });
+}
+// The streaker's pixel patch, like the blurred square on TV: a plain block of big squares in the colors of the body it sits on. The black outline is left
+// out and the light and dark squares follow one set pattern, so there's never anything to make out in it. Always solid: whatever happens, it's there
+function blocks(f, dots) {
+  const [dx, dy, z] = f.boxers, W = 7, H = 4, c = 96 * (z || 1), x0 = 1000 + dx - W * c / 2, y0 = 1480 + dy - f.dy - 95 * (z || 1), cells = [], shade = [0, .2, -.13, .1, -.22, .28, -.06];
+  for (let r = 0; r < H; r++) for (let k = 0; k < W; k++) { let n = 0, s = [0, 0, 0];
+    if (dots) for (let y = y0 + r * c; y < y0 + r * c + c; y += 10) for (let x = x0 + k * c; x < x0 + k * c + c; x += 10) { const i = (Math.floor(y / 10) * 200 + Math.floor(x / 10)) * 4; if (x < 0 || x >= U || y < 0 || y >= U || dots[i + 3] < 200 || Math.max(dots[i], dots[i + 1], dots[i + 2]) < 80) continue; n++; for (let q = 0; q < 3; q++) s[q] += dots[i + q]; }
+    cells.push([r, k, n > 12 ? s.map(v => v / n) : null]); }
+  const main = [0, 1, 2].map(q => { const v = cells.filter(e => e[2]).map(e => e[2][q]).sort((a, b) => a - b); return v[v.length >> 1]; }); cells.forEach(e => { if (e[2] && Math.hypot(...e[2].map((v, q) => v - main[q])) > 45) e[2] = main; });   // a patch of another color would look like something
+  const some = cells.filter(e => e[2]), near = (r, k) => some.length ? some.reduce((a, b) => Math.hypot(b[0] - r, b[1] - k) < Math.hypot(a[0] - r, a[1] - k) ? b : a)[2] : [189, 189, 189];
+  return svg(cells.map(([r, k, own]) => { const t = shade[(k * 3 + r * 5) % 7], v = (own || near(r, k)).map(q => Math.round(t > 0 ? q + (255 - q) * t : q * (1 + t))); return `<rect x="${(x0 + k * c).toFixed(1)}" y="${(y0 + r * c).toFixed(1)}" width="${(c + 1).toFixed(1)}" height="${(c + 1).toFixed(1)}" fill="rgb(${v})"/>`; }).join(""));
 }
 const CLOSE = D.closer || {}, IN = [.64, .77];   // how far the arms and legs are tucked in behind the body, and the way the arm runs (right, down) from the shoulder
 const first = (from, to, step, ok) => { for (let v = from; step > 0 ? v <= to : v >= to; v += step) if (ok(v)) return v; return null; };
@@ -117,7 +128,8 @@ async function loadPart(type, name, file) {   // a drawing that won't load: trie
   if (!op && file && !ONLY) { src = svg(own); op = await pixels(src); }
   PIC[id] = src; if (op && !/^extra\/(cloud|floating)/.test(id)) await rim(src);
   if (type === "body") { const f = FIT[name] = { ...fitBody(op), ...(((PARTS.body || {})[name] || {}).fit || {}) }; if (FLOATS) f.dy += Math.max(0, 1770 - f.dy - (f.low || 1480)); f.arms = f.arms == null ? CLOSE.arms || 0 : f.arms; f.legs = FLOATS ? 0 : f.legs == null ? CLOSE.legs || 0 : f.legs; f.dy += f.legs;
-    if (!f.boxers) { const w = f.across && f.across(Math.round((1500 - f.dy) / 10) * 10); f.boxers = w ? [(w[0] + w[1]) / 2 - 1000, 0, Math.max(.7, Math.min(1.15, (w[1] - w[0] + 40) / 700))] : [0, 0, 1]; } }
+    if (!f.boxers) { const w = f.across && f.across(Math.round((1500 - f.dy) / 10) * 10); f.boxers = w ? [(w[0] + w[1]) / 2 - 1000, 0, Math.max(.7, Math.min(1.15, (w[1] - w[0] + 40) / 700))] : [0, 0, 1]; }
+    if (RUNS && PIXELS) { const at = PIC["extra/pixels " + name] = blocks(f, op && op.dots); await rim(at); } }
   if (type === "legs") { const sole = SOLES[name] = []; for (let x = 0; op && x < U; x += 20) { const y = first(1990, HIP[1] + 200, -10, v => op(x, v)); if (y != null) sole.push([x - HIP[0], y - HIP[1]]); } }
   const t = op && first(0, 1990, 10, y => first(0, 1990, 10, x => op(x, y)) != null); TOPS[id] = t == null ? 640 : t;
   if (t == null) { BOX[id] = [500, 500, 1500, 1500]; return; }   // where the drawing is on its canvas, so the menu can show it up close
@@ -490,23 +502,25 @@ function called() {
   toot(k); const a = actors.get(k); if (a && a.gas) try { localStorage.setItem("hlk-fart-ans", JSON.stringify({ id: q.id, wait: Math.round(Math.max(0, PUFF - a.gas.t) * 1000) })); } catch (e) {}
 }
 
-/* ---------- a watch streak: one lap of the stream in heart boxers ---------- */
-// Twitch puts a notice in chat when a viewer shares that they've watched a few streams in a row (at most once each stream). Theirs then stops, swaps his
-// shoes and bow tie for the boxers, and runs once around the whole stream with his arms up. Always in his underwear, drawn as underwear.
-// on in dudes-config.js: true, "test" (the test page only) or false. Without a drawing of the boxers it never shows on stream
-const STREAK = { on: false, boxers: "", foot: "", least: 3, size: 1.2, speed: 330, standSeconds: 1.6, says: "{n} in a row!", ...(D.streak || {}) };
-const RUNS = (STREAK.on === true || (STREAK.on === "test" && DEMO)) && (!ONLY || !!STREAK.boxers), laps = [], shared = new Set(); let lapped = 0;
+/* ---------- a watch streak: one lap of the stream behind a pixel patch ---------- */
+// Twitch puts a notice in chat when a viewer shares that they've watched a few streams in a row (at most once each stream). Theirs then stops, takes off
+// his shoes and bow tie, and runs once around the whole stream with his arms up and a pixel patch low on his body, like on TV. There's nothing under it:
+// it's just his body. cover in dudes-config.js: "pixels", or "boxers" for Lady K's own drawing of a pair, and without that drawing those never show on stream.
+// on: true, "test" (the test page only) or false. Lady K and her mods: !streaker off and !streaker on
+const STREAK = { on: false, cover: "pixels", boxers: "", foot: "", least: 3, size: 1.2, speed: 330, standSeconds: 1.6, says: "{n} in a row!", ...(D.streak || {}) };
+const PIXELS = STREAK.cover !== "boxers", RUNS = (STREAK.on === true || (STREAK.on === "test" && DEMO && !ONLY)) && (PIXELS || !ONLY || !!STREAK.boxers), laps = [], shared = new Set(); let lapped = 0;
 function streaking(m) {
   const t = m.tags, login = t.login || "", name = t["display-name"] || login, n = parseInt(t["msg-param-value"], 10) || 0, id = t["msg-param-id"] || t.id || login + n;
-  if (!RUNS || S.off || !login || n < STREAK.least || shared.has(id) || SKIP.has(low(login))) return; shared.add(id); const marks = t.badges || "", sub = /(^|,)(subscriber|founder|moderator|broadcaster)\//.test(marks);
+  if (!RUNS || S.off || S.clad || !login || n < STREAK.least || shared.has(id) || SKIP.has(low(login))) return; shared.add(id); const marks = t.badges || "", sub = /(^|,)(subscriber|founder|moderator|broadcaster)\//.test(marks);
   chatted(login, name, /broadcaster/.test(marks), t["user-id"], sub); if (laps.length < 12) laps.push({ login, name, n, at: Date.now() });   // nobody of theirs out yet: he comes on, if they get one, and runs
 }
 function runs() {   // twice a second. One at a time, and never while someone is picking, being dressed or doing a FART
-  const q = laps[0], now = Date.now(), all = [...actors.values()]; if (!q) return; if (S.off || now - q.at > 600000) { laps.shift(); return; }
+  const q = laps[0], now = Date.now(), all = [...actors.values()]; if (!q) return; if (S.off || S.clad || now - q.at > 600000) { laps.shift(); return; }
   const a = actors.get(find(q.login, q.name)); if (!a || a.mode === "leave") { if (now - q.at > 8000) laps.shift(); return; }
   if (now - lapped < 3000 || onNow || line.length || S.menus.length || $("menu").classList.contains("up") || gas.length || all.some(o => o.bolt || o.gas) || telling === a || a.leap || a.act) return;
   if (a.bed || a.sit || a.lift) return a.wake(); laps.shift(); a.streak(q.n);
 }
+function clothed() { if (!S.clad) return; laps.length = 0; actors.forEach(a => { if (a.bolt && !a.bolt.over && !a.bolt.clad) { a.bolt.clad = true; a.dress(); } }); }   // !streaker off: whoever is out there gets his things back at once and finishes his way home
 function lap(a) {   // the way round: up over the computer, along the top of the drawing screen, down the left side, and back to where he was
   const ring = ROAM ? GAME ? ["floor", "chat", "lip", "back"] : ["floor", "knob", "monitor", "lip", "knob2"] : ["floor"], out = [], way = (p, q) => { for (const [f, t, x0, x1, turn] of WAYS) { if (f === p && t === q) return { x0, x1, turn }; if (f === q && t === p) return { x0: x1, x1: x0, turn }; } };
   const home = Math.max(LANE.x1 + 60, Math.min(LANE.x2, a.x)), good = ring.length > 1 && ring.every((p, i) => SPOTS[p] && way(p, ring[(i + 1) % ring.length])); let at = a.on;
@@ -571,7 +585,7 @@ class Dude {
     const hats = el("div", "limb"), lift = f.top + 25 - BRIM; hats.style.transform = `translate(${px((f.hat - 1000) * u)}, ${px(lift * u)})`; hats.append(...on("head"));
     const neck = el("div", "limb"); neck.style.transformOrigin = `50% ${px(1280 * u)}`; neck.style.transform = `translate(${px(f.neck[0] * u)}, ${px(f.neck[1] * u)}) scale(${f.neck[2] || 1})`; neck.append(...on("neck"));
     const other = all.filter(id => !["head", "neck", "eyes", "hand", "feet"].includes(GEAR[id].slot)).map(gear);
-    torso.append(this.armFar, this.armNear, img("body/" + L.body, cls("body/" + L.body)), ...this.boxers(f, u, img, off.length), face, neck, ...other, hats);
+    torso.append(this.armFar, this.armNear, img("body/" + L.body, cls("body/" + L.body)), ...this.cover(f, u, img, off.length, L.body), face, neck, ...other, hats);
     this.fig.replaceChildren(this.legFar, this.legNear, torso); this.edged();
     if (grew && was && !act && this.fig.animate) this.fig.animate([{ scale: String(was / box) }, { scale: "1" }], { duration: 900, easing: "ease-in-out" });
     const top = this.top = Math.min(f.top, ...worn.filter(id => GEAR[id].slot === "head").map(id => TOPS["gear/" + id] + lift)) + f.dy;   // the name sits just above his hat, or his head
@@ -583,10 +597,10 @@ class Dude {
       const c = el("div", n.className); c.style.cssText = n.style.cssText; c.append(...[...n.children].map(copy).filter(Boolean)); if (moves.includes(n)) this.twins.push([n, c]); return c; };
     back.append(...[...this.fig.children].map(copy).filter(Boolean)); this.fig.prepend(back);
   }
-  // on a watch streak lap: heart boxers on, shoes and everything but a hat or glasses off. His own look isn't touched, so it comes back as it was
-  undressed(o) { return !this.bolt || this.bolt.over ? o : { L: { ...o.L, legs: PIC["legs/bare foot"] ? "bare foot" : PLAIN.legs || o.L.legs }, worn: o.worn.filter(id => /^(head|eyes)$/.test(GEAR[id].slot)) }; }
-  boxers(f, u, img, fresh) {
-    if (!this.bolt || this.bolt.over) return []; const d = el("div", "limb"), [x, y, z] = f.boxers; d.style.transformOrigin = `50% ${px(1480 * u)}`; d.style.transform = `translate(${px(x * u)}, ${px((y - f.dy) * u)}) scale(${z || 1})`; d.append(img("extra/boxers", fresh ? "drop" : "")); return [d]; }
+  // on a watch streak lap: the pixel patch (or the boxers) on, shoes and everything but a hat or glasses off. clad: !streaker off in the middle, so he runs home dressed. His own look isn't touched, so it comes back as it was
+  undressed(o) { return !this.bolt || this.bolt.over || this.bolt.clad ? o : { L: { ...o.L, legs: PIC["legs/bare foot"] ? "bare foot" : PLAIN.legs || o.L.legs }, worn: o.worn.filter(id => /^(head|eyes)$/.test(GEAR[id].slot)) }; }
+  cover(f, u, img, fresh, body) {
+    if (!this.bolt || this.bolt.over || this.bolt.clad) return []; if (PIXELS) return [img("extra/pixels " + body, "")]; const d = el("div", "limb"), [x, y, z] = f.boxers; d.style.transformOrigin = `50% ${px(1480 * u)}`; d.style.transform = `translate(${px(x * u)}, ${px((y - f.dy) * u)}) scale(${z || 1})`; d.append(img("extra/boxers", fresh ? "drop" : "")); return [d]; }
   name(extra, off) {
     const run = this.bolt; if (run && run.n) { extra = String(STREAK.says).replace("{n}", run.n); off = true; }
     const n = this.rec().n || this.k, room = Math.max(16, 34 - Math.min(18, n.length)); if (extra && extra.length > room) extra = extra.slice(0, room - 1).replace(/[\s,:]+\S*$/, "") + "\u2026";   // a surprise with everything in it would be wider than the stream has room for
@@ -640,7 +654,7 @@ class Dude {
     if (!this.gas) return; this.gas = null; this.puff.remove(); this.node.classList.remove("loud"); this.tag.style.top = this.tagY + "px"; if (!on) return;
     this.home(); this.name(); if (!this.leap) { if (this.up()) { this.mode = "rest"; this.t = 2; } else this.go(); }
   }
-  // ---- a watch streak: one lap of the whole stream in his boxers, arms up ----
+  // ---- a watch streak: one lap of the whole stream, arms up ----
   streak(n) {
     this.wake(); hush(this); this.quiet(); this.hops = 0; this.hopT = 0; this.hello = null; this.goal = this.via = null; const away = this.x < LANE.x1, r = this.rec(), was = outfit(r);
     const tall = this.box * (FEET - this.top / U + (this.f.legs || 0) / U); this.bolt = { n, t: 0, k: 0, x0: this.x, late: away, steps: lap(this), big: 1 }; const high = Math.min(LANE.floor - LANE.top, ...this.bolt.steps.filter(q => q.to).map(q => Math.min(...SPOTS[q.to].y) - 26));
@@ -897,7 +911,7 @@ function show(k, at) {   // bring him on, from the left edge (or already standin
 function sync() {   // after a reload, or when the other scene's page changed something
   S = read(); if (!ready) return;
   if (S.off) { menus(); line.splice(0).forEach(q => { if (!onNow || q.k !== onNow.k) VIEW.delete(q.k); }); return actors.forEach(a => a.leave()); }
-  shows(); menus();
+  clothed(); shows(); menus();
   actors.forEach(a => { if (!isOut(S.who[a.k])) a.leave(); else if (!a.act && a._w !== a.sign()) a.dress(); });
   Object.entries(S.who).filter(([k, r]) => isOut(r) && !actors.has(k) && !VIEW.has(k)).sort((p, q) => q[1].at - p[1].at).slice(0, Math.max(0, MOST - actors.size)).forEach(([k, r]) => { if (r.told && Date.now() - r.told < 10000 && untold(r)) { const a = show(k); if (a) greet(a); return; }   // the other scene's page just heard them
     const a = show(k, 0); if (a && Date.now() - (r.at || 0) > NAPMS && BED.length < NAPS && mayNap(a)) return a.nod(true); if (a) { a.x = spot(a); a.mode = "rest"; a.t = rnd(3, 15); } });
@@ -976,11 +990,12 @@ function redeemed(d) {   // a Streamer.bot RewardRedemption
   if (!what) return false; if (workerUp) return true;
   redeem(what, login, name, d.user_input || d.userInput || d.input || "", id ? "sb" + id : null, "sb"); return true;
 }
-// For Lady K and her mods: !dude · !dude banana, grumpy · !dude give @name banana · !dude grow @name · !dude bye @name · !dudes off · !dudes on
+// For Lady K and her mods: !streaker off · !streaker on · !dude · !dude banana, grumpy · !dude give @name banana · !dude grow @name · !dude bye @name · !dudes off · !dudes on
 // !dude menu puts the pick menu up for whoever typed it, to try it without a redeem.
 // !dudes link customize (or grow), then redeem that reward once: from then on it works through chat, without Streamer.bot.
 // Twitch only puts a redeem in chat when the reward asks for text, so that has to be on.
 function command(text, login, name, id) {
+  const run = RUNS && text.trim().match(/^!streakers?\s+(on|off)$/i); if (run) { change(s => { if (/off/i.test(run[1])) s.clad = true; else delete s.clad; }); clothed(); return true; }
   const m = text.trim().match(/^!(dudes?)\b\s*(.*)$/i); if (!m) return false; const arg = m[2].trim(), key = id ? "cmd" + id : null;
   if (/^off$/i.test(arg)) { change(s => { s.off = true; }); sync(); return true; }
   if (/^on$/i.test(arg)) { change(s => { s.off = false; }); sync(); return true; }
@@ -1065,7 +1080,7 @@ async function start() {
   S = read(); const none = !Object.values(S.who).some(r => !isPlain(r)); Object.values(S.who).forEach(r => { if (!isPlain(r) && !r.m) r.m = r.at || Date.now(); }); store(); const back = backup();   // dressed before there was a copy: they go in it now
   askInk(); notes(); setInterval(notes, 1000); if (document.fonts && document.fonts.ready) { const again = () => { mask(); actors.forEach(a => a.name()); }; document.fonts.ready.then(again); if (document.fonts.load) document.fonts.load('700 28px "Atkinson Hyperlegible"').then(again, () => {}); }
   const all = []; TYPES.forEach(t => Object.entries(PARTS[t] || {}).forEach(([n, d]) => all.push(loadPart(t, n, d.file)))); Object.entries(GEAR).forEach(([n, d]) => all.push(loadPart("gear", n, d.file)));
-  all.push(loadPart("extra", "cloud", GAS.cloud), loadPart("extra", "sleeping face", NAP.face), loadPart("extra", "floating Z", NAP.z)); if (RUNS) { all.push(loadPart("extra", "boxers", STREAK.boxers)); if (STREAK.foot) all.push(loadPart("legs", "bare foot", STREAK.foot)); } await Promise.all(all); if (none) await back;   // nobody here: they may all be in the copy, so that comes first (it waits 6 seconds at most)
+  all.push(loadPart("extra", "cloud", GAS.cloud), loadPart("extra", "sleeping face", NAP.face), loadPart("extra", "floating Z", NAP.z)); if (RUNS) { if (!PIXELS) all.push(loadPart("extra", "boxers", STREAK.boxers)); if (STREAK.foot) all.push(loadPart("legs", "bare foot", STREAK.foot)); } await Promise.all(all); if (none) await back;   // nobody here: they may all be in the copy, so that comes first (it waits 6 seconds at most)
   change(s => { for (const [k, r] of Object.entries(s.who)) if (isPlain(r) && !r.bye && Date.now() - (r.at || 0) > 60 * 86400000) delete s.who[k]; });   // plain ones nobody has used in two months
   change(s => { s.menus = s.menus.filter(m => Date.now() - Math.max(m.at, m.until) < 1800000); });
   ready = true; sync(); requestAnimationFrame(frame); setInterval(menus, 500); setInterval(naps, 1000); if (RUNS) setInterval(runs, 500); setInterval(zs, 250); if (ROAM || HUGE) { cards(); setInterval(cards, 200); }
@@ -1074,7 +1089,7 @@ async function start() {
   if (DEMO) return window.HLK_DUDES_DEMO && window.HLK_DUDES_DEMO(api);
   const chan = String(C.channel || "").toLowerCase().replace(/[^a-z0-9_]/g, ""); if (chan) chat(chan); if (SB.on) bot(); worker(); setInterval(backup, 5000);
 }
-const api = { RUNS, laps, runs, lap, labels, plate, EDGE, backup, linked, grid, HUGE, cards, BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE, SPOTS, WAYS, ROAM, HOLE, WORDS, arc, edge, path, taken, fits, cards, leapNow: () => { lastLeap = 0; } };
-if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=22"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
+const api = { RUNS, PIXELS, clothed, laps, runs, lap, labels, plate, EDGE, backup, linked, grid, HUGE, cards, BED, NAPMS, naps, mayNap, pile, pretend: x => { pretend = { ...pretend, ...x }; }, telling: () => telling, menuRead, picksOf, shut, menus, ITEMS, change, irc, redeemed, hear, line, VIEW, now: () => onNow, steps, S: () => S, read, read4, actors, sync, ONLY, FLOATS, loadPart, dressAll, looks, TYPES, PICK, PLAIN, PARTS, GEAR, OWN, titled, VOCAB, REWARDS, TIERS, KEY, GAME, FIT, LANE, SPOTS, WAYS, ROAM, HOLE, WORDS, arc, edge, path, taken, fits, cards, leapNow: () => { lastLeap = 0; } };
+if (DEMO) { document.documentElement.classList.add("demo"); const s = el("script"); s.src = "demo.js?v=23"; s.onload = start; s.onerror = start; document.body.appendChild(s); }
 else start();
 })();

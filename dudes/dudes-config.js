@@ -41,7 +41,7 @@ window.HLK_DUDES = {
   closer: { arms: 130, legs: 115 },
 
   // The face finds its own spot on each body. face: [right, down, size] on a body sets it by hand (canvas pixels, 1 = full size).
-  // fit does the same for the rest: left and right are where the arms start, gap is how far each leg is from the middle, dy moves him down, neck: [right, down, size] is where a bow tie sits, boxers the same for the streaker's.
+  // fit does the same for the rest: left and right are where the arms start, gap is how far each leg is from the middle, dy moves him down, neck: [right, down, size] is where a bow tie sits, boxers the same for the streaker's pixels (or boxers).
   onlyDrawn: true,            // false shows the gray stand-ins on stream too
   choose: ["body", "face", "legs"],   // what viewers pick, besides the accessories below. Shoes (legs) show up on the menu once there are two pairs. The arms are the same on everyone
   parts: {
@@ -155,12 +155,14 @@ window.HLK_DUDES = {
   },
 
   // ---------- THE STREAKER ----------
-  // When a viewer shares their watch streak (Twitch then puts a notice in chat), their own one swaps his shoes and bow tie for heart boxers and runs one
-  // lap of the whole stream with his arms up. Then he has his own things back. Several take turns, and they wait for the pick menu and a FART.
-  // He's always in his underwear: Twitch doesn't allow drawn nudity, and says a blur or a censor bar doesn't make it all right.
+  // When a viewer shares their watch streak (Twitch then puts a notice in chat), their own one takes off his shoes and bow tie and runs one lap of
+  // the whole stream with his arms up, behind a block of big pixels like on TV. Then he has his own things back. Several take turns, and they wait
+  // for the pick menu and a FART. There is nothing under the pixels: it's just his body, and their colors come from the drawing of it.
+  // !streaker off and !streaker on in chat (Lady K and her mods) stop it and bring it back during a stream.
   streak: {
-    on: "test",         // "test": only on the test page. true: on stream too, once the boxers are drawn. false: off
-    boxers: "",         // Lady K's drawing of them, "art/boxers.png". One fits every body
+    on: "test",         // "test": only on the test page. true: on stream too. false: off
+    cover: "pixels",    // "pixels": the pixel patch. "boxers": Lady K's drawing of a pair of boxers instead
+    boxers: "",         // that drawing, "art/boxers.png". One fits every body. Without it "boxers" never shows on stream
     foot: "",           // her drawing of a leg with a bare foot, if she makes one. Without it he runs in his white shoes
     least: 3,           // from this many streams in a row
     says: "{n} in a row!",   // beside his name while he runs. {n} is how many streams
