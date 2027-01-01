@@ -1,5 +1,5 @@
 // Lady K shop alerts: settings Cloudflare reads when it puts this Worker online.
-// The two secrets (FOURTHWALL_SECRET and OVERLAY_KEY) are typed into Cloudflare, never here.
+// The secrets (FOURTHWALL_SECRET, OVERLAY_KEY and, for the NEW! frame, FOURTHWALL_STOREFRONT_TOKEN) are typed into Cloudflare, never here.
 {
   "name": "lady-k-shop-alerts",
   "main": "src/index.js",

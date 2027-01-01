@@ -81,3 +81,16 @@ Messages lose links and odd characters before they show.
 
 `node --test test/*.test.mjs` (Node 22 or newer, nothing to install): signatures, repeats, what's kept, the key,
 a dropped connection catching up, and Twitch's messages and sign-in.
+
+## The NEW! frame on the overlay (optional)
+
+The overlay's right-hand art frame can show the shop's NEW! collection. It needs one more setting:
+
+1. **Fourthwall:** Settings > For developers. Under Storefront API choose Create token, then copy it.
+2. **Cloudflare:** Workers & Pages > lady-k-shop-alerts > Settings > Variables and Secrets > Add. Type Secret,
+   name FOURTHWALL_STOREFRONT_TOKEN, value the token. Choose Deploy.
+3. The Worker's front page then says "Shop NEW! frame: token set". After the overlay's next look (within 30 minutes,
+   or at once after a refresh in OBS) it shows how many products it read.
+
+Never paste the token anywhere else. Without it the frame keeps Lady K's art.
+
