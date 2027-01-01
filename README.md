@@ -239,3 +239,14 @@ What counts, the commands and how to put a drawing in: [ink-bottle/README.md](in
 A New tip or New order card, queued with the other alerts, when someone tips or buys on Fourthwall. It's off until
 the overlay's address in OBS ends with `&shop=<Worker address>&shopkey=<your word>`; setup is in shop-alerts/README.md.
 Try it on the demo page: index.html?shop=demo#demo has Shop tip, Shop order and Shop connection drops buttons.
+
+## The NEW! frame (the shop's new products on the wall)
+
+The right-hand art frame shows the products in the shop's NEW! collection, one at a time with its name and price, a new
+one every 30 seconds (never in the middle of an alert). In the gaming layout it is the lower of the two small frames.
+Settings: `shopFrame` in config.js (`inGame: false` keeps the gaming frames as art, `on: false` turns it off).
+The list comes from the shop-alerts Worker's `/shop-new`, which reads Fourthwall's Storefront API every 30 minutes with a
+token kept only in Cloudflare (FOURTHWALL_STOREFRONT_TOKEN, type Secret; steps in shop-alerts/README.md). It runs only with
+the same `&shop=...&shopkey=...` address as the shop alerts. Until the Worker has a list, and if the token is missing or
+the collection is empty, the frame shows the art as before. If Fourthwall can't be reached, the last list stays up.
+Try it: index.html#demo shows made-up copies of a few products, with a "NEW! frame: shop empty" button for the fallback.

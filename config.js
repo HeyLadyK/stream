@@ -448,6 +448,11 @@ window.HLK = {
             "art/wall-art/art-19.webp", "art/wall-art/art-20.webp", "art/wall-art/art-21.webp",
             "art/wall-art/art-22.webp", "art/wall-art/art-23.webp"],
   artMinutes: 5,
+  // THE NEW! FRAME: the right-hand art frame shows the shop's NEW! collection instead, one product at a time, changing every
+  // `seconds`. The list comes from the shop-alerts Worker (it needs FOURTHWALL_STOREFRONT_TOKEN in Cloudflare, typed in by
+  // Lady K as a Secret) and is read again every `refreshMinutes`. Until there is something to show, the art stays in that frame.
+  // inGame: false keeps the gaming layout's two small frames as art. on: false turns the whole thing off.
+  shopFrame: { on: true, seconds: 30, refreshMinutes: 30, inGame: true, title: "NEW!" },
 
   // ---------- THE THREE SCREENS: starting.html, brb.html and credits.html (one OBS scene each) ----------
   // You and your mods can change these from chat while live: !playing Okami (the game's name, on the gaming screens)

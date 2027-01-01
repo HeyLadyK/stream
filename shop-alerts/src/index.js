@@ -19,6 +19,7 @@ import { menuEnded } from "./perks.js";
 import { dudeInfo } from "./dudes.js";
 import { allDudes, keepDudes, dudesLine, MAX as DUDES_MAX } from "./dude-backup.js";
 import { inkState, inkTick, inkLine } from "./ink.js";
+import { shopNew, shopNewLine } from "./shop-new.js";
 
 const MAX_BODY = 256 * 1024;      // a real order message is far smaller
 const KEEP = 200;                 // newest alerts kept; older ones are deleted
@@ -182,6 +183,10 @@ export default {
         if (!(await sameKey(url.searchParams.get("key"), env.OVERLAY_KEY))) return json({ error: "wrong key" }, 401, OPEN);
         return json(await inkState(env), 200, OPEN);
       }
+      if (path === "/shop-new") {   // the overlay's NEW! frame (shop-new.js)
+        if (!(await sameKey(url.searchParams.get("key"), env.OVERLAY_KEY))) return json({ error: "wrong key" }, 401, OPEN);
+        return json(await shopNew(env), 200, OPEN);
+      }
       if (path === "/events") {
         if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...OPEN, "access-control-allow-methods": "GET" } });
         return await events(url, env);
@@ -190,7 +195,7 @@ export default {
         "Lady K shop alerts: running.\n" +
         "Fourthwall secret token set: " + (env.FOURTHWALL_SECRET ? "yes" : "NO") + "\n" +
         "Overlay key set: " + (env.OVERLAY_KEY && String(env.OVERLAY_KEY).length >= 8 ? "yes" : "NO (8 characters or more)") + "\n" +
-        "Database connected: " + (env.DB ? "yes" : "NO") + "\n" + await statusLines(env) + await inkLine(env) + await dudesLine(env),
+        "Database connected: " + (env.DB ? "yes" : "NO") + "\n" + await statusLines(env) + await inkLine(env) + await dudesLine(env) + await shopNewLine(env),
         { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
       return json({ error: "not found" }, 404);
     } catch (e) {
