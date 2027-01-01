@@ -243,8 +243,8 @@ Try it on the demo page: index.html?shop=demo#demo has Shop tip, Shop order and 
 ## The NEW! frame (the shop's new products on the wall)
 
 The right-hand art frame shows the products in the shop's NEW! collection, one at a time with its name and price, a new
-one every 30 seconds (never in the middle of an alert). In the gaming layout it is the lower of the two small frames.
-Settings: `shopFrame` in config.js (`inGame: false` keeps the gaming frames as art, `on: false` turns it off).
+one every 30 seconds (never in the middle of an alert). Drawing layout only.
+Settings: `shopFrame` in config.js. The gaming layout keeps both small frames as art (`inGame: false`, Lady K's choice; `true` adds a small NEW! frame there). `on: false` turns it off.
 The list comes from the shop-alerts Worker's `/shop-new`, which reads Fourthwall's Storefront API every 30 minutes with a
 token kept only in Cloudflare (FOURTHWALL_STOREFRONT_TOKEN, type Secret; steps in shop-alerts/README.md). It runs only with
 the same `&shop=...&shopkey=...` address as the shop alerts. Until the Worker has a list, and if the token is missing or
