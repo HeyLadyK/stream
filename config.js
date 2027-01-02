@@ -99,7 +99,7 @@ window.HLK = {
   // Each alert sound's loudest moment (LUFS over 0.4 s), measured, so every sound plays at the same height.
   // A new sound without a number here is treated as -17.
   alertLoudness: { crew: -12.7, poll: -15.5, raid: -15.6, bits: -16.7, recipe: -16.9, horoscope: -17.0, rocket: -17.1, gift: -17.3,
-    rewind: -17.4, sub: -17.6, sticky: -17.9, ad: -18.1, "welcome-back": -18.2, channel: -18.4, static: -18.6, hello: -18.6,
+    rewind: -17.4, sub: -17.6, sticky: -17.9, ad: -18.1, "welcome-back": -18.2, channel: -18.4, "channel-chime-musicbox": -10.2, static: -18.6, hello: -18.6,
     checkin: -18.0, transmission: -18.8, hydrate: -19.0, reactor: -19.1, follow: -19.1, classified: -19.2, ufo: -19.3, page: -19.4,
     "fart-01": -16.5, "fart-02": -19.1, "fart-03": -17.3, "fart-04": -16.4, "fart-05": -16.5, "fart-06": -16.4, "fart-07": -16.4, "fart-08": -16.4,
     "fart-09": -16.5, "fart-10": -21.3, "fart-11": -16.4, "fart-12": -18.5, "fart-14": -16.6, "fart-15": -16.5, "fart-16": -17.3, "fart-17": -16.9,
@@ -141,7 +141,7 @@ window.HLK = {
     "hydrate": "sounds/hydrate.mp3",
     "sticky": "sounds/sticky.mp3",
     "transmission": "sounds/transmission.mp3",
-    "channel": "sounds/channel.mp3",
+    "channel": "sounds/channel-chime-musicbox.mp3",   // a soft music box chime made for Lady K (Jan 2027); sounds/channel.mp3 is the old static one
     "rewind": "sounds/rewind.mp3",
     "rocket": "sounds/rocket.mp3",
     "ufo": "sounds/ufo.mp3",
