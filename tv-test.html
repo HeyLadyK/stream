@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>TV sound test</title>
+<style>body{font:14px monospace;margin:0;background:#eee}iframe{width:1920px;height:1080px;border:0;transform:scale(.5);transform-origin:0 0}
+#box{position:fixed;left:980px;top:10px;width:560px;background:#fff;padding:8px;border:2px solid #000}button{font:14px monospace;margin:3px}</style>
+<iframe id="f" src="index.html#demo"></iframe>
+<div id="box"><b>TV sound test</b><br>
+<button id="tvon">TV on</button><button id="end">Jump to 3 s before the end</button><button id="err">Break this show's leveller (CORS)</button><br>
+<pre id="st"></pre><pre id="log"></pre></div>
+<script>
+const f=document.getElementById('f'), st=document.getElementById('st'), log=document.getElementById('log');
+const D=()=>f.contentDocument, A=()=>D().getElementById('tape'), B=()=>D().getElementById('tapeB');
+const act=()=>A().hidden?B():A();
+const row=v=>`${v.id.padEnd(5)} ${v.hidden?'hidden ':'ON AIR '} muted=${v.muted} paused=${v.paused} t=${v.currentTime.toFixed(1)}/${(v.duration||0).toFixed(0)} vol=${v.volume.toFixed(2)} ${(v.getAttribute('src')||'').slice(-34)}`;
+let lastKey='';
+setInterval(()=>{ try{ st.textContent=row(A())+"\n"+row(B());
+  const a=act(), key=a.id+(a.getAttribute('src')||''); if(key!==lastKey){ lastKey=key; setTimeout(()=>{const v=act(); log.textContent=(new Date().toISOString().slice(11,19))+` new show on ${v.id}: muted=${v.muted} paused=${v.paused}\n`+log.textContent;},4000);} }catch(e){st.textContent='waiting '+e}},500);
+document.getElementById('tvon').onclick=()=>{ const b=[...D().querySelectorAll('button')].find(x=>x.textContent.trim()==='TV on'); b&&b.click(); };
+document.getElementById('end').onclick=()=>{ const v=act(); v.currentTime=Math.max(0,(v.duration||5)-3); };
+document.getElementById('err').onclick=()=>{ const v=act(); v.dispatchEvent(new Event('error')); };
+</script>
