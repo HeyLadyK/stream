@@ -294,17 +294,22 @@ function stationCard(st, e) {   // the station's name and group over the picture
   c.replaceChildren(el("b", "", st.name), el("span", "", st.group), el("i", "", [epName(e), yearOf(e)].filter(Boolean).join(" · ")));
   c.classList.add("on"); clearTimeout(c._t); c._t = setTimeout(() => c.classList.remove("on"), 7000);
 }
+// play a TV player. Only a browser that refuses sound without a click (NotAllowedError) gets it muted; a play that's cut off
+// because the next show is loading (AbortError) changes nothing, so the sound doesn't go out when a new show starts
+function playTape(v) { v.play().catch(e => { if (e && e.name === "NotAllowedError" && v === tape) { v.muted = true; v.play().catch(() => {}); } }); }
 function showOn(now) {   // put a show on the screen, at the right second
   nowEp = now.ep; levelTV(now.ep);
   const want = noCors.has(now.ep.src) || !actx ? tapeB : tapeA;
-  if (tape !== want) { tape.pause(); tape.removeAttribute("src"); tape.dataset.src = ""; tape.hidden = true; tape = want; tape.hidden = false; applyLevels(); }
+  const swap = tape !== want;   // the levels are set once the new player has its show: a play() before that is cut off, and used to mute it
+  if (swap) { tape.pause(); tape.removeAttribute("src"); tape.dataset.src = ""; tape.hidden = true; tape = want; tape.hidden = false; }
   $("tapeInfo").textContent = `${nowSt.name} · ${epName(now.ep)}${yearOf(now.ep) ? " · " + yearOf(now.ep) : ""}`;
   osdDate.textContent = camDate(now.ep);
   if (PREVIEW) { tape.removeAttribute("src"); tapeStill.src = (window.HLK_STILLS || {}).vhs || ""; return; }
   tapeStill.src = "";
-  const seek = () => { try { tape.currentTime = Math.max(0, now.offset); } catch (e) {} tape.play().catch(() => { tape.muted = true; tape.play().catch(() => {}); }); };
+  const seek = () => { try { tape.currentTime = Math.max(0, now.offset); } catch (e) {} applyLevels(); playTape(tape); };
   if (tape.dataset.src === now.ep.src && tape.readyState >= 1) return seek();
   tape.dataset.src = now.ep.src; tape.onloadedmetadata = seek; tape.src = now.ep.src;
+  if (swap) applyLevels();
 }
 async function tuneTV(st, how = "surf") {
   if (!st) return; nowSt = st;
@@ -515,7 +520,7 @@ function applyLevels() {
   ytVolume(soundMode === "radio" ? Math.round(Math.min(100, (C.lofiGirlVolume || 95) * YT * VOL.radio * GL * k)) : 0);   // YouTube can't be measured here; set from its -14 LUFS
   const tvOn = !DESK && soundMode === "tv";
   tape.muted = !tvOn;
-  if (tvOn) tape.play().catch(() => { tape.muted = true; tape.play().catch(() => {}); });
+  if (tvOn) playTape(tape);
   document.documentElement.classList.toggle("tvdark", soundMode === "radio" && C.tvPictureWhenRadio === "dark");
   document.documentElement.classList.toggle("tvshown", BIG && soundMode === "tv");   // the big computer: the TV while its sound is on, the games otherwise
   // the game on the computer (the Game Sound reward): heard only in "game" mode, turned down to the level from its measured loudness
